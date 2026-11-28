@@ -153,6 +153,11 @@ textarea { font-size: 16px; }
 .road-ms em.ok { color: var(--gold); }
 .road-ms em.off { color: var(--bad); }
 
+/* grams or servings when adding a food (log.ts openQuantity, 2026-11-28) */
+.q-unit { margin-top: 14px; }
+.q-unit button { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.q-unit small { font: 500 11px/1.1 var(--font); letter-spacing: 0; text-transform: none; opacity: .75; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* a logged food opens for editing (screens/entryedit.ts, 2026-11-28) */
 .ent-b { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 4px 0; text-align: left; color: inherit; }
 .ent-b b { grid-column: 1; display: block; font-weight: 450; overflow-wrap: anywhere; }

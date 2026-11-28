@@ -18,12 +18,15 @@ export function openEntryEdit(day: string, slot: number, id: string) {
   const e = dayMeals(s, day)[slot]?.find((x) => x.id === id);
   if (!e) return;
   const byWeight = e.g > 0;
+  // added by servings: the amount is edited in servings (2026-11-28)
+  const pg = byWeight && e.pg && e.pg > 0 ? e.pg : 0;
+  const shown = pg ? Math.round((e.g / pg) * 100) / 100 : e.g;
   const field = (name: string, label: string, v: number) => `<label class="field">${label}<input name="${name}" type="text" inputmode="decimal" value="${n1(v).replace(/,0$/, '')}" autocomplete="off"></label>`;
   ctx.open(`<h2>${esc(e.name)}</h2>
     <form id="entf">
       <label class="field">Nume<input name="name" value="${esc(e.name)}" autocomplete="off"></label>
       ${byWeight
-        ? `<div class="amount"><button type="button" class="step" data-estep="-10" aria-label="Scade 10 grame">−</button><label><span class="sr">Cantitate în grame</span><input id="eg" name="g" type="text" inputmode="decimal" value="${n1(e.g).replace(/,0$/, '')}" autocomplete="off"></label><span class="unit">g</span><button type="button" class="step" data-estep="10" aria-label="Crește cu 10 grame">+</button></div>
+        ? `<div class="amount"><button type="button" class="step" data-estep="-1" aria-label="Mai puțin">−</button><label><span class="sr">${pg ? 'Număr de porții' : 'Cantitate în grame'}</span><input id="eg" name="g" type="text" inputmode="decimal" value="${shown.toLocaleString('ro-RO', { maximumFractionDigits: 2 })}" autocomplete="off"></label><span class="unit">${pg ? `porții (${nb(n0(pg), 'g')})` : 'g'}</span><button type="button" class="step" data-estep="1" aria-label="Mai mult">+</button></div>
            <div id="epv" class="preview"></div>`
         : `<p class="hint">Adus din MyFitnessPal, fără gramaj: schimbi direct valorile.</p><div class="grid2">${field('kcal', 'Calorii', e.kcal)}${field('p', 'Proteine, g', e.p)}${field('c', 'Carbohidrați, g', e.c)}${field('f', 'Grăsimi, g', e.f)}</div>`}
       <label class="field">Masa<select name="slot" ${e.from ? 'disabled' : ''}>${MEALS.slice(0, 4).map((m, i) => `<option value="${i}" ${i === slot ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
@@ -38,14 +41,15 @@ export function openEntryEdit(day: string, slot: number, id: string) {
   const g = form.querySelector<HTMLInputElement>('#eg');
   const paint = () => {
     if (!g) return;
-    const x = rescale(e, parseNum(g.value) || 0);
+    const x = rescale(e, (parseNum(g.value) || 0) * (pg || 1));
     document.querySelector('#epv')!.innerHTML = `<b>${n0(x.kcal)}</b><span>kcal</span><span>${nb(n1(x.p), 'g')} proteine</span><span>${nb(n1(x.c), 'g')} carbo</span><span>${nb(n1(x.f), 'g')} grăsimi</span>`;
   };
   paint();
   g?.addEventListener('input', paint);
   form.querySelectorAll<HTMLButtonElement>('[data-estep]').forEach((b) => b.addEventListener('click', () => {
     if (!g) return;
-    g.value = String(Math.max(1, Math.round((parseNum(g.value) || 0) + Number(b.dataset['estep']))));
+    const v = parseNum(g.value) || 0, dir = Number(b.dataset['estep']);
+    g.value = pg ? String(Math.max(0.5, Math.round((v + dir * 0.5) * 2) / 2)).replace('.', ',') : String(Math.max(1, Math.round(v + dir * 10)));
     paint();
   }));
   form.addEventListener('submit', (ev) => {
@@ -54,8 +58,8 @@ export function openEntryEdit(day: string, slot: number, id: string) {
     const name = String(d.get('name') ?? '').trim() || e.name;
     let next: Entry;
     if (byWeight) {
-      const grams = parseNum(d.get('g'));
-      if (!(grams > 0 && grams < 5000)) { ctx.toast('Scrie cantitatea în grame.'); return; }
+      const grams = parseNum(d.get('g')) * (pg || 1);
+      if (!(grams > 0 && grams < 5000)) { ctx.toast(pg ? 'Scrie numărul de porții.' : 'Scrie cantitatea în grame.'); return; }
       next = { ...rescale(e, grams), name };
     } else {
       const n = (k: string) => Math.max(0, parseNum(d.get(k)) || 0);

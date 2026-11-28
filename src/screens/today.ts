@@ -214,7 +214,7 @@ function nextCard(d: string, slots: Slot[], shown: number | null, next: number |
 function entryRow(e: Entry, i: number) {
   // an entry brought from MyFitnessPal has no weight, only the meal's totals
   // 2026-11-28: a tap on the food opens it for editing (screens/entryedit.ts)
-  return `<div class="entry"><button class="ent-b" data-ent="${i}:${e.id}" aria-label="Modifică ${esc(e.name)}"><b>${esc(e.name)}</b><small>${e.g ? `${nb(n0(e.g), 'g')}, ` : ''}${nb(n0(e.kcal), 'kcal')}, ${nb(n0(e.p), 'g')} proteine</small><i class="ent-ed" aria-hidden="true">Modifică</i></button><button class="xs" data-del="${i}:${e.id}" aria-label="Șterge ${esc(e.name)}">×</button></div>`;
+  return `<div class="entry"><button class="ent-b" data-ent="${i}:${e.id}" aria-label="Modifică ${esc(e.name)}"><b>${esc(e.name)}</b><small>${e.g ? (e.pg ? `${(e.g / e.pg).toLocaleString('ro-RO', { maximumFractionDigits: 2 })} ${Math.abs(e.g / e.pg - 1) < 0.01 ? 'porție' : 'porții'} (${nb(n0(e.g), 'g')}), ` : `${nb(n0(e.g), 'g')}, `) : ''}${nb(n0(e.kcal), 'kcal')}, ${nb(n0(e.p), 'g')} proteine</small><i class="ent-ed" aria-hidden="true">Modifică</i></button><button class="xs" data-del="${i}:${e.id}" aria-label="Șterge ${esc(e.name)}">×</button></div>`;
 }
 
 function mealRow(x: Slot, list: Entry[], isNext: boolean) {

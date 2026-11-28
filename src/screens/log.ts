@@ -107,34 +107,82 @@ function perHundred(f: Food) {
   return `Pe 100 g: ${nb(n0(f.kcal), 'kcal')}${parts.length ? `, ${parts.join(', ')}` : ''}.`;
 }
 
+/** Grams or servings, remembered between foods (2026-11-28, the user: "dacă adaug pe porție vreau să trec direct
+ *  numărul de porții, nu gramajul"). */
+const UNIT_KEY = 'beast-nutrition:by-serving';
+const likesServings = () => { try { return localStorage.getItem(UNIT_KEY) !== '0'; } catch { return true; } };
+const rememberUnit = (servings: boolean) => { try { localStorage.setItem(UNIT_KEY, servings ? '1' : '0'); } catch { /* storage blocked */ } };
+const amt = (v: number) => (Math.round(v * 100) / 100).toLocaleString('ro-RO', { maximumFractionDigits: 2 });
+
 function openQuantity(f: Food) {
+  // the food's own serving (its first portion that is not the whole pack), if it has one
+  const serving = f.portions.find(([l]) => !/^tot pachetul/i.test(l)) ?? f.portions[0];
+  const pg = serving?.[1] ?? 0;
+  let servings = pg > 0 && likesServings();
   const chips = [...f.portions, ['100 g', 100] as [string, number]];
+  const portionChips: [string, number][] = [['½', 0.5], ['1', 1], ['1½', 1.5], ['2', 2], ['3', 3]];
   ctx.open(`<h2>${esc(f.name)}</h2>${f.en && f.en !== f.name ? `<p class="hint">${esc(f.en)}</p>` : ''}
-    <div class="amount"><button class="step" data-step="-10" aria-label="Scade 10 grame">−</button><label><span class="sr">Cantitate în grame</span><input id="g" type="text" inputmode="decimal" value="${f.source === 'usda' ? 100 : f.portions[0]?.[1] ?? 100}" autocomplete="off"></label><span class="unit">g</span><button class="step" data-step="10" aria-label="Crește cu 10 grame">+</button></div>
-    <div class="chips">${chips.map(([l, g]) => `<button data-g="${g}">${esc(l)}</button>`).join('')}</div>
+    ${pg > 0 ? `<div class="seg small q-unit"><button type="button" data-qu="s" class="${servings ? 'on' : ''}">Porții <small>${esc(/\d\s*(g|ml)\b/.test(serving![0]) ? serving![0] : `${serving![0]}, ${n0(pg)} g`)}</small></button><button type="button" data-qu="g" class="${servings ? '' : 'on'}">Grame</button></div>` : ''}
+    <div class="amount"><button class="step" data-step="-1" aria-label="Mai puțin">−</button><label><span class="sr" id="qlab">Cantitate</span><input id="g" type="text" inputmode="decimal" autocomplete="off"></label><span class="unit" id="qunit">g</span><button class="step" data-step="1" aria-label="Mai mult">+</button></div>
+    <div class="chips" id="qchips"></div>
     <div id="pv" class="preview"></div>
     <p class="hint">${perHundred(f)}</p>
     ${f.allergens ? `<p class="warn">Alergeni: ${esc(f.allergens)}</p>` : ''}
     <button class="primary wide" id="addgo">Adaugă la ${MEALS[meal]}</button>
     <button class="ghost wide" data-back-search>Înapoi la căutare</button>`, esc(f.name));
   const input = document.querySelector<HTMLInputElement>('#g')!;
+  /** What the field says, in grams. */
+  const grams = () => { const v = parseNum(input.value) || 0; return servings ? v * pg : v; };
   const paint = () => {
-    const e = entryFrom(f, parseNum(input.value) || 0);
-    document.querySelector('#pv')!.innerHTML = `<b>${n0(e.kcal)}</b><span>kcal</span><span>${nb(n1(e.p), 'g')} proteine</span><span>${nb(n1(e.c), 'g')} carbo</span><span>${nb(n1(e.f), 'g')} grăsimi</span>`;
+    const g = grams();
+    const e = entryFrom(f, g);
+    document.querySelector('#pv')!.innerHTML = `<b>${n0(e.kcal)}</b><span>kcal</span><span>${nb(n1(e.p), 'g')} proteine</span><span>${nb(n1(e.c), 'g')} carbo</span><span>${nb(n1(e.f), 'g')} grăsimi</span>${servings ? `<span>${nb(n0(g), 'g')}</span>` : ''}`;
   };
-  paint();
-  input.addEventListener('input', paint);
-  document.querySelectorAll<HTMLButtonElement>('[data-g], [data-step]').forEach((b) => b.addEventListener('click', () => {
-    const step = Number(b.dataset['step'] ?? 0);
-    input.value = String(b.dataset['g'] ?? Math.max(5, (parseNum(input.value) || 0) + step));
+  const chipsHtml = () => (servings
+    ? portionChips.map(([l, n]) => `<button data-qn="${n}">${l} ${n <= 1 ? 'porție' : 'porții'}</button>`)
+    : chips.map(([l, g]) => `<button data-qg="${g}">${esc(l)}</button>`)).join('');
+  const setUnit = (toServings: boolean, keep = true) => {
+    const g = keep ? grams() : 0;
+    servings = toServings;
+    document.querySelector('#qunit')!.textContent = 'g';
+    document.querySelector('#qlab')!.textContent = servings ? 'Număr de porții' : 'Cantitate în grame';
+    document.querySelectorAll<HTMLButtonElement>('[data-qu]').forEach((b) => b.classList.toggle('on', (b.dataset['qu'] === 's') === servings));
+    document.querySelector('#qchips')!.innerHTML = chipsHtml();
+    if (keep) input.value = servings ? amt(g / pg) : amt(Math.round(g));
+    unitWord();
     paint();
+  };
+  const unitWord = () => { if (servings) document.querySelector('#qunit')!.textContent = (parseNum(input.value) || 0) <= 1 ? 'porție' : 'porții'; };
+  // first value: one serving, or 100 g for a generic food
+  input.value = servings ? '1' : String(f.source === 'usda' ? 100 : pg || 100);
+  setUnit(servings, false);
+  input.addEventListener('input', () => { unitWord(); paint(); });
+  document.querySelector('.q-unit')?.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-qu]');
+    if (!b) return;
+    const to = b.dataset['qu'] === 's';
+    if (to !== servings) { rememberUnit(to); setUnit(to); }
+  });
+  document.querySelector('#qchips')!.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-qn], [data-qg]');
+    if (!b) return;
+    input.value = amt(Number(b.dataset['qn'] ?? b.dataset['qg']));
+    unitWord(); paint();
+  });
+  document.querySelectorAll<HTMLButtonElement>('.amount [data-step]').forEach((b) => b.addEventListener('click', () => {
+    const dir = Number(b.dataset['step']);
+    const v = parseNum(input.value) || 0;
+    // half a serving at a time, or 10 g
+    input.value = servings ? amt(Math.max(0.5, Math.round((v + dir * 0.5) * 2) / 2)) : String(Math.max(5, Math.round(v + dir * 10)));
+    unitWord(); paint();
   }));
   document.querySelector('#addgo')!.addEventListener('click', () => {
-    const g = parseNum(input.value);
-    if (!(g > 0)) { ctx.toast('Scrie cantitatea în grame.'); return; }
+    const g = Math.round(grams() * 10) / 10;
+    if (!(g > 0)) { ctx.toast(servings ? 'Scrie numărul de porții.' : 'Scrie cantitatea în grame.'); return; }
     const s = ctx.get();
     const days = dayMeals(s, logDate).map((m) => [...m]);
-    const entry = entryFrom(f, g);
+    // the serving stays on the entry, so editing it later can speak in servings too (entryedit.ts)
+    const entry = { ...entryFrom(f, g), ...(servings ? { pg } : {}) };
     days[meal]!.push(entry);
     s.days[logDate] = days;
     s.recent = [f, ...s.recent.filter((r) => r.id !== f.id)].slice(0, 30);

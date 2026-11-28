@@ -17,6 +17,8 @@ import type { Report } from './report.ts';
 
 export interface Entry {
   id: string; name: string; g: number; kcal: number; p: number; c: number; f: number; fiber: number; m?: Partial<Record<MicroKey, number>>;
+  /** Grams in one serving, when it was added by servings (2026-11-28): the editor then speaks in servings too. */
+  pg?: number;
   /** The planned meal this came from, so changing that meal changes what was logged. */
   from?: string;
 }

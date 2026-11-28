@@ -2,8 +2,9 @@
    (the user's own AI key), checked on a calendar where any day can be corrected with a tap, then written as the
    days' shifts; the meal plan of those days is redone on the new hours. Without a key, the codes can be typed. */
 import { ctx, esc } from '../app.ts';
-import { aiKey, looksLikeKey, MODEL, setAiKey } from '../logic/ai.ts';
-import { cleanRosterAnswer, guessMonth, nextMonth, rosterDays, rosterSystem, ROSTER_SCHEMA, splitCodes, type RosterDay } from '../logic/roster.ts';
+import { aiKey, MODEL } from '../logic/ai.ts';
+import { readRosterOnPhone } from './rosterocr.ts';
+import { cleanRosterAnswer, daysIn, guessMonth, nextMonth, rosterDays, rosterSystem, ROSTER_SCHEMA, splitCodes, type RosterDay } from '../logic/roster.ts';
 import { SHIFT_LABEL, SHIFT_SHORT, SHIFTS, type Shift } from '../logic/shift.ts';
 import { haptic } from './motion.ts';
 
@@ -46,7 +47,6 @@ export function openRoster(apply: (dates: string[]) => void, err = '') {
   done = apply;
   const today = ctx.today();
   const cur = today.slice(0, 7);
-  const ai = !!aiKey();
   // after the 20th, the roster in hand is usually next month's
   const pick = Number(today.slice(8)) >= 20 ? nextMonth(cur) : cur;
   const label = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
@@ -54,9 +54,8 @@ export function openRoster(apply: (dates: string[]) => void, err = '') {
     <p class="hint">Fă o poză întregii planificări. Aplicația găsește rândul cu numele tău și pune turele pe zile; înainte să le salveze, le vezi pe calendar și poți corecta orice zi.</p>
     ${err ? `<p class="warn">${esc(err)}</p>` : ''}
     <label class="field">Numele de pe planificare<input id="ro-name" value="${esc(savedName())}" autocomplete="off" autocapitalize="characters"></label>
-    <label class="field">Luna (dacă nu se vede pe foaie)<select id="ro-month"><option value="auto">Din zilele săptămânii de pe foaie</option>${[cur, nextMonth(cur)].map((m) => `<option value="${m}">${esc(label(m))}</option>`).join('')}</select></label>
-    ${ai ? '' : `<p class="hint">Poza o citește Claude, cu cheia ta Anthropic (aceeași ca la „cu AI”). Rămâne doar pe telefon.</p>
-      <label class="field">Cheia API Anthropic<input id="ro-key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="sk-ant-…"></label>`}
+    <label class="field">Luna planificării<select id="ro-month">${[cur, nextMonth(cur)].map((m) => `<option value="${m}" ${m === pick ? 'selected' : ''}>${esc(label(m))}</option>`).join('')}</select></label>
+    <p class="hint">Poza o citește telefonul, fără internet după prima folosire și fără cheie AI. Durează cam un minut; ține foaia dreaptă, întreagă în cadru, cu lumină bună.</p>
     <button class="primary wide" id="ro-shot">Fotografiază planificarea</button>
     <button class="ghost wide" id="ro-pick">Alege poza din galerie</button>
     <p class="hint" id="ro-msg" role="status"></p>
@@ -65,37 +64,34 @@ export function openRoster(apply: (dates: string[]) => void, err = '') {
       <label class="sr" for="ro-codes">Codurile</label><textarea id="ro-codes" rows="3" placeholder="CM CM CM 1 8 1 2 L 8 1 2 3 3 L L …"></textarea>
       <button class="ghost wide" id="ro-typed">Vezi pe calendar</button></details>
     <input id="ro-cam" type="file" accept="image/*" capture="environment" hidden><input id="ro-file" type="file" accept="image/*" hidden>`, 'Încarcă planificarea');
-  const month = () => { const v = document.querySelector<HTMLSelectElement>('#ro-month')!.value; return v === 'auto' ? null : v; };
+  const month = () => document.querySelector<HTMLSelectElement>('#ro-month')!.value || pick;
   const who = () => { const v = document.querySelector<HTMLInputElement>('#ro-name')!.value.trim() || 'Beteringhe'; saveName(v); return v; };
   const say = (t: string) => { const m = document.querySelector('#ro-msg'); if (m) m.textContent = t; };
-  const keyOk = () => {
-    if (aiKey()) return true;
-    const k = document.querySelector<HTMLInputElement>('#ro-key')?.value.trim() ?? '';
-    if (!looksLikeKey(k)) { ctx.toast('Pune cheia Anthropic (începe cu sk-ant-) sau scrie codurile.'); return false; }
-    return setAiKey(k);
-  };
   const go = async (file: File | undefined) => {
     if (!file) return;
     const name = who(), chosen = month();
     document.querySelectorAll<HTMLButtonElement>('#ro-shot, #ro-pick').forEach((b) => { b.disabled = true; });
-    say(`Caut rândul cu ${name}… durează cam o jumătate de minut.`);
-    let got: Awaited<ReturnType<typeof read>> = null, why = '';
-    try { got = await read(file, name); } catch (e) { why = e instanceof Error && /401|auth/i.test(e.message) ? 'Cheia nu e acceptată de Anthropic.' : 'N-am putut citi poza. Verifică internetul și încearcă din nou.'; }
+    say(`Caut rândul cu ${name}…`);
+    // 2026-11-28, the user: "fără cheie de la AI": the phone reads the sheet (screens/rosterocr.ts); Claude only
+    // when the phone could not and a key happens to be set
+    let got: { name: string; codes: string[]; after: string[]; initials?: string[] } | null = null, why = '';
+    try { got = await readRosterOnPhone(file, name, daysIn(chosen), say); } catch { why = 'Cititorul nu s-a putut porni. Prima dată are nevoie de internet, ca să-și descarce fișierele.'; }
+    if (!got && aiKey()) { say('Încerc și cu AI…'); try { got = await read(file, name); } catch { /* the message below says it */ } }
     if (!document.querySelector('#ro-msg')) return;
-    if (!got) { openRoster(apply, why || `N-am găsit rândul cu „${name}”. Verifică numele sau fă o poză mai clară, cu tot tabelul.`); return; }
-    const m = chosen ?? guessMonth(ctx.today(), got.initials) ?? pick;
+    if (!got) { openRoster(apply, why || `N-am găsit rândul cu „${name}”. Verifică numele, sau fă poza mai de aproape, dreaptă, cu tot tabelul în cadru.`); return; }
+    const m = got.initials?.length ? guessMonth(ctx.today(), got.initials) ?? chosen : chosen;
     days = rosterDays(m, got.codes, got.after);
     readName = got.name;
     haptic('success');
     preview();
   };
-  document.querySelector('#ro-shot')!.addEventListener('click', () => { if (keyOk()) document.querySelector<HTMLInputElement>('#ro-cam')!.click(); });
-  document.querySelector('#ro-pick')!.addEventListener('click', () => { if (keyOk()) document.querySelector<HTMLInputElement>('#ro-file')!.click(); });
+  document.querySelector('#ro-shot')!.addEventListener('click', () => document.querySelector<HTMLInputElement>('#ro-cam')!.click());
+  document.querySelector('#ro-pick')!.addEventListener('click', () => document.querySelector<HTMLInputElement>('#ro-file')!.click());
   for (const id of ['#ro-cam', '#ro-file']) document.querySelector<HTMLInputElement>(id)!.addEventListener('change', (ev) => void go((ev.target as HTMLInputElement).files?.[0]));
   document.querySelector('#ro-typed')!.addEventListener('click', () => {
     const codes = splitCodes(document.querySelector<HTMLTextAreaElement>('#ro-codes')!.value);
     if (codes.length < 7) { ctx.toast('Scrie codurile zilelor, cu spațiu între ele.'); return; }
-    const m = month() ?? pick;
+    const m = month();
     const n = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)), 0)).getUTCDate();
     days = rosterDays(m, codes.slice(0, n), codes.slice(n));
     readName = who();

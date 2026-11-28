@@ -34,3 +34,10 @@ test("Claude's answer is cleaned and a short row refused", () => {
   assert.equal(cleanRosterAnswer({ found: true, codes: ['1', '2'] }), null);
   assert.equal(cleanRosterAnswer({ found: false }), null);
 });
+
+test('what the phone reader returns becomes a roster code', async () => {
+  const { codeOf } = await import('../screens/rosterocr.ts');
+  assert.equal(codeOf('C0'), 'CO'); assert.equal(codeOf('C0S'), 'COS'); assert.equal(codeOf('cm\n'), 'CM');
+  assert.equal(codeOf('11'), '1'); assert.equal(codeOf('8'), '8'); assert.equal(codeOf('|L|'), 'L');
+  assert.equal(codeOf('XQ'), ''); assert.equal(codeOf(''), '');
+});

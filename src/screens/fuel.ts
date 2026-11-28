@@ -206,6 +206,20 @@ function replan(dates: string[]) {
   for (const d of dates) if (d >= ctx.today() && s.fuel.plan[d]?.length) s.fuel.plan[d] = genDay(d, Date.now() % 97);
 }
 
+/** What goes in the box for the shift (2026-11-28): the meals at work, what to pack, and what to do the evening before. */
+function packCard(list: Meal[], past: boolean): string {
+  const work = list.filter((m) => m.work && !m.done);
+  if (!work.length || past) return '';
+  const total = new Map<string, number>();
+  for (const m of work) for (const it of m.items) { const n = pantry.map.get(it.foodId)?.name ?? ''; if (n && it.g > 0) total.set(n, (total.get(n) ?? 0) + it.g); }
+  const k = macros(work.flatMap((m) => m.items), pantry.map);
+  return `<section class="card packc"><div class="ch"><h2>La pachet pentru tură</h2><span class="hint">${work.length} ${work.length === 1 ? 'masă' : 'mese'}, ${nb(n0(k.kcal), 'kcal')}</span></div>
+    <p class="hint">Fără tacâmuri și fără încălzire. Ce se gătește (carnea, ouăle, fasolea) se face seara dinainte și stă la frigider; dimineața doar asamblezi și pui în cutie.</p>
+    ${work.map((m) => `<p class="pk-m"><b>${esc(m.time)}</b> ${esc(m.name)}</p>`).join('')}
+    <ul class="pk-l">${[...total].map(([n, g]) => `<li><span>${esc(n)}</span><b>${nb(n0(g), 'g')}</b></li>`).join('')}</ul>
+    <p class="hint">Gramajele sunt pentru alimentele crude, ca în restul planului. Ia și apă; la jerky sau ton, mai multă.</p></section>`;
+}
+
 function meals() {
   const s = ctx.get();
   const bk = asTab ? '' : back();
@@ -236,6 +250,7 @@ function meals() {
     <table class="tbl"><thead><tr><td></td><th scope="col">kcal</th><th scope="col">P</th><th scope="col">C</th><th scope="col">G</th></tr></thead><tbody>${tableRow('Țintă', t)}${mt.c !== t.c ? tableRow('Din mese', mt) : ''}${list.length ? tableRow('Planificat', sum) : ''}${tableRow('Mâncat', ate)}</tbody></table>
     ${past ? '' : dextrinSwitch(mealDay)}
     ${past ? '<p class="hint">Zi încheiată, doar pentru citit.</p>' : `<div class="btns"><button class="primary" data-f="gen">Generează ziua</button><button class="ghost" data-f="genw">Toată săptămâna</button></div><p class="hint">Mesele notate în jurnal și cele alese de tine rămân.</p>`}</section>
+  ${packCard(list, past)}
   ${list.map(mealCard).join('') || '<p class="hint pad">Nicio masă pentru această zi. Generează ziua și ajustezi apoi ce vrei.</p>'}
   <details class="card"><summary><b>Preferințe</b></summary><form id="pf">
     <label class="field">Mese pe zi<select name="meals">${[3, 4].map((n) => `<option ${n === Math.min(4, p.meals) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>

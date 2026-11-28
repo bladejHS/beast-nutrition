@@ -155,6 +155,12 @@ textarea { font-size: 16px; }
 
 /* a meal for work: portable, cold, no cutlery (mealplan.ts, 2026-11-28) */
 .mealc .mb em.work { color: #ffc65c; }
+.packc { border-left: 3px solid #ffc65c; }
+.pk-m { margin: 6px 0; font: 600 14.5px/1.3 var(--font); }
+.pk-m b { display: inline-block; min-width: 48px; color: #ffc65c; font-variant-numeric: tabular-nums; }
+.pk-l { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; gap: 2px; }
+.pk-l li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.pk-l li b { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* the roster read from a photo, checked on a calendar (screens/roster.ts, 2026-11-28) */
 .ro-btn { margin-top: 10px; }

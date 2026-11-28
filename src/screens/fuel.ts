@@ -2,6 +2,7 @@ import { ctx, dayLong, dayShort, esc, n0, n1, nb, nowMinutes, nowTime, parseNum 
 import { foodArt } from './foodart.ts';
 import { prepFor } from '../logic/prep.ts';
 import { weekFocus, why } from '../logic/coach.ts';
+import { openRoster } from './roster.ts';
 import { DEFAULT_SHIFTS, firstMealAt, SHIFT_HOURS, SHIFT_LABEL, SHIFT_SHORT, SHIFTS, type Shift } from '../logic/shift.ts';
 import { AVOID, EVIDENCE, MINERALS } from '../data/supplements.ts';
 import { DEFAULT_FACTORS } from '../logic/carbs.ts';
@@ -191,6 +192,7 @@ function shiftCard(date: string, past: boolean) {
   return `<section class="card shiftc"><div class="ch"><h2>Tura</h2>${on ? `<span class="hint">${SHIFT_HOURS[on.kind]}</span>` : ''}</div>
     ${past ? '' : `<div class="seg small">${SHIFTS.map((k) => `<button data-f="shift" data-d="${date}" data-v="${k}" class="${on?.kind === k ? 'on' : ''}" aria-pressed="${on?.kind === k}">${SHIFT_LABEL[k]}${k === 'off' ? '' : `<small>${SHIFT_HOURS[k]}</small>`}</button>`).join('')}</div>`}
     <p class="hint">${line}</p>
+    ${past ? '' : '<button class="ghost wide ro-btn" data-f="roster">Încarcă planificarea (poză)</button>'}
     ${past ? '' : `<details class="sub"><summary>Toată săptămâna și orele turelor</summary>
       <p class="hint">Pune tura pe toată săptămâna, apoi marchează zilele libere. Mesele deja generate se refac pe noile ore.</p>
       <div class="btns">${SHIFTS.filter((k) => k !== 'off').map((k) => `<button class="ghost" data-f="shiftw" data-d="${date}" data-v="${k}">${SHIFT_LABEL[k]}</button>`).join('')}<button class="ghost" data-f="shiftw" data-d="${date}" data-v="">Fără ture</button></div>
@@ -572,6 +574,8 @@ export function fuelAction(el: HTMLElement): boolean {
   if (a === 'mwk') { mealWeek = Number(v); mealDay = ''; }
   if (a === 'gen') { s.fuel.plan[mealDay] = genDay(mealDay, Date.now() % 97); }
   if (a === 'genw') { const m = addDays(mondayOf(ctx.today()), mealWeek * 7); for (let i = 0; i < 7; i++) { const x = addDays(m, i); if (x >= ctx.today()) s.fuel.plan[x] = genDay(x, i * 3 + 1); } }
+  // 2026-11-28: the month's shifts from a photo of the roster (screens/roster.ts); the meals of those days follow
+  if (a === 'roster') { openRoster((dates) => { replan(dates); ctx.commit(); ctx.render(); }); return true; }
   if (a === 'sw') { openSwap(mi, Number(d['i'])); return true; }
   if (a === 'opts') { openOptions(mi); return true; }
   if (a === 'swgo') {

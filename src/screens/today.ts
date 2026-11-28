@@ -170,7 +170,7 @@ function slotsOf(d: string, t: DayTarget): Slot[] {
     if (!r.meal) continue;
     const dish = r.meal.name;
     r.title = r.meal.snack ? 'Gustare' : `Masa ${++k}`;
-    r.tag = [dish, r.meal.tag].filter(Boolean).join(' · ');
+    r.tag = [dish, r.meal.work ? 'la muncă' : '', r.meal.tag].filter(Boolean).join(' · ');
   }
   return rows;
 }

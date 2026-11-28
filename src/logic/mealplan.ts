@@ -13,13 +13,17 @@ export interface Meal { id: string; name: string; steps: string; time: string; i
   snack?: boolean;
   /** Chosen by the user: stays when the day is rebuilt. */
   keep?: boolean;
+  /** Falls during the shift: built from the portable meals (no cutlery, no heating). */
+  work?: boolean;
   /** The template's own title, kept for variety once the shown title names the foods picked (2026-11-28). */
   base?: string }
 
 /** The template a meal came from: what variety and the "other options" compare. */
 export const tplOf = (m: Pick<Meal, 'name' | 'base'>) => m.base ?? m.name;
 export interface Macro { kcal: number; p: number; c: number; f: number; fiber: number }
-export interface Prefs { meals: 3 | 4 | 5; exclude: string; allergies: string; maxCook: number; budget: number }
+export interface Prefs { meals: 3 | 4 | 5; exclude: string; allergies: string; maxCook: number; budget: number;
+  /** Meals that fall during a shift are portable ones (default on). */
+  atWork?: boolean }
 
 interface Template { name: string; sweet: boolean; steps: string; cook: number; protein: string[]; carb: string[]; fat: string[]; veg: string[];
   /** Slow to digest: not the meal before training. */
@@ -27,7 +31,9 @@ interface Template { name: string; sweet: boolean; steps: string; cook: number; 
   /** Light, low in fat and fibre: fit for the meal before training (coach.ts). */
   light?: boolean;
   /** Casein-rich dairy as the protein: the meal before sleep (coach.ts). */
-  night?: boolean }
+  night?: boolean;
+  /** Eaten at work: by hand, cold, from a box, no cutlery and no microwave (2026-11-28, the user). */
+  portable?: boolean }
 
 /** Names are Romanian names from the curated list, resolved against the database when generating. */
 const TEMPLATES: Template[] = [
@@ -64,6 +70,34 @@ const TEMPLATES: Template[] = [
   { name: 'Skyr cu fructe și nuci', night: true, sweet: true, cook: 3, steps: 'Pune skyr-ul într-un bol, adaugă fructele, mierea și nucile.', protein: ['Skyr natur', 'Brânză cottage 1%'], carb: ['Miere', 'Banană', 'Mango'], fat: ['Nuci', 'Fistic', 'Migdale'], veg: ['Mure', 'Cireșe', 'Zmeură'] },
   // 2026-11-21, the coach: one more oily fish, so the week reaches two (omega-3)
   { name: 'Macrou cu cartofi și salată', sweet: false, cook: 25, heavy: true, steps: 'Coace macroul cu lămâie, fierbe cartofii, amestecă salata. Grăsimea vine din pește, așa că uleiul lipsește. Totul e cântărit crud.', protein: ['Macrou, crud', 'Hering, crud'], carb: ['Cartofi cruzi', 'Cartofi noi'], fat: [], veg: ['Salată verde', 'Varză', 'Roșii'] },
+  // 2026-11-28, the user: "plan de masă portabil pentru muncă, care nu necesită tacâmuri sau încălzire". Cooked or
+  // assembled at home the evening before, packed in a box, eaten cold and by hand. Quantities still raw where cooking is.
+  { name: 'Wrap rece cu pui și legume', portable: true, light: true, sweet: false, cook: 15, steps: 'Seara: gătește puiul și lasă-l să se răcească, apoi feliază-l. Umple lipia cu pui, legume și avocado sau hummus, rulează strâns și învelește în folie. Se mănâncă rece, din mână.', protein: ['Piept de pui, crud', 'Piept de curcan, crud'], carb: ['Lipie tortilla', 'Lipie tortilla integrală'], fat: ['Avocado', 'Hummus'], veg: ['Salată verde', 'Roșii', 'Castraveți', 'Ardei gras roșu'] },
+  { name: 'Sandviș cu curcan feliat și legume', portable: true, light: true, sweet: false, cook: 5, steps: 'Pune pe pâine curcanul, brânza și legumele feliate, închide sandvișul și învelește-l în folie. Nu are nevoie de încălzire.', protein: ['Piept de curcan feliat', 'Pastramă de vită'], carb: ['Pâine integrală', 'Pâine de secară'], fat: ['Cașcaval light', 'Avocado'], veg: ['Roșii', 'Castraveți', 'Salată verde'] },
+  { name: 'Sandviș cu ton și castraveți', portable: true, sweet: false, cook: 5, steps: 'Scurge tonul, amestecă-l cu avocado zdrobit, pune-l pe pâine cu castraveți și roșii feliate. Rece, din mână.', protein: ['Ton la conservă în apă'], carb: ['Pâine integrală', 'Pâine de secară'], fat: ['Avocado', 'Ulei de măsline'], veg: ['Castraveți', 'Roșii'] },
+  { name: 'Pita cu pui și hummus', portable: true, sweet: false, cook: 15, steps: 'Seara: gătește puiul și feliază-l rece. Deschide pita, unge-o cu hummus, umple-o cu pui și legume. Se ține bine o tură întreagă, la rece.', protein: ['Piept de pui, crud', 'Piept de curcan, crud'], carb: ['Lipie pita', 'Lipie pita integrală'], fat: ['Hummus', 'Tahini'], veg: ['Castraveți', 'Roșii', 'Salată verde'] },
+  { name: 'Ouă fierte cu pâine și legume crude', portable: true, light: true, sweet: false, cook: 12, steps: 'Fierbe ouăle tari (10 minute), răcește-le și curăță-le acasă. La pachet: ouăle, pâinea și legumele tăiate bastonașe.', protein: ['Ou fiert'], carb: ['Pâine integrală', 'Rondele de orez expandat'], fat: [], veg: ['Roșii', 'Castraveți', 'Morcovi', 'Ardei gras roșu'] },
+  { name: 'Burrito rece cu pui și fasole', portable: true, sweet: false, cook: 25, steps: 'Seara: gătește puiul și fasolea (sau fasole din conservă, clătită). Pune-le în lipie cu ardei, roșii și avocado, rulează strâns, învelește în folie. Bun și rece.', protein: ['Piept de pui, crud'], carb: ['Lipie tortilla', 'Lipie tortilla integrală'], fat: ['Avocado', 'Guacamole'], veg: ['Fasole neagră fiartă', 'Ardei gras roșu', 'Roșii'] },
+  { name: 'Wrap cu somon afumat și rucola', portable: true, light: true, sweet: false, cook: 5, steps: 'Întinde brânza pe lipie, pune somonul afumat, rucola și castraveții, rulează și învelește în folie. Ține-l la rece.', protein: ['Somon afumat'], carb: ['Lipie tortilla integrală', 'Lipie tortilla'], fat: ['Brânză de capră', 'Avocado'], veg: ['Rucola', 'Castraveți'] },
+  { name: 'Sandviș cu mozzarella, roșii și pesto', portable: true, sweet: false, cook: 5, steps: 'Unge pâinea cu pesto, pune mozzarella, roșiile feliate și rucola. Rece, din mână.', protein: ['Mozzarella light'], carb: ['Pâine integrală', 'Baghetă'], fat: ['Pesto'], veg: ['Roșii', 'Rucola'] },
+  { name: 'Shake de whey cu banană și ovăz', portable: true, sweet: true, cook: 3, steps: 'În shaker: whey-ul și fulgii de ovăz; la muncă adaugi apă rece, agiți bine și bei. Banana și nucile le mănânci alături.', protein: ['Whey (proteină din zer)'], carb: ['Ovăz fulgi, crud'], fat: ['Migdale', 'Unt de arahide'], veg: ['Banană', 'Măr'] },
+  { name: 'Rondele de orez cu unt de arahide și whey', portable: true, light: true, sweet: true, cook: 3, steps: 'Unge rondelele cu unt de arahide acasă și pune-le într-o cutie; whey-ul îl iei în shaker și îl amesteci cu apă la muncă.', protein: ['Whey (proteină din zer)'], carb: ['Rondele de orez expandat'], fat: ['Unt de arahide'], veg: ['Banană', 'Măr'] },
+  { name: 'Pachet dulce: whey, curmale și nuci', portable: true, sweet: true, cook: 2, steps: 'Whey-ul în shaker, curmalele și nucile într-o cutiuță. La muncă: apă în shaker, agiți și bei, apoi fructele și nucile.', protein: ['Whey (proteină din zer)'], carb: ['Curmale', 'Banană'], fat: ['Migdale', 'Caju', 'Nuci'], veg: ['Măr', 'Pară'] },
+  { name: 'Jerky de vită cu fructe și nuci', portable: true, sweet: false, cook: 0, steps: 'Nimic de gătit: jerky-ul, fructele și nucile într-o cutie. Bea apă alături, jerky-ul e sărat.', protein: ['Jerky de vită (carne uscată)'], carb: ['Măr', 'Banană'], fat: ['Migdale', 'Caju'], veg: ['Morcovi'] },
+  // 2026-11-28: from other cuisines, cooked at home like the rest
+  { name: 'Curry de pui cu orez basmati', sweet: false, cook: 30, heavy: true, steps: 'Călește ceapa, adaugă puiul tăiat cubulețe și condimentele de curry, toarnă laptele de cocos și fierbe 15 minute; pune spanacul la final. Orezul fiert separat. Totul cântărit crud.', protein: ['Piept de pui, crud'], carb: ['Orez basmati crud'], fat: ['Lapte de cocos (conservă)'], veg: ['Spanac crud', 'Ceapă', 'Ardei gras roșu'] },
+  { name: 'Pui teriyaki cu orez și broccoli', light: true, sweet: false, cook: 25, steps: 'Rumenește puiul, adaugă sosul teriyaki la final, fierbe orezul, broccoli la abur, presară susan. Cântărit crud.', protein: ['Piept de pui, crud', 'Pulpă de pui, crudă, fără piele'], carb: ['Orez alb crud', 'Orez basmati crud'], fat: ['Semințe de susan'], veg: ['Broccoli crud', 'Morcovi'] },
+  { name: 'Tofu cu tăiței soba și legume', light: true, sweet: false, cook: 20, steps: 'Fierbe tăițeii soba 5 minute, rumenește tofu-ul, călește legumele, amestecă totul cu puțin sos de soia și susan.', protein: ['Tofu ferm (nigari)', 'Tofu'], carb: ['Tăiței soba, cruzi', 'Tăiței de orez, cruzi'], fat: ['Semințe de susan'], veg: ['Broccoli crud', 'Ardei gras roșu', 'Morcovi'] },
+  { name: 'Creveți cu tăiței de orez (pad thai)', light: true, sweet: false, cook: 20, steps: 'Înmoaie tăițeii de orez, sotează creveții cu legumele, adaugă tăițeii și puțin sos de soia, presară arahidele la final.', protein: ['Creveți cruzi'], carb: ['Tăiței de orez, cruzi'], fat: ['Arahide'], veg: ['Morcovi', 'Varză roșie', 'Ceapă verde'] },
+  { name: 'Bol mediteranean cu pui și năut', sweet: false, cook: 25, heavy: true, steps: 'Fierbe năutul (sau din conservă, clătit) și cuscusul, gătește puiul, amestecă cu legumele crude și telemea; un fir de ulei la final.', protein: ['Piept de pui, crud'], carb: ['Cuscus crud', 'Năut uscat'], fat: ['Telemea tip feta', 'Ulei de măsline'], veg: ['Castraveți', 'Roșii', 'Ceapă'] },
+  { name: 'Omletă cu legume și telemea', sweet: false, cook: 10, steps: 'Bate ouăle cu albușurile, toarnă-le peste legumele călite 3 minute, presară telemeaua și lasă la foc mic cu capac 4 minute. Pâinea alături.', protein: ['Albuș de ou'], carb: ['Pâine integrală', 'Pâine de secară'], fat: ['Telemea tip feta', 'Ou întreg, crud'], veg: ['Spanac crud', 'Roșii', 'Ardei gras roșu'] },
+  { name: 'Shakshuka cu pâine', sweet: false, cook: 20, steps: 'Călește ceapa și ardeiul, adaugă roșiile tocate și fierbe 8 minute; fă gropițe și sparge ouăle în sos, capac 6–8 minute. Pâinea pentru sos.', protein: ['Albuș de ou'], carb: ['Pâine integrală', 'Pâine albă'], fat: ['Ou întreg, crud', 'Ulei de măsline'], veg: ['Roșii', 'Ardei gras roșu', 'Ceapă'] },
+  { name: 'Chili de vită cu fasole și orez', sweet: false, cook: 30, heavy: true, steps: 'Rumenește carnea cu ceapa și ardeiul, adaugă fasolea fiartă, roșiile și condimentele (chimion, boia, chili), fierbe 15 minute. Orezul fiert separat. Cântărit crud.', protein: ['Carne tocată de vită 95%, crudă', 'Carne tocată de vită 90%, crudă'], carb: ['Orez alb crud', 'Orez basmati crud'], fat: [], veg: ['Fasole neagră fiartă', 'Ardei gras roșu', 'Ceapă'] },
+  { name: 'Pui tikka cu orez basmati', sweet: false, cook: 30, steps: 'Marinează puiul 15 minute cu iaurt, usturoi și condimente tikka (garam masala, boia), apoi frige-l la tigaie sau cuptor. Orezul fiert, legumele călite. Cântărit crud.', protein: ['Piept de pui, crud', 'Pulpă de pui, crudă, fără piele'], carb: ['Orez basmati crud'], fat: ['Ulei de măsline'], veg: ['Ceapă', 'Ardei gras roșu', 'Spanac crud'] },
+  { name: 'Vită cu tăiței de orez și legume', sweet: false, cook: 20, steps: 'Taie vita fâșii subțiri și sotează-o 3 minute la foc mare, apoi legumele, apoi tăițeii înmuiați și un strop de sos de soia; susan la final.', protein: ['Pulpă de vită, crudă', 'Mușchi de vită, crud'], carb: ['Tăiței de orez, cruzi'], fat: ['Semințe de susan'], veg: ['Broccoli crud', 'Ardei gras roșu', 'Ceapă verde'] },
+  { name: 'Bol poke cu somon', sweet: false, cook: 20, steps: 'Fierbe orezul și lasă-l călduț; somonul copt 12 minute la 200 °C (sau somon de sushi, crud), tăiat cuburi. Pune totul în bol cu edamame, castraveți și avocado, un strop de sos de soia.', protein: ['Somon crud'], carb: ['Orez alb crud', 'Orez basmati crud'], fat: ['Avocado'], veg: ['Edamame', 'Castraveți', 'Morcovi'] },
+  { name: 'Paste cu ton și roșii', light: true, sweet: false, cook: 15, steps: 'Fierbe pastele, încălzește roșiile tocate cu usturoi și ulei 5 minute, adaugă tonul scurs și spanacul, amestecă cu pastele.', protein: ['Ton la conservă în apă'], carb: ['Paste integrale crude', 'Paste crude'], fat: ['Ulei de măsline'], veg: ['Roșii', 'Spanac crud'] },
+  { name: 'Quesadilla cu pui și fasole', sweet: false, cook: 20, steps: 'Gătește puiul fâșii, pune-l pe jumătate de lipie cu fasole, ardei, porumb și cașcaval, împăturește și rumenește 2–3 minute pe fiecare parte în tigaia uscată.', protein: ['Piept de pui, crud'], carb: ['Lipie tortilla integrală', 'Lipie tortilla'], fat: ['Cașcaval light'], veg: ['Fasole neagră fiartă', 'Ardei gras roșu', 'Porumb dulce'] },
   { name: 'Linte roșie cu pui și legume', sweet: false, cook: 25, heavy: true, steps: 'Fierbe lintea roșie cu morcovii și ceapa, adaugă puiul gătit în tigaie și uleiul. Totul e cântărit crud.', protein: ['Piept de pui, crud', 'Pulpă de pui, crudă, fără piele'], carb: ['Linte roșie uscată', 'Fasole albă uscată'], fat: ['Ulei de măsline'], veg: ['Morcovi', 'Ceapă', 'Țelină apio'] },
 ];
 
@@ -155,7 +189,7 @@ const bulk = (items: Item[]) => items.reduce((s, i) => s + Math.max(0, i.g - CAP
 export const PRE_TAG = 'Înainte de antrenament';
 
 /** `recent`: meals of the nearby days. They stay possible, but the day prefers others. */
-type GenOpts = { avoid?: string[]; firstSweet?: boolean; fatShares?: number[]; recent?: string[]; focus?: Focus };
+type GenOpts = { avoid?: string[]; firstSweet?: boolean; fatShares?: number[]; recent?: string[]; focus?: Focus; work?: boolean[] };
 
 /**
  * Eight tries, scored by how far the day lands from its macros, in kcal, plus any portion nobody would eat.
@@ -236,6 +270,17 @@ function oneDay(day: { p: number; c: number; f: number }, carbShares: number[], 
     if (focus && !first && (slot === 'main' || slot === 'post')) { const need = pool.filter(wants); if (need.length) pool = need; }
     // calcium every day: with no dairy meal at night (training late), the breakfast is the dairy one
     if (first && nightAt < 0) { const dairy = pool.filter((t) => t.protein.some((x) => SLOW_PROTEIN.includes(x))); if (dairy.length) pool = dairy; }
+    // at work: only what is eaten by hand and cold (the light ones before training, if there are)
+    const atWork = !!opts.work?.[i];
+    if (atWork) {
+      const go = list.filter((t) => t.portable && !avoid.includes(t.name));
+      const light = slot === 'pre' ? go.filter((t) => t.light) : [];
+      if (go.length) pool = light.length ? light : go;
+    } else {
+      // a box meal is for work; at home the cooked ones come first
+      const home = pool.filter((t) => !t.portable);
+      if (home.length) pool = home;
+    }
     let meal: Meal | null = null;
     let best = Infinity;
     const shareLeft = carbShares.slice(i).reduce((x, y) => x + y, 0) || 1;
@@ -254,6 +299,7 @@ function oneDay(day: { p: number; c: number; f: number }, carbShares: number[], 
       if (miss + 40 < best) { best = miss; meal = option; }
     }
     if (meal) {
+      if (atWork) meal = { ...meal, work: true };
       meals.push(meal);
       if (focus && meal.items.some((it) => (focus === 'fish' ? OILY_FISH : RED_MEAT).includes(db.get(it.foodId)?.name ?? ''))) focus = null;
       // What a food brings beyond its share (the fat in salmon) is taken back from the next meals.
@@ -265,7 +311,7 @@ function oneDay(day: { p: number; c: number; f: number }, carbShares: number[], 
 }
 
 /** Rebuilds a day around what was already eaten: logged meals stay exactly as they are, the rest share what is left. */
-export function regenerate(existing: Meal[], day: { p: number; c: number; f: number }, carbShares: number[], times: string[], tags: string[], foods: Food[], prefs: Prefs, seed: number, fatShares?: number[], recent?: string[], focus?: Focus): Meal[] {
+export function regenerate(existing: Meal[], day: { p: number; c: number; f: number }, carbShares: number[], times: string[], tags: string[], foods: Food[], prefs: Prefs, seed: number, fatShares?: number[], recent?: string[], focus?: Focus, work?: boolean[]): Meal[] {
   const db = new Map(foods.map((f) => [f.id, f]));
   const kept = existing.filter((m) => m.done || m.snack || m.keep);
   const full = kept.filter((m) => !m.snack);
@@ -274,19 +320,19 @@ export function regenerate(existing: Meal[], day: { p: number; c: number; f: num
   const open = free.slice(-Math.max(0, times.length - full.length));
   if (!open.length) return kept;
   const left = { p: Math.max(0, day.p - eaten.p), c: Math.max(0, day.c - eaten.c), f: Math.max(0, day.f - eaten.f) };
-  const fresh = generateDay(left, open.map((i) => carbShares[i]!), open.map((i) => times[i]!), open.map((i) => tags[i] ?? ''), foods, prefs, seed, { avoid: full.map(tplOf), firstSweet: open[0] === 0, ...(fatShares ? { fatShares: open.map((i) => fatShares[i]!) } : {}), ...(recent ? { recent } : {}), ...(focus ? { focus } : {}) });
+  const fresh = generateDay(left, open.map((i) => carbShares[i]!), open.map((i) => times[i]!), open.map((i) => tags[i] ?? ''), foods, prefs, seed, { avoid: full.map(tplOf), firstSweet: open[0] === 0, ...(fatShares ? { fatShares: open.map((i) => fatShares[i]!) } : {}), ...(recent ? { recent } : {}), ...(focus ? { focus } : {}), ...(work ? { work: open.map((i) => !!work[i]) } : {}) });
   // in the day's order, also when it runs past midnight (night shift, logic/shift.ts)
   const base = times[0] ? dayBase(times[0]) : 0;
   return [...kept, ...fresh].sort((a, b) => onClock(a.time, base) - onClock(b.time, base));
 }
 
 /** Other meals for the same slot, sized to the same macros, best fit first. */
-export function mealOptions(goal: { p: number; c: number; f: number }, foods: Food[], prefs: Prefs, time: string, tag: string, seed: number, current = ''): Meal[] {
+export function mealOptions(goal: { p: number; c: number; f: number }, foods: Food[], prefs: Prefs, time: string, tag: string, seed: number, current = '', work = false): Meal[] {
   const db = new Map(foods.map((f) => [f.id, f]));
   const byName = new Map(foods.filter((f) => f.name !== f.en).map((f) => [f.name, f]));
   const words = banned(prefs);
   const light = new Set(TEMPLATES.filter((t) => t.light).map((t) => t.name));
-  return TEMPLATES.filter((t) => t.cook <= prefs.maxCook && t.name !== current && !(t.heavy && tag === PRE_TAG))
+  return TEMPLATES.filter((t) => t.cook <= prefs.maxCook && t.name !== current && !(t.heavy && tag === PRE_TAG) && (!work || t.portable))
     .map((t) => buildMeal(t, goal, byName, db, words, seed, time, tag, { slot: tag === PRE_TAG ? 'pre' : 'main' }))
     .filter((m): m is Meal => !!m)
     // before training the light meals come first (coach.ts)
@@ -350,6 +396,8 @@ const foldKeep = (s: string) => [...s].map((c) => c.toLowerCase().normalize('NFD
 export function retitle(title: string, from: string, to: string): string {
   const a = shortName(from), b = shortName(to);
   if (!b || fold(a) === fold(b)) return title;
+  // the title already names the new food ("orez basmati" in "Ton cu orez basmati"): nothing to change
+  if (new RegExp(`(^|[^a-z])${foldKeep(b).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`).test(foldKeep(title))) return title;
   const hay = foldKeep(title);
   const words = foldKeep(a).split(' ');
   for (let k = words.length; k > 0; k--) {

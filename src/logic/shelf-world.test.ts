@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { offWorldBarcode, searchOffWorld, type Loader } from './foods.ts';
 
 // every other country (2026-11-28, the user: "toate țările"), read from the app's own files
-const dir = new URL('../../public/branded/off-world-2026-11-11/', import.meta.url);
+const dir = new URL('../../public/branded/off-world-2026-11-28/', import.meta.url);
 const load: Loader = async (path) => { try { return JSON.parse(readFileSync(new URL(path, dir), 'utf8')); } catch { return null; } };
 
 test('the world shelf finds brands from outside Europe', async () => {

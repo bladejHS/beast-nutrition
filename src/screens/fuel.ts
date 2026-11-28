@@ -123,7 +123,7 @@ function genDay(date: string, seed: number): Meal[] {
   const s = ctx.get();
   const sl = mealSlots(date);
   const recent = [-2, -1, 1].flatMap((k) => s.fuel.plan[addDays(date, k)] ?? []).map(tplOf);
-  return regenerate(s.fuel.plan[date] ?? [], mealTarget(date), sl.shares, sl.times, sl.tags, kitchen(), s.fuel.prefs, seed, sl.fatShares, recent, weekFocus(date));
+  return regenerate(s.fuel.plan[date] ?? [], mealTarget(date), sl.shares, sl.times, sl.tags, kitchen(), s.fuel.prefs, seed, sl.fatShares, recent, weekFocus(date), sl.work);
 }
 
 /** The day's target for the meals: with cyclic dextrin in a hard session, its carbs are kept out of the meals
@@ -153,7 +153,7 @@ function mealCard(m: Meal, i: number) {
   const t = macros(m.items, pantry.map);
   const past = isPast(mealDay);
   const day = ctx.get().fuel.plan[mealDay] ?? [m];
-  return `<details class="mealc ${m.done ? 'done' : ''}" data-id="${m.id}" ${openMeals.has(m.id) ? 'open' : ''}><summary><span class="mt">${esc(m.time)}</span>${foodArt(m.name, m.items.map((it) => pantry.map.get(it.foodId)?.name ?? ''), 'sm')}<span class="mb"><b>${esc(m.name)}</b>${m.tag ? `<em>${esc(m.tag)}</em>` : ''}<small>${nb(n0(t.kcal), 'kcal')}, ${nb(n0(t.p), 'g')} proteine, ${nb(n0(t.c), 'g')} carbo, ${nb(n0(t.f), 'g')} grăsimi</small></span></summary>
+  return `<details class="mealc ${m.done ? 'done' : ''}" data-id="${m.id}" ${openMeals.has(m.id) ? 'open' : ''}><summary><span class="mt">${esc(m.time)}</span>${foodArt(m.name, m.items.map((it) => pantry.map.get(it.foodId)?.name ?? ''), 'sm')}<span class="mb"><b>${esc(m.name)}</b>${m.work ? '<em class="work">La muncă · fără tacâmuri, rece</em>' : ''}${m.tag ? `<em>${esc(m.tag)}</em>` : ''}<small>${nb(n0(t.kcal), 'kcal')}, ${nb(n0(t.p), 'g')} proteine, ${nb(n0(t.c), 'g')} carbo, ${nb(n0(t.f), 'g')} grăsimi</small></span></summary>
     <p class="why"><b>De ce</b> ${esc(why(m, i, day, pantry.map))}</p>
     ${m.items.map((it, k) => { const f = pantry.map.get(it.foodId); return `<div class="ing"><span>${nb(n0(it.g), 'g')} ${esc(f?.name ?? '')}</span>${past ? '' : `<button class="lnk" data-f="sw" data-m="${i}" data-i="${k}">Schimbă</button>`}</div>`; }).join('')}
     ${prepHtml(m)}
@@ -242,6 +242,7 @@ function meals() {
     <label class="field">Exclud, separate prin virgulă<input name="exclude" value="${esc(p.exclude)}" placeholder="somon, nuci"></label>
     <label class="field">Alergii<input name="allergies" value="${esc(p.allergies)}" placeholder="lapte, arahide"></label>
     <label class="field">Timp de gătit maxim pe masă, în minute<input name="maxCook" type="text" inputmode="numeric" value="${p.maxCook}"></label>
+    <label class="check"><input type="checkbox" name="atWork" ${p.atWork === false ? '' : 'checked'}><span>În zilele cu tură, mesele din timpul turei sunt de luat la pachet: fără tacâmuri și fără încălzire</span></label>
     <button class="primary wide">Salvează</button></form></details>
   <section class="card"><div class="ch"><h2>Alimentele mele</h2></div><p class="hint">${s.custom.length ? `${s.custom.length} ${s.custom.length === 1 ? 'aliment salvat' : 'alimente salvate'}, cu valorile tale.` : 'Adaugi tu alimentul și valorile de pe etichetă; rămâne salvat.'}</p><button class="ghost wide" data-mine="list">Alimentele mele</button></section>
   ${shop.length ? `<details class="card" ${shopOpen ? 'open' : ''} id="shopc"><summary><b>Listă de cumpărături</b> <span class="hint">${shop.length} produse, ${shopDays.length === 7 ? 'toată săptămâna' : shopDays.length === 1 ? 'doar azi' : `din ${esc(dayShort(shopDays[0]!))} până duminică`}</span></summary>
@@ -496,7 +497,7 @@ function openOptions(mi: number) {
   const s = ctx.get();
   const m = s.fuel.plan[mealDay]![mi]!;
   const g = macros(m.items, pantry.map);
-  pending = mealOptions(g, kitchen(), s.fuel.prefs, m.time, m.tag, Date.now() % 97, tplOf(m));
+  pending = mealOptions(g, kitchen(), s.fuel.prefs, m.time, m.tag, Date.now() % 97, tplOf(m), !!m.work).map((x) => (m.work ? { ...x, work: true } : x));
   ctx.open(`<h2>${esc(m.tag || 'Alte variante')}</h2><p class="hint">Aceleași macronutrienți, alte alimente.</p>${pending.map((o, k) => { const t = macros(o.items, pantry.map); return `<button class="row" data-f="optgo" data-m="${mi}" data-v="${k}"><span><b>${esc(o.name)}</b><small>${o.items.map((it) => `${nb(n0(it.g), 'g')} ${esc(pantry.map.get(it.foodId)?.name ?? '')}`).join(', ')}</small></span><em>${nb(n0(t.kcal), 'kcal')}<small>${nb(n0(t.c), 'g')} carbo</small></em></button>`; }).join('') || '<p class="hint">Nicio variantă pentru preferințele tale.</p>'}`);
 }
 
@@ -669,7 +670,7 @@ export function fuelBind() {
   document.querySelector<HTMLDetailsElement>('#shopc')?.addEventListener('toggle', (ev) => { shopOpen = (ev.target as HTMLDetailsElement).open; });
   document.querySelectorAll<HTMLInputElement>('[data-take]').forEach((i) => i.addEventListener('change', () => { const t = ctx.today(); const list = s.suppLog[t] ?? []; s.suppLog[t] = i.checked ? [...list, i.dataset['take']!] : list.filter((x) => x !== i.dataset['take']); ctx.commit(); }));
   const form = (id: string, fn: (d: FormData) => void) => document.querySelector<HTMLFormElement>(id)?.addEventListener('submit', (ev) => { ev.preventDefault(); fn(new FormData(ev.target as HTMLFormElement)); save(); });
-  form('#pf', (d) => { s.fuel.prefs = { ...s.fuel.prefs, meals: Number(d.get('meals')) as 3 | 4, exclude: String(d.get('exclude')), allergies: String(d.get('allergies')), maxCook: parseNum(d.get('maxCook')) || 30 }; });
+  form('#pf', (d) => { s.fuel.prefs = { ...s.fuel.prefs, meals: Number(d.get('meals')) as 3 | 4, exclude: String(d.get('exclude')), allergies: String(d.get('allergies')), maxCook: parseNum(d.get('maxCook')) || 30, atWork: d.get('atWork') === 'on' }; });
   form('#sf2', (d) => { const n = (k: string) => parseNum(d.get(k)) || 0; s.sweat.push({ id: crypto.randomUUID(), date: ctx.today(), pre: n('pre'), post: n('post'), fluidL: n('fluidL'), urineL: n('urineL'), hours: n('hours'), note: String(d.get('note') ?? '') }); });
   form('#suf', (d) => { const t = (k: string) => String(d.get(k) ?? ''); s.supps.push({ id: crypto.randomUUID(), product: t('product'), brand: t('brand'), ingredient: t('ingredient'), serving: t('serving'), mgPerDay: parseNum(d.get('mgPerDay')) || 0, time: t('time'), freq: t('freq'), start: ctx.today(), notes: t('notes') }); });
   keepReminder(s.remindMin);

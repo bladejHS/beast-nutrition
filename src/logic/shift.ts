@@ -26,6 +26,16 @@ export const DEFAULT_SHIFTS: Record<Shift, ShiftDef> = {
 const toMin = (t: string) => { const [h = 0, m = 0] = t.split(':').map(Number); return h * 60 + m; };
 const toTime = (min: number) => { const v = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
 
+/** True when `time` falls inside the shift's working hours (a quarter of an hour in from each end): a meal eaten at
+ *  work. The night shift runs past midnight. (2026-11-28, the portable meals.) */
+export function atWork(time: string, kind: Shift): boolean {
+  const m = /^(\d\d):(\d\d)–(\d\d):(\d\d)$/.exec(SHIFT_HOURS[kind]);
+  if (!m) return false;
+  const start = Number(m[1]) * 60 + Number(m[2]) + 15, end = Number(m[3]) * 60 + Number(m[4]) - 15;
+  const t = toMin(time);
+  return end > start ? t >= start && t <= end : t >= start || t <= end;
+}
+
 /** The first meal: half an hour after waking up. */
 export const firstMealAt = (wake: string) => toTime(toMin(wake) + 30);
 

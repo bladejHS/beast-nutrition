@@ -7,7 +7,7 @@ import { cycleWeek, freeze, rateDay, targetOn, type CycleIn } from '../logic/cyc
 import { windowFor } from '../logic/fasting.ts';
 import { loadFoods, type Food } from '../logic/foods.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
-import { dayBase, DEFAULT_SHIFTS, firstMealAt, onClock, type Shift, type ShiftDef } from '../logic/shift.ts';
+import { atWork, dayBase, DEFAULT_SHIFTS, firstMealAt, onClock, type Shift, type ShiftDef } from '../logic/shift.ts';
 import { aroundSession, dextrinFor, mealTimes, timing, type Dextrin, type Timing } from '../logic/timing.ts';
 import { readTraining, weight, type DayPlan, type Demand, type Rules, type Session, type Training } from '../logic/training.ts';
 import { trainingFluid } from '../logic/wellness.ts';
@@ -113,7 +113,9 @@ export function mealSlots(date: string) {
   const before = times.reduce((best, x, i) => (onClock(x, base) <= onClock(start, base) ? i : best), -1);
   const trainingMeal = easy ? null : before;
   const tags = times.map((_, i) => (trainingMeal == null ? '' : i === trainingMeal ? 'Înainte de antrenament' : i === trainingMeal + 1 ? 'După antrenament' : ''));
-  return { times, tags, demand, trainingMeal, shares: mealCarbShares(n, trainingMeal, demand), fatShares: mealFatShares(n, trainingMeal, demand), outside: !!w && placed.moved != null && times.some((x) => onClock(x, base) > onClock(w.end, base)) };
+  // the meals inside the shift's hours are eaten at work: portable, unless the user turned that off
+  const work = times.map((t) => !!shift && shift.kind !== 'off' && s.fuel.prefs.atWork !== false && atWork(t, shift.kind));
+  return { times, tags, work, demand, trainingMeal, shares: mealCarbShares(n, trainingMeal, demand), fatShares: mealFatShares(n, trainingMeal, demand), outside: !!w && placed.moved != null && times.some((x) => onClock(x, base) > onClock(w.end, base)) };
 }
 
 /**

@@ -153,6 +153,9 @@ textarea { font-size: 16px; }
 .road-ms em.ok { color: var(--gold); }
 .road-ms em.off { color: var(--bad); }
 
+/* a meal for work: portable, cold, no cutlery (mealplan.ts, 2026-11-28) */
+.mealc .mb em.work { color: #ffc65c; }
+
 /* the roster read from a photo, checked on a calendar (screens/roster.ts, 2026-11-28) */
 .ro-btn { margin-top: 10px; }
 .ro-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 12px 0 8px; }

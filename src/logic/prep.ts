@@ -16,6 +16,7 @@ const tsp = (g: number) => { const t = g / 4.5; return t < 0.75 ? 'jumătate de 
 /** First match wins: the specific names before the general ones. */
 const TECH: Tech[] = [
   // ---- what takes longest ----
+  { re: /fasole[^,]*fiart|năut fiert/i, kind: 'raw', min: 0, say: (g) => `Fasolea (${g} g) e deja fiartă: din conservă, clătită și scursă, sau fiartă de cu seară.` },
   { re: /fasole (neagr|alb|boabe)|năut usc|fasole usc/i, kind: 'slow', min: 75, say: (g) => `Leguminoasele (${g} g uscate) le pui la înmuiat de cu seară, în apă de trei ori cât ele. Le scurgi, le pui în apă proaspătă și le fierbi la foc mic 60–90 de minute, până se strivesc ușor între degete. Sarea abia în ultimele 10 minute, altfel rămân tari.` },
   { re: /linte/i, kind: 'slow', min: 25, say: (g) => `Clătește lintea (${g} g) și fierbe-o în ${r10(g * 3)} ml apă 20–25 de minute (lintea roșie 12–15), fără sare până la final. O frunză de dafin în apă îi dă gust.` },
   { re: /orez brun/i, kind: 'slow', min: 40, say: (g) => `Clătește orezul brun (${g} g), pune-l cu ${r10(g * 2.2)} ml apă și un praf de sare; după ce clocotește, capac și foc mic 35–40 de minute, apoi 10 minute acoperit, de pe foc.` },
@@ -33,6 +34,10 @@ const TECH: Tech[] = [
   { re: /hrișc/i, kind: 'carb', min: 18, say: (g) => `Prăjește hrișca (${g} g) 2 minute în cratița uscată, până miroase a nucă, apoi ${r10(g * 2)} ml apă cu sare, 15 minute la foc mic, acoperit.` },
   { re: /mei/i, kind: 'carb', min: 22, say: (g) => `Clătește meiul (${g} g) cu apă fierbinte, apoi fierbe-l în ${r10(g * 2.5)} ml apă cu sare 20 de minute, acoperit.` },
   { re: /cuscus/i, kind: 'carb', min: 6, say: (g) => `Toarnă peste cuscus (${g} g) ${r10(g * 1.2)} ml apă clocotită cu sare și o picătură de ulei, acoperă 5 minute, apoi afânează-l cu furculița.` },
+  // 2026-11-28: the noodles of the Asian meals, before the general "paste" rule
+  { re: /edamame/i, kind: 'veg', min: 5, say: (g) => `Edamame-ul congelat (${g} g) îl fierbi 4–5 minute în apă cu sare și îl scurgi; boabele decojite merg direct în bol.` },
+  { re: /tăiței soba/i, kind: 'carb', min: 5, say: (g) => `Fierbe tăițeii soba (${g} g) 4–5 minute în multă apă, apoi clătește-i sub apă rece, ca să nu se lipească.` },
+  { re: /tăiței de orez/i, kind: 'carb', min: 8, say: (g) => `Tăițeii de orez (${g} g) îi ții 8 minute în apă fierbinte luată de pe foc, îi scurgi și îi treci 1 minut prin tigaie cu restul.` },
   { re: /paste/i, kind: 'carb', min: 12, say: (g) => `Fierbe pastele (${g} g) în ${r10(Math.max(1000, g * 10))} ml apă la clocot cu ${Math.max(8, Math.round(g / 10))} g sare, cu un minut mai puțin decât scrie pe pachet (al dente). Păstrează o cană din apa lor: leagă sosul.` },
   { re: /mălai/i, kind: 'carb', min: 20, say: (g) => `Pune ${r10(g * 4)} ml apă cu sare la fiert; când clocotește, toarnă mălaiul (${g} g) în ploaie, amestecând continuu ca să nu facă cocoloașe, apoi 15–20 de minute la foc mic, amestecând des.` },
   { re: /ovăz/i, kind: 'carb', min: 5, say: (g) => `Fierbe ovăzul (${g} g) în ${r10(g * 3)} ml apă sau lapte 3–5 minute, amestecând, cu un praf de sare (scoate dulceața în față).` },
@@ -61,6 +66,12 @@ const TECH: Tech[] = [
     ? `Ouăle (${Math.max(1, Math.round(g / 55))}): în apă clocotită, 9 minute pentru tari (7 pentru gălbenuș moale), apoi direct în apă rece, se curăță ușor.`
     : `Ouăle (${Math.max(1, Math.round(g / 55))}) le bați cu un praf de sare.` },
   { re: /albuș/i, kind: 'protein', min: 6, say: (g) => `Albușurile (${g} g) le gătești la foc mediu-mic, amestecând încet; le iei de pe foc când sunt încă lucioase, se termină singure. Focul mare le face cauciucoase.` },
+  // 2026-11-28: the ready foods of the portable and world meals: nothing to cook, only to put together
+  { re: /hummus|tahini|guacamole|pesto/i, kind: 'raw', min: 0, say: (g) => `Crema (${g} g) o întinzi direct, rece, pe lipie sau pâine.` },
+  { re: /pastram|jerky/i, kind: 'raw', min: 0, say: (g) => `Carnea (${g} g) e gata de mâncat: o pui așa cum e, fără să o gătești.` },
+  { re: /cașcaval|mozzarella|brânz[ăa] de capr/i, kind: 'raw', min: 0, say: (g) => `Brânza (${g} g) o feliezi sau o întinzi, rece.` },
+  { re: /baghet/i, kind: 'raw', min: 0, say: (g) => `Bagheta (${g} g) o tai pe lung și o umpli; se mănâncă rece.` },
+  { re: /lapte de cocos/i, kind: 'raw', min: 0, say: (g) => `Laptele de cocos (${g} g) îl torni în tigaie după ce carnea s-a rumenit și lași totul să fiarbă încet 10–15 minute.` },
   { re: /whey/i, kind: 'raw', min: 0, say: (g, _b, hot) => hot ? `Whey-ul (${g} g) îl amesteci doar după ce ai luat totul de pe foc și a stat un minut: la fierbere se brânzește și face cocoloașe.` : `Whey-ul (${g} g) cu 250–300 ml apă sau lapte rece: întâi lichidul în shaker, apoi pudra, ca să nu se lipească de fund.` },
   { re: /iaurt|brânz[ăa] de vaci|cottage|skyr|telemea/i, kind: 'raw', min: 0, say: (g) => `Iaurtul sau brânza (${g} g) se servesc reci, nu se gătesc.` },
   // ---- the vegetables ----

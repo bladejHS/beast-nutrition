@@ -41,3 +41,11 @@ test('what the phone reader returns becomes a roster code', async () => {
   assert.equal(codeOf('11'), '1'); assert.equal(codeOf('8'), '8'); assert.equal(codeOf('|L|'), 'L');
   assert.equal(codeOf('XQ'), ''); assert.equal(codeOf(''), '');
 });
+
+test('a meal inside the shift is a meal at work (portable meals)', async () => {
+  const { atWork } = await import('./shift.ts');
+  assert.equal(atWork('09:05', 'morning'), true); assert.equal(atWork('05:30', 'morning'), false); assert.equal(atWork('16:15', 'morning'), false);
+  assert.equal(atWork('12:00', 'day'), true); assert.equal(atWork('07:00', 'day'), false);
+  assert.equal(atWork('01:30', 'night'), true); assert.equal(atWork('20:00', 'night'), false);
+  assert.equal(atWork('12:00', 'off'), false);
+});

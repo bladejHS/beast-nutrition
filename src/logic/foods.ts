@@ -185,9 +185,9 @@ const OFF_DE = 'branded/off-de-2026-11-11';
  *  Romanian and German shelves already have. */
 const OFF_EU = 'branded/off-eu-2026-11-11';
 /** 2026-11-28, the user: "vreau să adaugi toate țările în lista cu alimente". Every other country in Open Food Facts
- *  (Spain, the UK, the US, Switzerland, Turkey, Ukraine, the Gulf, Asia, Latin America…), edited since 2020, without
+ *  (Spain, the UK, the US, Switzerland, Turkey, Ukraine, the Gulf, Asia, Latin America…), every edit date (2026-11-28: the older ones too), without
  *  what the Romanian, German and European shelves already have. */
-const OFF_WORLD = 'branded/off-world-2026-11-11';
+const OFF_WORLD = 'branded/off-world-2026-11-28';
 const CHUNK = 256;
 /** How many product files one search may open; the brand sort keeps a brand inside few of them. */
 const MAX_CHUNKS = 10;

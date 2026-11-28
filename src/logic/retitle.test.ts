@@ -24,3 +24,8 @@ test('the title follows a swapped food (2026-11-28)', () => {
   // a title that never named the food stays
   assert.equal(retitle('Somon cu garnitură și legume', 'Cartofi cruzi', 'Cuscus crud'), 'Somon cu garnitură și legume');
 });
+
+test('a title that already names the new food is left alone (2026-11-28)', () => {
+  assert.equal(retitle('Ton proaspăt cu orez basmati și legume', 'Orez brun crud', 'Orez basmati crud'), 'Ton proaspăt cu orez basmati și legume');
+  assert.equal(retitle('Pui cu orez și legume', 'Orez alb crud', 'Quinoa crudă'), 'Pui cu quinoa și legume');
+});

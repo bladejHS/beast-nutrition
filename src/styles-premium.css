@@ -161,6 +161,11 @@ textarea { font-size: 16px; }
 .ro-d b { font: 800 15px/1.1 var(--font); }
 .ro-d em { font: 600 10px/1 var(--font); font-style: normal; color: var(--t3); }
 .ro-d.morning { background: rgba(255, 196, 92, .14); box-shadow: inset 0 0 0 1px rgba(255, 196, 92, .45); }
+.ro-d.day { background: rgba(120, 220, 160, .13); box-shadow: inset 0 0 0 1px rgba(120, 220, 160, .45); }
+.ro-leg .day::before { background: rgba(120, 220, 160, .75); }
+/* five shifts on one row: the day's buttons stay readable on a phone */
+.shiftc .seg { flex-wrap: wrap; }
+.shiftc .seg button { flex: 1 1 18%; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; }
 .ro-d.afternoon { background: rgba(var(--glow), .18); box-shadow: inset 0 0 0 1px rgba(var(--glow), .5); }
 .ro-d.night { background: rgba(91, 155, 255, .16); box-shadow: inset 0 0 0 1px rgba(91, 155, 255, .5); }
 .ro-d.off { opacity: .6; }

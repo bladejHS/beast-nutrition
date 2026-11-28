@@ -7,12 +7,12 @@ import type { Shift } from './shift.ts';
 /** What the codes on the roster mean, as the app's shifts. Unknown codes are left alone, never guessed. */
 export const CODES: Record<string, Shift> = {
   '1': 'morning', '2': 'afternoon', '3': 'night',
-  // 12-hour day and night, and an 8-hour day
-  Z: 'morning', N: 'night', '8': 'morning',
-  // off, holiday (CO), study or special leave (COS), sick leave (CM)
+  // 12-hour day and night; 8 is the 8-hour day, 08:00–16:00 (the user, 2026-11-28)
+  Z: 'morning', N: 'night', '8': 'day',
+  // off, holiday (CO), study or special leave (COS); CM is a day off too (the user)
   L: 'off', CO: 'off', COS: 'off', CM: 'off', LIBER: 'off',
 };
-export const CODE_NAME: Record<string, string> = { L: 'liber', CO: 'concediu', COS: 'concediu', CM: 'concediu medical', Z: 'zi (12 h)', N: 'noapte (12 h)', '8': '8 ore' };
+export const CODE_NAME: Record<string, string> = { L: 'liber', CO: 'concediu', COS: 'concediu', CM: 'concediu medical', Z: 'zi (12 h)', N: 'noapte (12 h)', '8': 'tura de 8 (08–16)' };
 
 /** A cell as written: upper case, no spaces, the letter O read for a zero fixed in pure numbers. */
 export function cleanCode(raw: string): string {

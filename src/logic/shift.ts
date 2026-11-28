@@ -4,18 +4,20 @@
    For night shifts: the larger meals stay before the shift and right after waking; the ones at work stay lighter,
    the usual advice for night work (circadian research on night eating, e.g. Chellappa 2021, Lowden 2010). */
 
-export type Shift = 'morning' | 'afternoon' | 'night' | 'off';
+// 'day': the 8-hour day, 08:00–16:00, code 8 on the roster (2026-11-28, the user)
+export type Shift = 'morning' | 'day' | 'afternoon' | 'night' | 'off';
 export interface ShiftDef { wake: string; train: string }
 
-export const SHIFTS: Shift[] = ['morning', 'afternoon', 'night', 'off'];
+export const SHIFTS: Shift[] = ['morning', 'day', 'afternoon', 'night', 'off'];
 // the user, 2026-11-21: schimbul 1 = 06:00–14:00, schimbul 2 = 14:00–22:00, schimbul 3 = 22:00–06:00
-export const SHIFT_LABEL: Record<Shift, string> = { morning: 'Schimbul 1', afternoon: 'Schimbul 2', night: 'Schimbul 3', off: 'Liber' };
-export const SHIFT_SHORT: Record<Shift, string> = { morning: 'S1', afternoon: 'S2', night: 'S3', off: 'L' };
-export const SHIFT_HOURS: Record<Shift, string> = { morning: '06:00–14:00', afternoon: '14:00–22:00', night: '22:00–06:00', off: 'zi liberă' };
+export const SHIFT_LABEL: Record<Shift, string> = { morning: 'Schimbul 1', day: 'Tura de 8', afternoon: 'Schimbul 2', night: 'Schimbul 3', off: 'Liber' };
+export const SHIFT_SHORT: Record<Shift, string> = { morning: 'S1', day: 'T8', afternoon: 'S2', night: 'S3', off: 'L' };
+export const SHIFT_HOURS: Record<Shift, string> = { morning: '06:00–14:00', day: '08:00–16:00', afternoon: '14:00–22:00', night: '22:00–06:00', off: 'zi liberă' };
 
 /** Starting points; the user changes them under "Orele turelor". */
 export const DEFAULT_SHIFTS: Record<Shift, ShiftDef> = {
   morning: { wake: '05:00', train: '16:00' },
+  day: { wake: '06:30', train: '17:30' },
   afternoon: { wake: '08:00', train: '10:30' },
   night: { wake: '13:00', train: '17:00' },
   off: { wake: '07:30', train: '11:00' },

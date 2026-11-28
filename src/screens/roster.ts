@@ -117,8 +117,8 @@ function preview() {
     ${unknown ? `<p class="warn">${unknown} ${unknown === 1 ? 'zi are un cod necunoscut' : 'zile au coduri necunoscute'}: rămân neschimbate dacă nu le alegi tura.</p>` : ''}
     <div class="ro-cal">${['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'].map((w) => `<span class="stk-w">${w}</span>`).join('')}${'<span></span>'.repeat(lead)}
       ${days.map((d, i) => `<button class="ro-d ${d.kind ?? 'unk'}" data-ro="${i}" aria-label="${esc(d.date)}: ${esc(d.code)}, ${d.kind ? SHIFT_LABEL[d.kind] : 'necunoscut'}"><small>${Number(d.date.slice(8))}${d.date.slice(5, 7) !== first.slice(5, 7) ? `.${d.date.slice(5, 7)}` : ''}</small><b>${d.kind ? SHIFT_SHORT[d.kind] : '?'}</b><em>${esc(d.code)}</em></button>`).join('')}</div>
-    <p class="ro-leg"><span class="morning">S1 06–14</span><span class="afternoon">S2 14–22</span><span class="night">S3 22–06</span><span class="off">L liber</span></p>
-    <p class="hint">Z și 8 devin schimbul 1, N schimbul 3; CO, COS și CM devin zile libere.</p>
+    <p class="ro-leg"><span class="morning">S1 06–14</span><span class="day">T8 08–16</span><span class="afternoon">S2 14–22</span><span class="night">S3 22–06</span><span class="off">L liber</span></p>
+    <p class="hint">Z devine schimbul 1, 8 tura de 8 (08–16), N schimbul 3; CO, COS și CM devin zile libere.</p>
     <button class="primary wide" id="ro-apply">Aplică turele (${days.filter((d) => d.kind).length} zile)</button>
     <button class="ghost wide" id="ro-again">Încarcă altă poză</button>`, 'Turele din planificare');
   document.querySelector('.ro-cal')!.addEventListener('click', (ev) => {

@@ -7,7 +7,7 @@ const ROW = 'CM CM CM CM CM CM CM CM 1 8 1 2 L 8 1 2 3 3 L L 2 L 2 3 3 3 L L 3 3
 
 test('the codes become the app shifts', () => {
   assert.equal(kindOf('1'), 'morning'); assert.equal(kindOf('2'), 'afternoon'); assert.equal(kindOf('3'), 'night');
-  assert.equal(kindOf('Z'), 'morning'); assert.equal(kindOf('n'), 'night'); assert.equal(kindOf('8'), 'morning');
+  assert.equal(kindOf('Z'), 'morning'); assert.equal(kindOf('n'), 'night'); assert.equal(kindOf('8'), 'day');
   for (const c of ['L', 'CO', 'COS', 'CM']) assert.equal(kindOf(c), 'off', c);
   assert.equal(kindOf('X'), null);
 });
@@ -16,7 +16,7 @@ test('a month of codes lands on its dates, with the next month after it', () => 
   const days = rosterDays('2026-12', splitCodes(ROW), splitCodes('L L 2'));
   assert.equal(days.length, 34);
   assert.deepEqual(days[0], { date: '2026-12-01', code: 'CM', kind: 'off' });
-  assert.deepEqual(days[9], { date: '2026-12-10', code: '8', kind: 'morning' });
+  assert.deepEqual(days[9], { date: '2026-12-10', code: '8', kind: 'day' });
   assert.deepEqual(days[16], { date: '2026-12-17', code: '3', kind: 'night' });
   assert.deepEqual(days.at(-1), { date: '2027-01-03', code: '2', kind: 'afternoon' });
 });

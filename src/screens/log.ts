@@ -30,7 +30,7 @@ function lastGrams(f: Food): number | null {
 /** A recent food with a one-tap add at the grams last eaten, next to the row that opens the amount. */
 function recentRow(f: Food) {
   const g = lastGrams(f);
-  return g ? `<div class="rrow">${foodRow(f)}<button class="qadd" data-qadd="${esc(f.id)}" data-g="${g}" aria-label="Adaugă ${n0(g)} g ${esc(f.name)}">+ ${n0(g)} g</button></div>` : foodRow(f);
+  return g ? `<div class="rrow">${foodRow(f)}<button class="qadd" data-qadd="${esc(f.id)}" data-qg="${g}" aria-label="Adaugă ${n0(g)} g ${esc(f.name)}">+ ${n0(g)} g</button></div>` : foodRow(f);
 }
 
 /** What is left of the day, in the only two numbers that decide what to pick next. */
@@ -119,12 +119,10 @@ function openQuantity(f: Food) {
   const serving = f.portions.find(([l]) => !/^tot pachetul/i.test(l)) ?? f.portions[0];
   const pg = serving?.[1] ?? 0;
   let servings = pg > 0 && likesServings();
-  const chips = [...f.portions, ['100 g', 100] as [string, number]];
-  const portionChips: [string, number][] = [['½', 0.5], ['1', 1], ['1½', 1.5], ['2', 2], ['3', 3]];
+  // 2026-11-29, the user: only grams or servings, no shortcut chips
   ctx.open(`<h2>${esc(f.name)}</h2>${f.en && f.en !== f.name ? `<p class="hint">${esc(f.en)}</p>` : ''}
     ${pg > 0 ? `<div class="seg small q-unit"><button type="button" data-qu="s" class="${servings ? 'on' : ''}">Porții <small>${esc(/\d\s*(g|ml)\b/.test(serving![0]) ? serving![0] : `${serving![0]}, ${n0(pg)} g`)}</small></button><button type="button" data-qu="g" class="${servings ? '' : 'on'}">Grame</button></div>` : ''}
     <div class="amount"><button class="step" data-step="-1" aria-label="Mai puțin">−</button><label><span class="sr" id="qlab">Cantitate</span><input id="g" type="text" inputmode="decimal" autocomplete="off"></label><span class="unit" id="qunit">g</span><button class="step" data-step="1" aria-label="Mai mult">+</button></div>
-    <div class="chips" id="qchips"></div>
     <div id="pv" class="preview"></div>
     <p class="hint">${perHundred(f)}</p>
     ${f.allergens ? `<p class="warn">Alergeni: ${esc(f.allergens)}</p>` : ''}
@@ -138,16 +136,12 @@ function openQuantity(f: Food) {
     const e = entryFrom(f, g);
     document.querySelector('#pv')!.innerHTML = `<b>${n0(e.kcal)}</b><span>kcal</span><span>${nb(n1(e.p), 'g')} proteine</span><span>${nb(n1(e.c), 'g')} carbo</span><span>${nb(n1(e.f), 'g')} grăsimi</span>${servings ? `<span>${nb(n0(g), 'g')}</span>` : ''}`;
   };
-  const chipsHtml = () => (servings
-    ? portionChips.map(([l, n]) => `<button data-qn="${n}">${l} ${n <= 1 ? 'porție' : 'porții'}</button>`)
-    : chips.map(([l, g]) => `<button data-qg="${g}">${esc(l)}</button>`)).join('');
   const setUnit = (toServings: boolean, keep = true) => {
     const g = keep ? grams() : 0;
     servings = toServings;
     document.querySelector('#qunit')!.textContent = 'g';
     document.querySelector('#qlab')!.textContent = servings ? 'Număr de porții' : 'Cantitate în grame';
     document.querySelectorAll<HTMLButtonElement>('[data-qu]').forEach((b) => b.classList.toggle('on', (b.dataset['qu'] === 's') === servings));
-    document.querySelector('#qchips')!.innerHTML = chipsHtml();
     if (keep) input.value = servings ? amt(g / pg) : amt(Math.round(g));
     unitWord();
     paint();
@@ -162,12 +156,6 @@ function openQuantity(f: Food) {
     if (!b) return;
     const to = b.dataset['qu'] === 's';
     if (to !== servings) { rememberUnit(to); setUnit(to); }
-  });
-  document.querySelector('#qchips')!.addEventListener('click', (ev) => {
-    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-qn], [data-qg]');
-    if (!b) return;
-    input.value = amt(Number(b.dataset['qn'] ?? b.dataset['qg']));
-    unitWord(); paint();
   });
   document.querySelectorAll<HTMLButtonElement>('.amount [data-step]').forEach((b) => b.addEventListener('click', () => {
     const dir = Number(b.dataset['step']);
@@ -220,7 +208,8 @@ export function logAction(el: HTMLElement): boolean {
   if (d['food']) { const f = shown.get(d['food']); if (f) openQuantity(f); return true; }
   if (d['qadd']) {
     const f = shown.get(d['qadd']);
-    const g = Number(d['g']);
+    // 2026-11-29: data-qg, not data-g: the semaglutide screen's handler (glp1.ts) runs first and took every data-g button
+    const g = Number(d['qg']);
     if (!f || !(g > 0)) return true;
     const s = ctx.get();
     const before = s.days[logDate];

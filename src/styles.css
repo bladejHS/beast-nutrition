@@ -1619,3 +1619,19 @@ html, body { background: var(--bg); }
 .syr-n.wide { max-width: 220px; margin: 0 auto; }
 .vial-seg { margin-bottom: 4px; }
 .vial-seg button { font-size: 13px; }
+
+/* Provocări 0 (screens/challenge.ts) */
+.ch-big { margin: 10px 0 8px; color: var(--t2); } .ch-big b { font-size: 34px; color: var(--t1); }
+.ch-grid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 5px; margin: 6px 0 12px; }
+.ch-grid i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 9px; font: 700 12px/1 var(--font); font-style: normal; color: var(--t3, #777); background: var(--s2, #181818); box-shadow: inset 0 0 0 1px var(--line, #292929); }
+.ch-grid i.ok { background: #48C78E; color: #050505; box-shadow: none; }
+.ch-grid i.bad { background: #EF5B69; color: #fff; box-shadow: none; }
+.ch-grid i.now { box-shadow: inset 0 0 0 2px #A47AFF; color: var(--t1); }
+.ch-grid i.open { box-shadow: inset 0 0 0 1px #F0B44D; }
+.ch-ask p { margin: 4px 0 8px; font-weight: 650; }
+.ch-res { margin: 8px 0; font-weight: 650; } .ch-res.ok { color: #48C78E; } .ch-res.bad { color: #EF5B69; }
+.ch-card details { margin-top: 12px; } .ch-card details ul { margin: 4px 0 8px; padding-left: 18px; color: var(--t2); }
+.ch-today .ch-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line, #292929); }
+.ch-today .ch-row span { flex: 1; display: grid; } .ch-today .ch-row small { color: var(--t2); }
+.ch-today .ch-row .chip { min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; }
+.ch-today .ch-row em { color: #48C78E; font-style: normal; font-size: 13px; }

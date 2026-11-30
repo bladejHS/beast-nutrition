@@ -24,6 +24,7 @@ import { chance, dateRo, segments } from '../logic/goal.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { isPerfect, perfectCheck, perfectStreak, trophyShelf } from './show.ts';
 import { streakButton } from './streak.ts';
+import { chalTodayCard } from './challenge.ts';
 import { openEntryEdit } from './entryedit.ts';
 
 let date = '';
@@ -300,6 +301,7 @@ export function todayHtml() {
   ${d === today ? '' : '<button class="backbtn" data-az="today">‹ Înapoi la azi</button>'}
   ${hero(d, t)}
   ${d === today ? glp1Card(d) : ''}
+  ${d === today ? chalTodayCard() : ''}
   ${note ? `<p class="updated">${esc(note)}</p>` : ''}
   ${numbers(d, t, sum)}
   ${quick(d, addTo)}

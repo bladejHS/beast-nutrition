@@ -1,3 +1,4 @@
+import type { Chal } from './challenge.ts';
 import type { Plan, Profile } from './calc.ts';
 import { freshGlp1, type Glp1 } from './glp1.ts';
 import type { Rx } from './rx.ts';
@@ -103,6 +104,8 @@ export interface State {
   labs: LabResult[];
   /** Other prescribed treatments under Peptide (logic/rx.ts). */
   rx: Rx[];
+  /** Provocări 0 Zahăr / Fast-food / Junk food (logic/challenge.ts). */
+  challenges: Chal[];
   /** The pilot: it changes the target by itself when `on` (logic/autopilot.ts). */
   pilot?: { on: boolean; last?: string; log: PilotEntry[] };
 }
@@ -116,7 +119,7 @@ export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, 
   fast: freshFasting(),
   fuel: { cycling: false, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, shopDone: [], packs: {},
     mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
-  drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], pilot: { on: false, log: [] } });
+  drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [], pilot: { on: false, log: [] } });
 
 /** Saved states from older versions get the fields added since. */
 function withDefaults(d: Partial<State>): State {

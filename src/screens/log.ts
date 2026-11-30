@@ -7,6 +7,7 @@ import { openScanner } from './scanner.ts';
 import { openFoodEditor } from './mine.ts';
 import { openLabelScan } from './label.ts';
 import { openAi } from './ai.ts';
+import { frequentFoods, remember } from '../logic/frequent.ts';
 
 let meal = 0;
 let logDate = '';
@@ -15,9 +16,9 @@ let searchTimer = 0;
 let searchRun = 0;
 const shown = new Map<string, Food>();
 
-function foodRow(f: Food) {
+function foodRow(f: Food, times = 0) {
   shown.set(f.id, f);
-  return `<button class="row" data-food="${esc(f.id)}"><span><b>${esc(f.name)}</b><small>${esc(f.cat)}</small></span><em>${nb(n0(f.kcal), 'kcal')}<small>${nb(n0(f.p), 'g')} proteine</small></em></button>`;
+  return `<button class="row" data-food="${esc(f.id)}"><span><b>${esc(f.name)}</b><small>${times ? `de ${times} ori · ` : ''}${esc(f.cat)}</small></span><em>${nb(n0(f.kcal), 'kcal')}<small>${nb(n0(f.p), 'g')} proteine</small></em></button>`;
 }
 
 /** The grams last eaten of a food, from the journal: a recent food can then go in with one tap. */
@@ -28,9 +29,9 @@ function lastGrams(f: Food): number | null {
 }
 
 /** A recent food with a one-tap add at the grams last eaten, next to the row that opens the amount. */
-function recentRow(f: Food) {
+function recentRow(f: Food, times = 0) {
   const g = lastGrams(f);
-  return g ? `<div class="rrow">${foodRow(f)}<button class="qadd" data-qadd="${esc(f.id)}" data-qg="${g}" aria-label="Adaugă ${n0(g)} g ${esc(f.name)}">+ ${n0(g)} g</button></div>` : foodRow(f);
+  return g ? `<div class="rrow">${foodRow(f, times)}<button class="qadd" data-qadd="${esc(f.id)}" data-qg="${g}" aria-label="Adaugă ${n0(g)} g ${esc(f.name)}">+ ${n0(g)} g</button></div>` : foodRow(f);
 }
 
 /** What is left of the day, in the only two numbers that decide what to pick next. */
@@ -46,8 +47,13 @@ function showRecent() {
   if (!res) return;
   shown.clear();
   const s = ctx.get();
-  const list = [...s.custom, ...s.recent.filter((r) => !s.custom.some((c) => c.id === r.id))].slice(0, 15);
-  res.innerHTML = list.length ? `<h3>Recente · o atingere pe + adaugă porția de data trecută</h3>${list.map(recentRow).join('')}` : '<p class="hint pad">Peste 13.000 de alimente și 3,5 milioane de produse de marcă: rafturile din România, Germania, restul Europei și din toate celelalte țări, plus USDA. Poți căuta în română.</p>';
+  const all = [...s.custom, ...s.recent.filter((r) => !s.custom.some((c) => c.id === r.id))];
+  const top = frequentFoods(s.days, all, ctx.today());
+  const topIds = new Set(top.map((t) => t.food.id));
+  const list = all.filter((f) => !topIds.has(f.id)).slice(0, 15);
+  const topHtml = top.length ? `<h3>Adăugate frecvent · ultimele 90 de zile</h3>${top.map((t) => recentRow(t.food, t.n)).join('')}` : '';
+  const recHtml = list.length ? `<h3>Recente${top.length ? '' : ' · o atingere pe + adaugă porția de data trecută'}</h3>${list.map((f) => recentRow(f)).join('')}` : '';
+  res.innerHTML = top.length || list.length ? `${top.length ? '<p class="hint">O atingere pe + adaugă porția de data trecută.</p>' : ''}${topHtml}${recHtml}` : '<p class="hint pad">Peste 13.000 de alimente și 3,5 milioane de produse de marcă: rafturile din România, Germania, restul Europei și din toate celelalte țări, plus USDA. Poți căuta în română.</p>';
 }
 
 /** One search for everything: foods first (instant, from the app's files), then the Romanian shelf and USDA brands,
@@ -173,7 +179,7 @@ function openQuantity(f: Food) {
     const entry = { ...entryFrom(f, g), ...(servings ? { pg } : {}) };
     days[meal]!.push(entry);
     s.days[logDate] = days;
-    s.recent = [f, ...s.recent.filter((r) => r.id !== f.id)].slice(0, 30);
+    s.recent = remember(s.recent, f, new Set(frequentFoods(s.days, [...s.custom, ...s.recent], logDate, { max: 30 }).map((x) => x.food.name)));
     added.push(entry);
     ctx.commit(); ctx.render();
     searchSheet();
@@ -217,7 +223,7 @@ export function logAction(el: HTMLElement): boolean {
     const entry = entryFrom(f, g);
     days[meal]!.push(entry);
     s.days[logDate] = days;
-    s.recent = [f, ...s.recent.filter((r) => r.id !== f.id)].slice(0, 30);
+    s.recent = remember(s.recent, f, new Set(frequentFoods(s.days, [...s.custom, ...s.recent], logDate, { max: 30 }).map((x) => x.food.name)));
     added.push(entry);
     ctx.commit(); ctx.render(); searchSheet();
     ctx.toast(`${f.name}, ${n0(g)} g, adăugat.`, () => { if (before) s.days[logDate] = before; else delete s.days[logDate]; added = added.filter((e) => e.id !== entry.id); ctx.commit(); ctx.render(); searchSheet(); });

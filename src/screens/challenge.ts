@@ -1,6 +1,6 @@
 /* Provocări 0 Zahăr / 0 Fast-food / 0 Junk food (2026-11-30). Screen under Mai mult (tab 'chal') and a small card on
    Azi while a round runs, with the two answers for today. Logic in logic/challenge.ts. */
-import { ctx, dayLong, esc } from '../app.ts';
+import { ctx, dayLong, dayShort, esc } from '../app.ts';
 import { activeChal, CHAL_INFO, CHAL_KINDS, CHAL_LENGTHS, chalBest, chalView, markChal, startChal, unmarkChal, type Chal, type ChalKind } from '../logic/challenge.ts';
 import { back } from './parts.ts';
 
@@ -64,7 +64,7 @@ export function chalTodayCard(): string {
   return `<section class="card ch-today"><h2>Provocări</h2>${runs.map((c) => {
     const v = chalView(c, today); const d = v.open[0] ?? (v.todayMark ? null : today);
     return `<div class="ch-row"><span><b>${esc(CHAL_INFO[c.kind].name)}</b><small>${v.clean} / ${c.days} zile curate</small></span>${d
-      ? `<button class="chip" data-ch="clean" data-v="${c.id}" data-d="${d}" aria-label="Zi curată${d !== today ? `, ${esc(dayLong(d))}` : ''}">${d === today ? 'Curat azi' : 'Curat ieri'}</button><button class="chip" data-ch="slip" data-v="${c.id}" data-d="${d}">Am cedat</button>`
+      ? `<button class="chip" data-ch="clean" data-v="${c.id}" data-d="${d}" aria-label="Zi curată${d !== today ? `, ${esc(dayLong(d))}` : ''}">${d === today ? 'Curat azi' : `Curat ${dayShort(d)}`}</button><button class="chip" data-ch="slip" data-v="${c.id}" data-d="${d}">Am cedat</button>`
       : '<em>Azi e bifată</em>'}</div>`;
   }).join('')}<button class="ghost wide" data-tab="chal">Toate provocările</button></section>`;
 }

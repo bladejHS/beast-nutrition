@@ -187,7 +187,8 @@ test('stack analysis finds duplicates and excess caffeine', () => {
   const r = analyseStack([{ ...base, product: 'Pre', ingredient: 'Cafeină', mgPerDay: 250 }, { ...base, product: 'Cafea', ingredient: 'cafeina', mgPerDay: 200 }]);
   assert.equal(r.length, 2);
   assert.equal(r[1]!.level, 'warn');
-  assert.equal(analyseStack([{ ...base, product: 'C', ingredient: 'Creatină', mgPerDay: 5000 }]).length, 0);
+  // creatine alone only brings the note about water weight (books, 2026-12-06)
+  assert.deepEqual(analyseStack([{ ...base, product: 'C', ingredient: 'Creatină', mgPerDay: 5000 }]).map((x) => x.level), ['info']);
 });
 
 test('missing micronutrient data is not zero', () => {

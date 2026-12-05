@@ -126,7 +126,7 @@ function perfItems(): PerfItem[] {
   const rules = { limits: s.fuel.limits, weights: s.fuel.weights, boxStrength: s.fuel.boxStrength };
   const highs = RO_DAYS.filter((_, i) => classify(t.week[i] ?? [], rules).demand === 'high');
   const hour = s.fuel.trainingHour || '17:00';
-  const water = waterTarget(kg, s.waterMlKg) / 1000;
+  const water = waterTarget(kg, s.waterMlKg, s.profile!.bf) / 1000;
   const creatine = s.supps.some((x) => /creatin/i.test(`${x.ingredient} ${x.product}`));
   const sleep = sleepAverage(t.sleep, today);
   const brk = nextBreak(plan, today);

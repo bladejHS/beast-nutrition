@@ -10,10 +10,11 @@
    it is a weekly audit, worded as what to do next, and it stays quiet on thin data. */
 
 export interface MealTotal { kcal: number; p: number; f: number; fiber: number }
-export interface LoggedDay { date: string; meals: MealTotal[] }
+export interface LoggedDay { date: string; meals: MealTotal[]; /** Net exercise energy of the day, kcal above rest, when known. */ ex?: number }
+export interface AuditExtra { bf?: number; cycling?: boolean }
 
 export interface BookNote {
-  id: 'ok' | 'backload' | 'breakfast' | 'protein-spread' | 'fat-low' | 'fibre-low';
+  id: 'ok' | 'backload' | 'breakfast' | 'protein-spread' | 'fat-low' | 'fibre-low' | 'ea-low' | 'carb-low';
   level: 'watch' | 'good';
   title: string;
   body: string;
@@ -34,7 +35,7 @@ const ro = (v: number) => String(Math.round(v));
  * The week's audit. `days`: the last days with food logged, each as its meals in order; days logged under half the
  * target should already be left out, so a forgotten dinner does not read as back-loading.
  */
-export function bookAudit(days: LoggedDay[], kg: number): BookNote[] {
+export function bookAudit(days: LoggedDay[], kg: number, extra: AuditExtra = {}): BookNote[] {
   const full = days.filter((d) => d.meals.filter((m) => m.kcal > 0).length >= 2);
   if (full.length < MIN_DAYS) return [];
   const out: BookNote[] = [];
@@ -68,12 +69,30 @@ export function bookAudit(days: LoggedDay[], kg: number): BookNote[] {
       body: `Grăsimile au doar ${ro(fatPct * 100)}% din calorii. Sub 20% scad hormonii și absorbția vitaminelor A, D, E, K: adaugă pește gras, nuci, ulei de măsline sau avocado până la cel puțin 20%.` });
   }
 
-  // 4. Fibre: 25–35 g a day (Clark, SCAN ch. 2, Jeukendrup ch. 1).
+  // 4. Fibre: 14 g per 1000 kcal, between 25 and 38 g (the DRI for men; Jeukendrup App. C, Benardot, Clark, SCAN ch. 2).
   const fibre = avg(full.map((d) => day(d).fiber));
-  if (fibre > 0 && fibre < 25) {
-    out.push({ id: 'fibre-low', level: 'watch', title: 'Fibre puține', src: 'Clark, SCAN, Jeukendrup',
-      body: `În medie ${ro(fibre)} g de fibre pe zi, sub minimul de 25 g. Legume la fiecare masă, fructe, leguminoase și cereale integrale țin de foame mai mult la aceleași calorii.` });
+  const kcalAvg = avg(full.map((d) => day(d).kcal));
+  const fibreNeed = Math.round(Math.min(38, Math.max(25, (kcalAvg / 1000) * 14)));
+  if (fibre > 0 && fibre < fibreNeed) {
+    out.push({ id: 'fibre-low', level: 'watch', title: 'Fibre puține', src: 'Jeukendrup, Benardot, Clark, SCAN',
+      body: `În medie ${ro(fibre)} g de fibre pe zi, sub ${fibreNeed} g (14 g la 1000 kcal; 38 g e necesarul unui bărbat tânăr). Legume la fiecare masă, fructe, leguminoase și cereale integrale țin de foame mai mult la aceleași calorii. Crește treptat, în 2–3 săptămâni, și nu în ziua dinaintea unui concurs.` });
   }
+
+  // 5. Energy availability = (intake − exercise) ÷ fat-free mass (Burke ch. 5 and 6, Jeukendrup ch. 16): 45 optimal, 30–45
+  //    acceptable for a while when losing weight, under 30 low. The cut-offs come from lean women: a guide, not a verdict.
+  if (extra.bf != null && full.every((d) => d.ex != null)) {
+    const ffm = kg * (1 - extra.bf / 100);
+    const ea = avg(full.map((d) => (day(d).kcal - d.ex!) / ffm));
+    if (ea < 30) out.push({ id: 'ea-low', level: 'watch', title: 'Energie disponibilă mică', src: 'Burke, Jeukendrup',
+      body: `După antrenament îți rămân ~${ro(ea)} kcal pe kg de masă slabă pe zi. Sub 30, cărțile văd scăderea testosteronului, a tiroidei, a imunității și a construcției de mușchi, și la bărbați. Pragurile vin din studii pe femei slabe, deci e un semnal, nu un diagnostic: dacă ai și oboseală, somn prost, răceli dese sau forța care scade, mănâncă mai mult în zilele grele.` });
+  }
+
+  // 6. Carbohydrate per kg of the lean-adjusted mass: 3–5 g/kg for light training or weight loss (SCAN ch. 2, Burke ch. 14,
+  //    Jeukendrup ch. 6). In a deficit the books accept less, if the carbohydrate goes to the hard sessions.
+  const refKg = extra.bf != null ? Math.min(kg, (kg * (1 - extra.bf / 100)) / 0.85) : kg;
+  const cPerKg = avg(full.map((d) => (day(d).kcal - day(d).p * 4 - day(d).f * 9) / 4)) / refKg;
+  if (extra.bf != null && cPerKg > 0 && cPerKg < 3) out.push({ id: 'carb-low', level: 'watch', title: 'Carbohidrați puțini pentru antrenament', src: 'SCAN, Burke, Jeukendrup',
+    body: `În medie ~${String(Math.round(cPerKg * 10) / 10).replace('.', ',')} g/kg pe zi (pe masa ajustată), sub 3 g/kg. În deficit, cărțile acceptă asta doar dacă zilele grele primesc mai mult: ${extra.cycling ? 'carb cycling-ul o face deja; ține grăsimile spre 20–25% din calorii' : 'pornește carb cycling-ul, ca ziua de picioare și cea de prag să primească mai mult'}. Sub ~130 g pe zi suferă creierul și antrenamentul intens.` });
 
   if (!out.length) {
     out.push({ id: 'ok', level: 'good', title: 'Ziua arată cum cer cărțile', src: 'toate',

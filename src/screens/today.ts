@@ -260,7 +260,7 @@ function quick(d: string, addTo: number) {
   const s = ctx.get();
   if (d !== ctx.today()) return '';
   const lastKg = latestKg();
-  const water = waterOn(d), wt = waterTarget(lastKg, s.waterMlKg);
+  const water = waterOn(d), wt = waterTarget(lastKg, s.waterMlKg, s.profile!.bf);
   const weighed = s.weights[d] != null;
   return `<div class="quick">
     <button class="qk" data-f="drink" data-v="250"><span class="qk-ic" data-k="water">${icon('water')}</span><b><span data-count="az-water" data-fmt="1" data-to="${(water / 1000).toFixed(1)}">${n1(water / 1000)}</span><small>/${n1(wt / 1000)} L</small></b><small>+250 ml</small><i class="fbar"><u data-bar="az-w" data-to="${Math.min(1, water / wt).toFixed(3)}"></u></i></button>
@@ -280,7 +280,7 @@ function compTodayCard(d: string): string {
   const s = ctx.get(); const comp = s.fuel.comp; const cp = compPhase(comp, d);
   if (!comp || !cp || cp.daysTo > 21) return '';
   const g = compGuide(comp, d, latestKg(), s.profile!.bf, !!s.glp1?.on);
-  const pick = cp.phase === 'day1' ? g.filter((x) => /Ziua 1|Cafeină|Între probe|Refacerea/.test(x.title)) : cp.phase === 'day2' ? g.filter((x) => /Ziua 2/.test(x.title)) : cp.daysTo === 1 ? g.filter((x) => /Ziua dinainte/.test(x.title)) : cp.phase === 'taper' ? g.filter((x) => /Fără deficit/.test(x.title)) : g.filter((x) => /Beta-alanină|Fără deficit/.test(x.title));
+  const pick = cp.phase === 'day1' ? g.filter((x) => /Ziua 1|Hidratarea|Cafeină|Între probe|Refacerea/.test(x.title)) : cp.phase === 'day2' ? g.filter((x) => /Ziua 2|Hidratarea|Cafeină/.test(x.title)) : cp.daysTo === 1 ? g.filter((x) => /Ziua dinainte|Bolnav/.test(x.title)) : cp.phase === 'taper' ? g.filter((x) => /Fără deficit|Suc de sfeclă/.test(x.title)) : g.filter((x) => /Deficitul scade|Repetă mâncarea/.test(x.title));
   const head = cp.phase === 'day1' ? 'Azi e ziua 1 a concursului' : cp.phase === 'day2' ? 'Azi e ziua 2 a concursului' : `Concurs în ${cp.daysTo} ${cp.daysTo === 1 ? 'zi' : 'zile'}`;
   return `<section class="card"><h2>${head}</h2>${pick.map((x) => `<div class="bk"><b>${esc(x.title)}</b><p>${esc(x.text)}</p><small class="hint">${esc(x.when)} · ${esc(x.src)}</small></div>`).join('')}<p class="hint">Planul complet: Carb cycling → Antrenamentul: APEX → Concursul.</p></section>`;
 }

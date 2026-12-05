@@ -39,6 +39,12 @@ export const MIN_STEP_KCAL = 60;
  *  SCAN ch. 11 "the smallest deficit that works"). It was 25% until the impartial review of 2026-12-05, to leave room for the
  *  drug and the goal date; the books say 20%, so 20%. */
 export const MAX_DEFICIT = 0.2;
+/** And never more than this many kcal a day under maintenance, whatever 20% comes to (2026-12-06, full reading of the books:
+ *  Jeukendrup ch. 15 "no more than 500–750 kcal a day" for athletes, Kreider and SCAN 300–500, Burke ch. 6 ≤0.5–1 kg/week;
+ *  the upper end, because the books agree a large body loses faster at the same cost). */
+export const MAX_DEFICIT_KCAL = 750;
+/** Mifflin–St Jeor, the resting-rate equation the books find closest in obesity (Burke ch. 5: within 10%). */
+export const mifflin = (p: Profile, kg = p.weightKg) => Math.round(10 * kg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'm' ? 5 : -161));
 
 export type PilotKind = 'wait' | 'hold' | 'cut' | 'raise' | 'stop';
 
@@ -148,7 +154,7 @@ export function pilot(x: PilotIn): PilotOut {
   }
 
   // 5. the arithmetic: where the target should sit at the measured maintenance
-  const deep = round10(t.kcal * (1 - MAX_DEFICIT));
+  const deep = round10(Math.max(t.kcal * (1 - MAX_DEFICIT), t.kcal - MAX_DEFICIT_KCAL));
   const want = Math.max(t.kcal - wantedDeficit(bodyKg, x.profile.bf, aim), deep);
   const implied = want - current;
   const damped = implied * DAMPING;
@@ -184,8 +190,8 @@ export function pilot(x: PilotIn): PilotOut {
     kind: up ? 'raise' : 'cut',
     kcal: next, delta, pct: pct1((delta / current) * 100), rate,
     title: up ? 'Urc ținta' : 'Cobor ținta',
-    body: `Întreținerea măsurată e ${kcalRo(t.kcal)} kcal${t.confidence < 0.7 ? ', estimare încă subțire' : ''}. ${capped25 && reachable
-      ? `Ritmul de ${aimTxt} ar cere un deficit de peste ${Math.round(MAX_DEFICIT * 100)}% din întreținere, iar cărțile de nutriție sportivă nu merg mai adânc (pierzi mușchi și metabolismul frânează). Ținta corectă e ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
+    body: `Întreținerea măsurată e ${kcalRo(t.kcal)} kcal${t.confidence < 0.7 ? ', estimare încă subțire' : ''}.${t.kcal < 1.3 * mifflin(x.profile, bodyKg) ? ` Atenție: e sub 1,3 × metabolismul de repaus (${kcalRo(Math.round(1.3 * mifflin(x.profile, bodyKg)))} kcal), ceea ce la un om activ e de obicei semn că porțiile sunt notate mai mici decât sunt (Burke cap. 2: 20–50% subestimare). Cântărește mâncarea câteva zile; altfel pilotul taie dintr-o întreținere prea mică.` : ''} ${capped25 && reachable
+      ? `Ritmul de ${aimTxt} ar cere un deficit de peste ${Math.round(MAX_DEFICIT * 100)}% din întreținere sau de peste ${MAX_DEFICIT_KCAL} kcal pe zi, iar cărțile de nutriție sportivă nu merg mai adânc (pierzi mușchi și metabolismul frânează). Ținta corectă e ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
       : reachable
       ? `Pentru ${aimTxt} ținta ar fi ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
       : `Ritmul de ${aimTxt} ar cere mai puțin decât limita de ${kcalRo(floor)} kcal, deci nu îl urmărim orbește: cobor un pas, la ${kcalRo(next)} kcal (${delta}), și mergem cât se poate${rate != null ? `, adică vreo ${ro(Math.abs(rate))}% pe săptămână` : ''}.`}`,

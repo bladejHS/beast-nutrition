@@ -32,6 +32,8 @@ export interface FuelDay extends DayTarget { date: string; demand: Demand; shift
 export interface Frozen { c: number; base: number; p?: number; f?: number }
 
 const MIN_CARBS = 50;
+/** The most of the calories fat may take on a planned day (see dayTarget). */
+export const FAT_MAX_SHARE = 0.25;
 
 /** Carbs that make the macros add up to the calories: calc.ts rounds each macro to 5 g, which alone can miss by 30 kcal a day. */
 export const exactCarbs = (m: Macros) => Math.max(0, Math.round((m.kcal - m.p * 4 - m.f * 9) / 4));
@@ -40,7 +42,12 @@ const fibre = (kcal: number) => ({ fiberMin: Math.round(kcal / 100), fiberMax: M
 
 /** One day of the plan, with macros that add up exactly. Only the carbs move, by a few grams; protein and fat stay. */
 export function dayTarget(plan: Plan, date: string): DayTarget {
-  const t = targetFor(plan, date);
+  const t0 = targetFor(plan, date);
+  // 2026-12-06, full reading of the books: fat 20–25% of the calories, the rest to carbohydrate (Burke ch. 6: 15–25% in a
+  // deficit, high carbohydrate keeps power; Benardot: no benefit above 25%; Jeukendrup ch. 15: cut fat, keep carbohydrate;
+  // SCAN: never under 20%). Norton's split can leave fat above that; only the fat-to-carb share moves, calories stay.
+  const cap = Math.floor((t0.kcal * FAT_MAX_SHARE) / 9 / 5) * 5;
+  const t = t0.f > cap ? { ...t0, f: cap } : t0;
   const c = exactCarbs(t);
   const kcal = t.p * 4 + c * 4 + t.f * 9;
   return { ...t, c, kcal, ...fibre(kcal) };

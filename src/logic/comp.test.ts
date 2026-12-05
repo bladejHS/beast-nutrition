@@ -48,3 +48,10 @@ test('doses on the lean-adjusted mass; caffeine never above 300 mg; bicarbonate 
   assert.match(g.find((x) => /Bicarbonat/i.test(x.title))!.title, /nu în cazul tău/);
   assert.match(g[0]!.when, /2027-02-04/);
 });
+
+test('the deficit is halved from four weeks before the competition', () => {
+  const base = dayTarget(plan, '2027-03-25');
+  const eased = compTarget(plan, comp, '2027-03-25', base)!;
+  assert.ok(eased.kcal > base.kcal && eased.kcal < plan.maintenance);
+  assert.equal(compTarget(plan, comp, '2027-03-01', dayTarget(plan, '2027-03-01')), null);
+});

@@ -143,7 +143,7 @@ test('the pre-workout advice follows tolerance, the meal gap and personal settin
   const close = timing({ ...base, start: '15:30' }).pre!;
   assert.ok(close.tooClose);
   const far = timing({ ...base, start: '20:00', times: ['08:00', '11:30', '14:00', '21:30'], trainingMeal: 2 }).pre!;
-  assert.equal(far.snackTime, '19:15');
+  assert.equal(far.snackTime, '19:45');
   assert.ok(far.snackC > 0 && far.snackC <= 30);
 });
 
@@ -261,8 +261,11 @@ test('a day\'s macros add up to its calories, whatever the rounding of the plan'
     assert.equal(t.kcal, t.p * 4 + t.c * 4 + t.f * 9);
     assert.ok(Math.abs(t.kcal - q.macros.kcal) <= 2, `${t.kcal} of ${q.macros.kcal}`);
     assert.equal(t.p, q.macros.p);
-    assert.equal(t.f, q.macros.f);
-    assert.equal(t.c, exactCarbs(q.macros));
+    // fat at most 25% of the calories (books, 2026-12-06); what it gives up goes to carbohydrate
+    const f = Math.min(q.macros.f, Math.floor((q.macros.kcal * 0.25) / 9 / 5) * 5);
+    assert.equal(t.f, f);
+    assert.equal(t.c, exactCarbs({ ...q.macros, f }));
+    assert.ok((t.f * 9) / t.kcal <= 0.255);
   }
 });
 

@@ -47,6 +47,26 @@ export const FALLBACK_WEEK: Session[][] = [
   [{ id: 'sun-walk', name: 'Light Walk / Easy Bike', kind: 'run', min: 8 }, { id: 'sun-flow', name: 'Mobility Flow (Full Body)', kind: 'routine', min: 12 }, { id: 'sun-stretch', name: 'Stretching', kind: 'routine', min: 12 }, { id: 'sun-foam', name: 'Foam Roll / Trigger Point', kind: 'routine', min: 6 }, { id: 'sun-breath', name: 'Deep Breathing / Mindset Reset', kind: 'breath', min: 5 }],
 ];
 
+/** The second program, "Planul din cărți" of the HYBRID app (2026-12-05, js/data/program.js BOOKS): two grouped hard
+ *  days (Mon lower A + threshold, Thu lower B + VO2), upper A on Tuesday, upper B on Friday, ~80% easy cardio.
+ *  Minutes are estimates from the sets (about 3.5 min a working set with rest). Sat and Sun are the same as Hybrid365. */
+export const BOOK_WEEK: Session[][] = [
+  [{ id: 'mon-lower', name: 'Lower Body A (Heavy)', kind: 'workout', min: 55 }, { id: 'mon-wu', name: 'Warm Up: Easy Run + Drills', kind: 'run', min: 12 }, { id: 'mon-thr', name: 'Threshold Run', kind: 'run', min: 29 }, { id: 'mon-cd', name: 'Cool Down: Easy Run', kind: 'run', min: 10 }],
+  [{ id: 'tue-upper', name: 'Upper Body A (Heavy)', kind: 'workout', min: 65 }, { id: 'tue-run', name: 'Easy Run (Zone 2)', kind: 'run', min: 28, alt: { other: 'Easy Row (Zone 2)' } }, { id: 'tue-core', name: 'Core (Circuits)', kind: 'workout', min: 9 }],
+  [{ id: 'wed-run', name: 'Easy Run (Zone 2) + Strides', kind: 'run', min: 38, alt: { other: 'Easy Row (Zone 2)' } }, { id: 'wed-core', name: 'Core (Plank)', kind: 'routine', min: 5 }],
+  [{ id: 'thu-lower', name: 'Lower Body B (Volume)', kind: 'workout', min: 50 }, { id: 'thu-cond', name: 'Engine Builder (Ski/Row)', kind: 'row', min: 14, alt: { other: 'Norwegian 4x4', detail: '8 × 250 m' } }],
+  [{ id: 'fri-upper', name: 'Upper Body B (Power + Volume)', kind: 'workout', min: 70 }, { id: 'fri-core', name: 'Core (Circuits)', kind: 'workout', min: 9 }],
+  FALLBACK_WEEK[5]!,
+  FALLBACK_WEEK[6]!,
+];
+
+export type Program = 'h365' | 'books';
+export const PROGRAM_LABEL: Record<Program, string> = { h365: 'Hybrid365', books: 'Bookwork' };
+export const PROGRAM_WHY: Record<Program, string> = {
+  h365: 'Cadrul run-focused: 3 zile upper, 1 lower, prag marți, condiție miercuri, lunga sâmbătă. Ziua HIGH e joi (Lower Body).',
+  books: 'Planul din cărți: zilele grele grupate luni (Lower A + prag) și joi (Lower B + VO2), upper greu marți, upper de volum vineri, restul cardio ușor. Cei mai mulți carbohidrați vin luni și joi.',
+};
+
 /** Knee Armor and Kick Armor: a few minutes of isometrics and balance, prehab rather than a strength session. */
 const prehab = (s: { kind: string; id?: string; name?: string }) => s.kind === 'workout' && (/^(knee|kick)-/.test(s.id ?? '') || /\bArmor\b/.test(s.name ?? ''));
 

@@ -9,7 +9,7 @@ import { loadFoods, type Food } from '../logic/foods.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { atWork, dayBase, DEFAULT_SHIFTS, firstMealAt, onClock, type Shift, type ShiftDef } from '../logic/shift.ts';
 import { aroundSession, dextrinFor, mealTimes, timing, type Dextrin, type Timing } from '../logic/timing.ts';
-import { readTraining, weight, type DayPlan, type Demand, type Rules, type Session, type Training } from '../logic/training.ts';
+import { BOOK_WEEK, readTraining, weight, type DayPlan, type Demand, type Rules, type Session, type Training } from '../logic/training.ts';
 import { trainingFluid } from '../logic/wellness.ts';
 
 /** One reading per render: a long training log takes real time to parse, and the screens ask for it many times. */
@@ -22,7 +22,9 @@ export function training(): Training {
   const t = readTraining(localStorage);
   const log: Training['log'] = {};
   for (const [d, list] of Object.entries(t.log)) { const rpe = s.fuel.feedback[d]?.rpe; log[d] = rpe ? list.map((x) => ({ ...x, rpe: x.rpe ?? rpe })) : list; }
-  return (cache.training = { ...t, log, week: !s.fuel.sync && s.fuel.syncedWeek ? s.fuel.syncedWeek : t.week });
+  // Bookwork has a fixed week of its own; Hybrid365 keeps reading HYBRID FORGE when it can
+  const week = s.fuel.program === 'books' ? BOOK_WEEK : !s.fuel.sync && s.fuel.syncedWeek ? s.fuel.syncedWeek : t.week;
+  return (cache.training = { ...t, log, week });
 }
 
 /** The user's rules, with sensitivity applied: above 1 the same training reaches a class sooner. */

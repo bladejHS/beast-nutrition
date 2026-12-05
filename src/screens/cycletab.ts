@@ -3,9 +3,9 @@
    cycling is on. The numbers are the same week the rest of the app uses (state.ts fuelWeek). */
 import { ctx, dayLong, dayShort, esc, n0 } from '../app.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
-import { CARB_LABEL, type Demand } from '../logic/training.ts';
+import { CARB_LABEL, PROGRAM_LABEL, PROGRAM_WHY, type Demand, type Program } from '../logic/training.ts';
 import { demandTag, head } from './parts.ts';
-import { fuelWeek } from './state.ts';
+import { fuelWeek, fx } from './state.ts';
 import { carbWave, fuelBars, pmHero, pmIn, pmSect, pmStats } from './premium.ts';
 
 
@@ -45,6 +45,13 @@ export function pickDay(i: number, v: Demand) {
 /** The columns grow once per visit; later redraws show them standing. */
 let ran = false;
 
+/** The two buttons that pick the training program the carbs follow. */
+export function programSwitch(): string {
+  const p = ctx.get().fuel.program ?? 'h365';
+  return `<section class="card prog"><h2>Antrenamentul</h2><div class="seg">${(['h365', 'books'] as Program[]).map((v) => `<button data-cyc="prog" data-v="${v}" class="${p === v ? 'on' : ''}" aria-pressed="${p === v}">${PROGRAM_LABEL[v]}</button>`).join('')}</div>
+  <p class="hint">${esc(PROGRAM_WHY[p])} Carb cycling-ul se recalculează imediat după planul ales.</p></section>`;
+}
+
 export function cycleTabHtml(): string {
   const today = ctx.today();
   // the next seven days from today, across the week boundary: each day keeps the numbers of its own week
@@ -76,6 +83,7 @@ export function cycleTabHtml(): string {
   const hi = days.reduce((a, d) => (d.c > a.c ? d : a), days[0]!);
   const html = `${head('cycle', 'Carb cycling', manual ? 'Tu alegi zilele. Aplicația îți dă macronutrienții fiecărui tip de zi.' : 'Carbohidrații urmează antrenamentul. Proteinele și grăsimile rămân la fel în fiecare zi.')}
   <div class="pm${pmIn()}">
+  ${programSwitch()}
   ${pmHero({ eyebrow: `Azi, ${CARB_LABEL[days[0]!.demand].toLowerCase()}: ${n0(days[0]!.c)} g carbohidrați`, title: 'Valul săptămânii', sub: 'Punctul plin e azi. Culoarea fiecărui punct arată tipul zilei.', art: carbWave(today7), tall: true })}
   ${pmStats([[String(days[0]!.c), 'g carbo azi'], [String(avg), 'media pe zi'], [hi.date === today ? 'AZI' : dayShort(hi.date).slice(0, 3).toUpperCase(), 'ziua cea mai mare'], [String(count.find(([k]) => k === 'high')?.[1] ?? 0), 'zile HIGH']])}
   ${(() => {
@@ -121,6 +129,7 @@ export function cycleAction(el: HTMLElement): boolean {
   const a = el.dataset['cyc'];
   if (a == null) return false;
   if (a === 'day') pickDay(Number(el.dataset['i']), el.dataset['v'] as Demand);
+  if (a === 'prog') { const s = ctx.get(); const v = el.dataset['v'] as Program; if (s.fuel.program !== v) { s.fuel.program = v; s.fuel.sig = ''; fx.recalc = true; ctx.commit(); ctx.render(); ctx.toast(`Carbohidrații urmează acum ${PROGRAM_LABEL[v]}.`); } return true; }
   if (a === 'auto') { const s = ctx.get(); s.fuel.mode = 'auto'; s.fuel.sig = ''; ctx.commit(); ctx.render(); }
   return true;
 }

@@ -40,9 +40,9 @@ const input = (over: Partial<PilotIn> = {}): PilotIn => ({
 });
 
 test('the deficit it aims for is the one that gives the target rate', () => {
-  // 0.9 %/week of 134 kg = 1.206 kg = 8804 kcal a week = ~1258 a day
+  // 0.75 %/week of 134 kg = 1.005 kg = 7337 kcal a week = ~1048 a day
   const d = wantedDeficit(134, 32);
-  assert.ok(d > 1150 && d < 1350, `deficit ${d}`);
+  assert.ok(d > 1000 && d < 1100, `deficit ${d}`);
 });
 
 test('with thin data the pilot waits instead of guessing', () => {
@@ -99,10 +99,17 @@ test('it never goes under the calorie floor', () => {
 });
 
 test('a target that already gives the right rate is left alone', () => {
-  // maintenance ~3850 against a 2600 target is about the deficit the rate wants
-  const o = pilot(input({ ...data(2600, -0.172) }));
+  // maintenance ~3470: the rate would want more, but 25% under maintenance (~2600) is as deep as the books go
+  const o = pilot(input({ ...data(2600, -0.119) }));
   assert.equal(o.kind, 'hold');
   assert.match(o.title, /bună/);
+});
+
+test('a deficit deeper than a quarter of maintenance is raised, whatever the rate asks', () => {
+  // maintenance ~3850 against 2600 is a 32% deficit
+  const o = pilot(input({ ...data(2600, -0.172) }));
+  assert.equal(o.kind, 'raise');
+  assert.match(o.body, /25%/);
 });
 
 test('it only writes when it is switched on and has a target', () => {

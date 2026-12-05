@@ -1,6 +1,7 @@
 /* Corp: the scale, the weekly decision, the check-in and the measurements. */
 import { photosBind, photosCard } from './photos.ts';
 import { pilotCard } from './pilot.ts';
+import { booksCard } from './books.ts';
 import { audioOn, transformCard, trendNow, trophyCheck, trophyInit, weighReveal } from './show.ts';
 import { ctx, esc, n0, n1, nb, parseNum } from '../app.ts';
 import { kcalFloor, shiftCarbsFat } from '../logic/calc.ts';
@@ -171,6 +172,7 @@ export function bodyHtml() {
   ${pmSect('Decizia săptămânii')}
   ${pilotCard(true)}
   ${reviewCard()}
+  ${booksCard()}
   ${pmSect('Cântarul')}
   ${weighCard(points)}
   ${transformCard()}

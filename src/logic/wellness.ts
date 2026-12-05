@@ -46,6 +46,38 @@ export function analyseStack(list: Supp[]): StackIssue[] {
   }
   const has = (n: string) => groups.has(n);
   if (has('omega-3') || has('omega 3')) out.push({ level: 'info', text: 'Omega-3 poate interacționa cu anticoagulantele. Întreabă medicul dacă iei astfel de tratament.' });
+  out.push(...bookStack(list));
+  return out;
+}
+
+/* What the books add (2026-12-05): the AIS/SCAN classification (SCAN ch. 7, Burke ch. 16), and the doses Jeukendrup
+   ch. 11, Burke ch. 11 and Clark warn about. Matched on the product and the ingredient, without diacritics. */
+const AVOID: [RegExp, string][] = [
+  [/dmaa|dimetilamilamin|1,3-dimethyl/, 'DMAA e interzis în sport și legat de accidente cardiace'],
+  [/sinefrin|synephrin|bitter orange|portocal amar/, 'sinefrina (portocala amară) e un stimulent din grupa D: risc cardiac, fără beneficiu dovedit'],
+  [/yohimb/, 'yohimbina e în grupa D: tensiune și puls crescute'],
+  [/hordenin/, 'hordenina e în grupa D, fără date de siguranță'],
+  [/dhea/, 'DHEA e prohormon, interzis în sport'],
+  [/tribulus/, 'tribulusul nu crește testosteronul la oameni și e în grupa D'],
+  [/maca/, 'maca e în grupa D: fără beneficiu dovedit pentru sport'],
+];
+export function bookStack(list: Supp[]): StackIssue[] {
+  const out: StackIssue[] = [];
+  const text = (x: Supp) => key(`${x.product} ${x.ingredient}`);
+  for (const x of list) {
+    const hit = AVOID.find(([re]) => re.test(text(x)));
+    if (hit) out.push({ level: 'warn', text: `${x.product}: ${hit[1]} (clasificarea AIS, grupa D: nu se recomandă).` });
+  }
+  const total = (re: RegExp) => list.filter((x) => re.test(key(x.ingredient))).reduce((a, x) => a + x.mgPerDay, 0);
+  const iron = total(/^fier|^iron/);
+  if (iron > 0) out.push({ level: 'warn', text: `Fier ${iron} mg pe zi. La bărbați, cărțile spun: fără fier ca supliment până nu arată analizele feritină scăzută. Fierul în plus se adună în ficat (feritină peste 200).` });
+  const c = total(/^vitamina c|^vit c|^vitamin c|^acid ascorbic/);
+  if (c > 1000) out.push({ level: 'warn', text: `Vitamina C ${c} mg pe zi. Dozele mari de antioxidanți frânează adaptarea la antrenament; din mâncare ajung 100–200 mg.` });
+  const e = total(/^vitamina e|^vit e|^vitamin e/);
+  if (e > 0) out.push({ level: 'info', text: 'Vitamina E ca supliment, ca și vitamina C în doză mare, poate reduce adaptarea la antrenament. Din nuci și semințe ajunge.' });
+  for (const x of list) if (/^calciu|^calcium/.test(key(x.ingredient)) && x.mgPerDay > 500 && !/x ?2|de 2 ori|2x/.test(key(x.freq))) out.push({ level: 'info', text: `${x.product}: calciul se absoarbe cel mai bine câte cel mult 500 mg odată, între mese, cu vitamina D. Împarte doza de ${x.mgPerDay} mg.` });
+  const pre = list.filter((x) => /pre.?workout|pre.?antrenament|fat burner|arzator/.test(text(x)));
+  if (pre.length) out.push({ level: 'info', text: `${pre.map((x) => x.product).join(', ')}: amestecurile cu multe ingrediente ascund doze și pot fi contaminate. Cărțile recomandă ingredientul simplu (cafeină, creatină) și produse testate de terți (Informed Sport, NSF).` });
   return out;
 }
 

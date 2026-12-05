@@ -33,7 +33,7 @@ export const LABS: LabDef[] = [
   { id: 'tg', name: 'Trigliceride', unit: 'mg/dL', lo: null, hi: 150, group: 'metabolic', why: 'Sensibile la carbohidrați și alcool; scad mult cu slăbitul.' },
   { id: 'hb', name: 'Hemoglobină', unit: 'g/dL', lo: 13.5, hi: 17.5, group: 'blood', why: 'Transportul oxigenului: rezistența la efort depinde de ea.' },
   { id: 'hct', name: 'Hematocrit', unit: '%', lo: 40, hi: 50, group: 'blood', why: 'Cât din sânge sunt globule roșii. Tratamentele hormonale îl pot urca: peste 54% e de discutat imediat.' },
-  { id: 'ferritin', name: 'Feritină', unit: 'ng/mL', lo: 30, hi: 400, group: 'blood', why: 'Rezerva de fier. Sub 30 aduce oboseală la efort, chiar cu hemoglobina normală.' },
+  { id: 'ferritin', name: 'Feritină', unit: 'ng/mL', lo: 30, hi: 400, group: 'blood', why: 'Rezerva de fier. Sub 30 aduce oboseală la efort, chiar cu hemoglobina normală. La bărbați, peste 200 e semn de fier în exces: fără suplimente de fier.' },
   { id: 'testo', name: 'Testosteron total', unit: 'ng/dL', lo: 264, hi: 916, group: 'hormones', why: 'Obezitatea îl scade; de obicei crește când slăbești.' },
   // the axis panel (2026-11-21): what an endocrinologist reads with testosterone; ranges differ a lot between labs
   { id: 'testofree', name: 'Testosteron liber', unit: 'pg/mL', lo: 50, hi: 210, group: 'hormones', why: 'Partea activă. Contează mai ales când SHBG e în afara intervalului.' },
@@ -48,7 +48,7 @@ export const LABS: LabDef[] = [
   { id: 'ast', name: 'AST (TGO)', unit: 'U/L', lo: null, hi: 40, group: 'organs', why: 'Ficat și mușchi: crește și după un antrenament greu, așa că nu-l face a doua zi după Leg Day.' },
   { id: 'creatinine', name: 'Creatinină', unit: 'mg/dL', lo: 0.7, hi: 1.3, group: 'organs', why: 'Rinichii. Creatina ca supliment o urcă puțin, fără să fie o problemă; spune-i medicului că o iei.' },
   { id: 'lipase', name: 'Lipază', unit: 'U/L', lo: 13, hi: 60, group: 'organs', why: 'Pancreasul: de urmărit pe semaglutidă, mai ales cu dureri de burtă.' },
-  { id: 'vitd', name: 'Vitamina D (25-OH)', unit: 'ng/mL', lo: 30, hi: 100, group: 'vitamins', why: 'Sub 30 merită suplimentată, cu medicul.' },
+  { id: 'vitd', name: 'Vitamina D (25-OH)', unit: 'ng/mL', lo: 30, hi: 100, group: 'vitamins', why: 'Sub 30 merită suplimentată (D3), cu medicul. Cărțile de nutriție sportivă țintesc 40–70 ng/mL.' },
   { id: 'b12', name: 'Vitamina B12', unit: 'pg/mL', lo: 200, hi: 900, group: 'vitamins', why: 'Scade cu metforminul și cu mesele foarte mici.' },
 ];
 

@@ -36,7 +36,8 @@ export const proteinRedLine = (p: Profile): number => Math.round((1.2 * p.weight
 
 /** The fastest sensible weekly loss, in % of body mass, by how much fat there is to lose. */
 export function rateCap(bf: number): number {
-  if (bf >= 30) return 1.2;
+  // 2026-12-05: the books (SCAN ch. 11, Clark ch. 15, Burke ch. 6) put every weight-loss plan under 1% a week, and
+  // this user's metabolism is slow; the old 1.2% for over 30% fat is gone, the cap is 1.0% from 25% fat up.
   if (bf >= 25) return 1.0;
   if (bf >= 15) return 0.7;
   return 0.5;

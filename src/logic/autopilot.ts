@@ -35,6 +35,9 @@ export const MIN_DAYS = 7;
 export const MAX_STEP = 0.1;
 /** Under this many kcal the change is not worth making. */
 export const MIN_STEP_KCAL = 60;
+/** The deepest deficit, as a share of the measured maintenance (2026-12-05, from the books: Clark ch. 15 "about 20%",
+ *  SCAN ch. 11 "the smallest deficit that works"; 25% leaves room for the drug and the goal date). */
+export const MAX_DEFICIT = 0.25;
 
 export type PilotKind = 'wait' | 'hold' | 'cut' | 'raise' | 'stop';
 
@@ -144,7 +147,8 @@ export function pilot(x: PilotIn): PilotOut {
   }
 
   // 5. the arithmetic: where the target should sit at the measured maintenance
-  const want = t.kcal - wantedDeficit(bodyKg, x.profile.bf, aim);
+  const deep = round10(t.kcal * (1 - MAX_DEFICIT));
+  const want = Math.max(t.kcal - wantedDeficit(bodyKg, x.profile.bf, aim), deep);
   const implied = want - current;
   const damped = implied * DAMPING;
   const capped = Math.max(-current * MAX_STEP, Math.min(current * MAX_STEP, damped));
@@ -173,12 +177,15 @@ export function pilot(x: PilotIn): PilotOut {
   // the rate the body fat allows is not always reachable from the measured maintenance without going under the floor
   const dream = round10(want);
   const reachable = dream >= floor;
+  const capped25 = want === deep && deep > t.kcal - wantedDeficit(bodyKg, x.profile.bf, aim);
   return {
     ...base,
     kind: up ? 'raise' : 'cut',
     kcal: next, delta, pct: pct1((delta / current) * 100), rate,
     title: up ? 'Urc ținta' : 'Cobor ținta',
-    body: `Întreținerea măsurată e ${kcalRo(t.kcal)} kcal${t.confidence < 0.7 ? ', estimare încă subțire' : ''}. ${reachable
+    body: `Întreținerea măsurată e ${kcalRo(t.kcal)} kcal${t.confidence < 0.7 ? ', estimare încă subțire' : ''}. ${capped25 && reachable
+      ? `Ritmul de ${aimTxt} ar cere un deficit de peste 25% din întreținere, iar cărțile de nutriție sportivă nu merg mai adânc (pierzi mușchi și metabolismul frânează). Ținta corectă e ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
+      : reachable
       ? `Pentru ${aimTxt} ținta ar fi ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
       : `Ritmul de ${aimTxt} ar cere mai puțin decât limita de ${kcalRo(floor)} kcal, deci nu îl urmărim orbește: cobor un pas, la ${kcalRo(next)} kcal (${delta}), și mergem cât se poate${rate != null ? `, adică vreo ${ro(Math.abs(rate))}% pe săptămână` : ''}.`}`,
     note: `Pilot: întreținere ${t.kcal} kcal, ${up ? '+' : ''}${delta} kcal`,

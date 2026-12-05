@@ -405,6 +405,10 @@ input[type=range]:focus { box-shadow: none; }
 .review.good { border-left-color: var(--gold); }
 .review.act { border-left-color: var(--act-hot); background: linear-gradient(155deg, rgba(63, 18, 159, .3), var(--s1) 60%); }
 .review p { margin-bottom: 0; }
+.bk { margin: 10px 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--act-hot); }
+.bk.good { border-left-color: var(--gold); }
+.bk p { margin: 4px 0; }
+.bk small { display: block; margin-top: 2px; }
 .chart { display: block; width: 100%; height: auto; margin-top: 12px; }
 .chart circle { fill: var(--t3); opacity: .55; }
 .chart polyline { fill: none; stroke: var(--act-hot); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }

@@ -5,6 +5,7 @@ import { BAND, dateRo, goalView, milestones, STOP_WEEKS, type GoalPace } from '.
 import { deficitFactor, kcalFloor, shiftCarbsFat } from '../logic/calc.ts';
 import { currentPace, decision, keepFatFloor, shiftPct } from './pilot.ts';
 import { GROUP_NAME, history, homa, LABS, labDef, labStatus, type LabDef } from '../logic/labs.ts';
+import { metSyndrome } from '../logic/books.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import type { Supp } from '../logic/wellness.ts';
 import { shortDate } from './parts.ts';
@@ -156,6 +157,9 @@ export function labsHtml(back: string, head: string): string {
       ${[...h].reverse().map((r) => `<div class="line"><span>${esc(r.date)}</span><b>${unitVal(r.value)} ${esc(l.unit)}</b><button class="xs" data-lab-del="${r.id}" aria-label="Șterge rezultatul din ${esc(r.date)}">×</button></div>`).join('')}</details>`;
   };
   const hm = homa(s.labs);
+  const lastOf = (id: string) => history(s.labs, id).at(-1)?.value ?? null;
+  const waist = [...s.measures].reverse().find((m) => m.waist != null)?.waist ?? null;
+  const mets = metSyndrome({ waist, tg: lastOf('tg'), hdl: lastOf('hdl'), glucose: lastOf('glucose') });
   return `${back}${head}
   <section class="card"><h2>Adaugă un rezultat</h2><form id="labf">
     <label class="field">Analiza<select name="marker">${groups.map((g) => `<optgroup label="${GROUP_NAME[g]}">${LABS.filter((l) => l.group === g).map((l) => `<option value="${l.id}">${esc(l.name)} (${esc(l.unit)})</option>`).join('')}</optgroup>`).join('')}</select></label>
@@ -164,6 +168,7 @@ export function labsHtml(back: string, head: string): string {
     <details><summary class="hint">Intervalul de pe buletin (opțional)</summary><div class="two"><label class="field">Minim<input name="lo" type="text" inputmode="decimal"></label><label class="field">Maxim<input name="hi" type="text" inputmode="decimal"></label></div></details>
     <button class="primary wide">Salvează</button></form>
     <p class="hint">Verifică unitatea de pe buletin: unele laboratoare dau glicemia în mmol/L sau testosteronul în nmol/L. Intervalele de aici sunt orientative pentru bărbați adulți; cele de pe buletin au prioritate.</p></section>
+  ${mets ? `<section class="card"><h2>Sindrom metabolic: ${mets.count} din ${mets.of}</h2><p class="hint">${mets.count ? `Peste prag: ${esc(mets.parts.join(', '))}. ` : ''}Criteriile din manualul SCAN: talie peste 102 cm, trigliceride 150+, HDL sub 40, glicemie 100+, tensiune 130/85+. Trei sau mai multe înseamnă sindrom metabolic; tensiunea n-o am, așa că număr doar ce ai notat.${mets.count >= 3 ? ' Discută cu medicul: slăbitul și efortul le îmbunătățesc pe toate.' : ''}</p></section>` : ''}
   ${hm ? `<section class="card"><h2>HOMA-IR: ${unitVal(hm.value)}</h2><p class="hint">Din glicemia și insulina pe nemâncate din ${esc(shortDate(hm.date))}. Peste aproximativ 2,5 sugerează rezistență la insulină; discută cifra cu medicul.</p></section>` : ''}
   ${groups.map((g) => `<section class="card"><h2>${GROUP_NAME[g]}</h2>${LABS.filter((l) => l.group === g).map(row).join('')}</section>`).join('')}
   <section class="card"><h2>Când</h2><p class="hint">La început, apoi la 3–6 luni cât timp slăbești și iei semaglutidă. Dimineața, pe nemâncate, fără antrenament greu cu o zi înainte (urcă AST-ul și creatinina). Interpretarea rămâne la medic.</p></section>`;

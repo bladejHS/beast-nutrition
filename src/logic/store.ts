@@ -8,6 +8,7 @@ import type { CheckIn } from './review.ts';
 import type { Food } from './foods.ts';
 import { freshFasting, type FastState } from './fasting.ts';
 import { DEFAULT_FACTORS, OLD_FACTORS, type Factors } from './carbs.ts';
+import type { Comp } from './comp.ts';
 import { DEFAULT_LIMITS, DEFAULT_WEIGHTS, type Demand, type Limits, type Program, type Session, type Weights } from './training.ts';
 import type { Feedback } from './insights.ts';
 import type { Tolerance } from './timing.ts';
@@ -45,8 +46,10 @@ export interface Fuel {
   mode: 'auto' | 'manual';
   /** 2026-11-21, the user: "lasă-mă pe mine să aleg în ce zile le pun". The class of each weekday, Monday first, in manual mode. */
   pattern: (Demand | null)[];
-  /** 2026-12-05: which training program the carbs follow, switched with the two buttons (Hybrid365 / Bookwork). */
+  /** Which training program the carbs follow: APEX since 2026-12-05 (HYBRID's only plan; Hybrid365 hidden, Bookwork removed). */
   program: Program;
+  /** The competition, day 1 (day 2 follows); null = none. Same date as in HYBRID, set separately (the apps share no data). */
+  comp: Comp | null;
   /** Off: keeps using `syncedWeek`, the last plan read from Inner Beast. */
   sync: boolean;
   syncedWeek: Session[][] | null;
@@ -120,7 +123,7 @@ export const MEALS = ['Masa 1', 'Masa 2', 'Masa 3', 'Masa 4', 'Masa 5'];
 export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, weights: {}, checkins: {}, custom: [], recent: [],
   fast: freshFasting(),
   fuel: { cycling: false, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, shopDone: [], packs: {},
-    program: 'h365', mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
+    program: 'apex', comp: null, mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
   drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [], pilot: { on: false, log: [] } });
 
 /** Saved states from older versions get the fields added since. */
@@ -128,7 +131,7 @@ function withDefaults(d: Partial<State>): State {
   const base = empty();
   const f = d.fuel?.factors;
   if (f && (Object.keys(OLD_FACTORS) as (keyof typeof OLD_FACTORS)[]).every((k) => f[k] === OLD_FACTORS[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
-  return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel } };
+  return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel, program: 'apex' } };
 }
 
 export function load(): State {

@@ -44,7 +44,8 @@ export function rateCap(bf: number): number {
 }
 
 /** The rate to aim for: comfortably under the cap, so a normal week never trips the alert. */
-export const rateTarget = (bf: number) => Math.round(rateCap(bf) * 0.75 * 100) / 100;
+// 2026-12-05, impartial review: SCAN ch. 11 puts ~0.7% of body mass a week as the reasonable rate for athletes (was 0.75%)
+export const rateTarget = (bf: number) => Math.round(rateCap(bf) * 0.7 * 100) / 100;
 
 export type Flag =
   | { id: 'protein-low'; level: 'warn'; got: number; need: number }

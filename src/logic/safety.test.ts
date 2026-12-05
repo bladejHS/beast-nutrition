@@ -19,7 +19,7 @@ test('the rate cap follows the fat there is to lose', () => {
   assert.equal(rateCap(27), 1);
   assert.equal(rateCap(18), 0.7);
   assert.equal(rateCap(10), 0.5);
-  assert.equal(rateTarget(32), 0.75);
+  assert.equal(rateTarget(32), 0.7);
 });
 
 test('nothing is flagged when the week is in order', () => {

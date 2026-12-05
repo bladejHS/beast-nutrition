@@ -124,7 +124,7 @@ function setup(g: Glp1): string {
     <p>Doar cu rețetă și cu produsul din farmacie. Aplicația ține evidența și îți spune ce arată cântarul; doza o stabilește medicul.</p>
     <label class="field">Prima injecție<input id="glp-start" type="date" value="${esc(g.start || onOrAfter(today, g.day))}"></label>
     <p class="field">Ziua injecției</p><div class="chips seven">${DAYS.map((d, i) => `<button data-g="day" data-v="${i}" aria-pressed="${g.day === i}">${d.slice(0, 2)}</button>`).join('')}</div>
-    <p class="hint">În Hybrid365 duminica e zi de recuperare: dacă alegi sâmbătă seara, după alergarea lungă, greața din prima zi cade pe ziua liniștită.</p>
+    <p class="hint">În APEX duminica e zi de odihnă: dacă alegi sâmbătă seara, după alergarea lungă, greața din prima zi cade pe ziua liniștită.</p>
     <button class="primary wide" data-g="on" style="margin-top:16px">Pornește cu ${mg(LADDER[0])}</button></section>`;
 }
 
@@ -243,7 +243,7 @@ function protoPhases(): { id: PhaseId; items: ProtoItem[] }[] {
       { ok: lifts == null ? null : lifts >= 2, title: `Forță de 3 ori pe săptămână${lifts == null ? '' : `: ${lifts} în ultimele 7 zile`}`,
         body: 'Nu e „exercițiu", e tratamentul care decide dacă pierzi grăsime sau mușchi. Fără el intri în statistica de 25–40% masă slabă — care, atenție, e aceeași la dietă simplă fără haltere: nu e un efect al medicamentului.' },
       { ok: null, title: 'Indicatorul e forța, nu cântarul',
-        body: 'Dacă încărcările din HYBRID FORGE se țin sau cresc în timp ce greutatea scade, pierzi grăsime. Dacă forța scade două săptămâni la rând, protocolul e rupt: mănânci prea puțin, prea puțină proteină, sau cobori prea repede. Nu se urcă doza atunci.' },
+        body: 'Dacă încărcările din HYBRID se țin sau cresc în timp ce greutatea scade, pierzi grăsime. Dacă forța scade două săptămâni la rând, protocolul e rupt: mănânci prea puțin, prea puțină proteină, sau cobori prea repede. Nu se urcă doza atunci.' },
       { ok: null, title: 'Volumul nu crește în deficit',
         body: 'Instinctul e să adaugi serii și cardio. Greșit: recuperarea e deja compromisă. Încărcările rămân mari, volumul moderat, iar cardio-ul stă pe mers în pantă, bicicletă și vâslit — nu alergare, pentru genunchi.' },
       { ok: micro, title: 'Micronutrienți și fibre',
@@ -330,7 +330,7 @@ function protocolHtml(): string {
 
 const RULES = [
   ['Proteina întâi', 'La fiecare masă începi cu proteina. Pofta scade, iar ce lași în farfurie să nu fie proteina.'],
-  ['Forță de 2–3 ori pe săptămână', 'Fără ea, până la 40% din kilogramele pierdute pot fi mușchi. HYBRID FORGE o are deja.'],
+  ['Forță de 2–3 ori pe săptămână', 'Fără ea, până la 40% din kilogramele pierdute pot fi mușchi. HYBRID o are deja.'],
   ['Mic înainte de antrenament', 'Ceva ușor, cu 60–90 de minute înainte. Mesele mari și grase agravează greața.'],
   ['Apă 3–4 litri și fibre', 'Constipația și deshidratarea sunt cele mai frecvente efecte.'],
   ['Mănânci încet, te oprești la sătul', 'Semnalul de sațietate vine mai devreme. Porțiile mici, de mai multe ori, merg mai bine.'],

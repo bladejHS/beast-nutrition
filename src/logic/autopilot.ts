@@ -36,8 +36,9 @@ export const MAX_STEP = 0.1;
 /** Under this many kcal the change is not worth making. */
 export const MIN_STEP_KCAL = 60;
 /** The deepest deficit, as a share of the measured maintenance (2026-12-05, from the books: Clark ch. 15 "about 20%",
- *  SCAN ch. 11 "the smallest deficit that works"; 25% leaves room for the drug and the goal date). */
-export const MAX_DEFICIT = 0.25;
+ *  SCAN ch. 11 "the smallest deficit that works"). It was 25% until the impartial review of 2026-12-05, to leave room for the
+ *  drug and the goal date; the books say 20%, so 20%. */
+export const MAX_DEFICIT = 0.2;
 
 export type PilotKind = 'wait' | 'hold' | 'cut' | 'raise' | 'stop';
 
@@ -184,7 +185,7 @@ export function pilot(x: PilotIn): PilotOut {
     kcal: next, delta, pct: pct1((delta / current) * 100), rate,
     title: up ? 'Urc ținta' : 'Cobor ținta',
     body: `Întreținerea măsurată e ${kcalRo(t.kcal)} kcal${t.confidence < 0.7 ? ', estimare încă subțire' : ''}. ${capped25 && reachable
-      ? `Ritmul de ${aimTxt} ar cere un deficit de peste 25% din întreținere, iar cărțile de nutriție sportivă nu merg mai adânc (pierzi mușchi și metabolismul frânează). Ținta corectă e ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
+      ? `Ritmul de ${aimTxt} ar cere un deficit de peste ${Math.round(MAX_DEFICIT * 100)}% din întreținere, iar cărțile de nutriție sportivă nu merg mai adânc (pierzi mușchi și metabolismul frânează). Ținta corectă e ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
       : reachable
       ? `Pentru ${aimTxt} ținta ar fi ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
       : `Ritmul de ${aimTxt} ar cere mai puțin decât limita de ${kcalRo(floor)} kcal, deci nu îl urmărim orbește: cobor un pas, la ${kcalRo(next)} kcal (${delta}), și mergem cât se poate${rate != null ? `, adică vreo ${ro(Math.abs(rate))}% pe săptămână` : ''}.`}`,

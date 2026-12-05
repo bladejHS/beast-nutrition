@@ -81,3 +81,17 @@ test('the KFC menu loads from its own document: single products, unique ids, cal
   assert.ok(!kfc.some((f) => /coca-cola|sprite|box/i.test(f.name)));
   for (const f of kfc) assert.ok(Math.abs(4 * f.p + 4 * f.c + 9 * f.f + 2 * f.fiber - f.kcal) < f.kcal * 0.35 + 25, f.name);
 });
+
+test('Dabo Doner and the Lidl bakery load as menus: unique ids, a portion where declared, calories that match the macros', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { parseMenu } = await import('./foods.ts');
+  const dabo = parseMenu(JSON.parse(readFileSync('public/menus/dabo.json', 'utf8')), 'Dabo Doner', 'dabo:');
+  const lidl = parseMenu(JSON.parse(readFileSync('public/menus/lidl-brutarie.json', 'utf8')), 'Brutăria Lidl', 'lidl:');
+  assert.ok(dabo.length >= 40 && lidl.length >= 25, `${dabo.length} ${lidl.length}`);
+  for (const list of [dabo, lidl]) assert.equal(new Set(list.map((f) => f.id)).size, list.length);
+  const xxl = dabo.find((f) => f.name === 'Dabo XXL (pui) · Dabo Doner')!;
+  assert.deepEqual([xxl.kcal, xxl.portions[0]?.[1]], [252, 540]);
+  assert.ok(dabo.every((f) => f.portions.length));
+  assert.equal(lidl.find((f) => f.name.startsWith('Croissant cu șuncă'))!.portions[0]?.[1], 95);
+  for (const f of [...dabo, ...lidl]) assert.ok(Math.abs(4 * f.p + 4 * f.c + 9 * f.f + 2 * f.fiber - f.kcal) < f.kcal * 0.15 + 15, f.name);
+});

@@ -111,6 +111,10 @@ export interface MenuRow { n: string; k: number; p: number; c: number; f: number
 export const MENUS: Array<{ file: string; chain: string; prefix: string }> = [
   { file: 'splendid.json', chain: 'Splendid Chicken', prefix: 's' },
   { file: 'menus/kfc.json', chain: 'KFC', prefix: 'kfc:' },
+  // dabodoner.ro's own product declarations (per 100 g, pui and vită apart), 2026-12-05
+  { file: 'menus/dabo.json', chain: 'Dabo Doner', prefix: 'dabo:' },
+  // Lidl's in-store bakery labels as collected by eatntrack.ro (lidl.ro shows no values); piece weights from lidl.ro
+  { file: 'menus/lidl-brutarie.json', chain: 'Brutăria Lidl', prefix: 'lidl:' },
 ];
 
 /** A restaurant menu: values per 100 g or ml, as declared by the restaurant. Splendid Chicken's ids stay `s<row>` (older

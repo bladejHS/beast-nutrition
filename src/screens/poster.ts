@@ -35,11 +35,11 @@ export async function posterBlob(d: PosterData): Promise<Blob | null> {
   const x = c.getContext('2d');
   if (!x) return null;
   try { await document.fonts.ready; } catch { /* the fallback font draws it */ }
-  const glow = css('--glow', '120, 68, 234'), glow2 = '80, 23, 202';
+  const glow = css('--glow', '209, 170, 92'), glow2 = '138, 106, 44';
   try { (x as unknown as { fontStretch: string }).fontStretch = 'extra-condensed'; } catch { /* not supported: normal width */ }
 
   // the arena: black, a pool of the emphasis' light at the top, a floor glow
-  x.fillStyle = '#07050a';
+  x.fillStyle = '#0a0805';
   x.fillRect(0, 0, W, H);
   let g = x.createRadialGradient(W / 2, 380, 40, W / 2, 380, 1100);
   g.addColorStop(0, `rgba(${glow2}, .55)`);
@@ -130,7 +130,7 @@ export async function posterBlob(d: PosterData): Promise<Blob | null> {
     x.stroke();
     x.fillStyle = `rgb(${glow})`;
     x.fillRect(tx + tw * 0.2, ty, tw * 0.6, 6);
-    x.fillStyle = '#f5f3fa';
+    x.fillStyle = '#faf8f3';
     fit(x, String(s.v), 120, 900, tw - 30);
     x.fillText(String(s.v), tx + tw / 2, ty + 130);
     x.fillStyle = '#b5b5b5';
@@ -144,7 +144,7 @@ export async function posterBlob(d: PosterData): Promise<Blob | null> {
   });
 
   // the signature
-  x.fillStyle = '#f5f3fa';
+  x.fillStyle = '#faf8f3';
   x.font = '900 54px Saira, sans-serif';
   x.letterSpacing = '22px';
   x.fillText('NUTRIX', W / 2 + 11, 1800);

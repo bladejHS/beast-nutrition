@@ -1,0 +1,69 @@
+/* ==========================================================================================================
+   GOLD (2026-12-06, the user's reference "NutriElite"): black and champagne gold, a serif for the titles,
+   a clean sans for the rest; protein violet, carbs gold, fat blue, as in the reference. Last layer, so it wins.
+   ========================================================================================================== */
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-display: swap; font-weight: 300 700; src: url(/fonts/cormorant-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-display: swap; font-weight: 300 700; src: url(/fonts/cormorant-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 300 700; src: url(/fonts/inter-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 300 700; src: url(/fonts/inter-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  --bg: #060504; --bg2: #0B0907; --s1: #100E0B; --s2: #17140F; --s3: #201C15; --line: rgba(212, 175, 95, .16); --n5: #3A3225; --edge: #8C7A55;
+  --t1: #F7F2E8; --t2: #BDB4A3; --t3: #8E8677; --t4: #574F42;
+  --act: #C9A253; --act-0: #9C7A35; --act-hot: #E2BE72; --blue: #E2BE72; --sky: #F0D79C; --glow: 212, 175, 95;
+  --gold: #D4AF5F; --gold-2: #F3DCA6;
+  --au: linear-gradient(135deg, #F6E1A8 0%, #D9B460 45%, #A9802F 100%);
+  --kcal: #D9B460; --mp: #A07BF0; --mc: #E2BE72; --mf: #4F8FF0; --water: #4FA3F0; --fiber: #4CC38A;
+  --ok: #4CC38A; --warn: #E8B54D; --bad: #E2626D; --info: #4F8FF0;
+  --high: #F3DCA6; --moderate: #D9B460; --low: #9C7A35; --rest: #5A5246;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; --text: var(--font); --num: var(--font);
+  --serif: 'Cormorant Garamond', 'Times New Roman', serif;
+}
+html, body { background: var(--bg); }
+body { font-family: var(--font); font-stretch: 100%; }
+body::before { background: radial-gradient(80% 40% at 0% -6%, rgba(212, 175, 95, .16), transparent 62%), radial-gradient(70% 35% at 100% 105%, rgba(212, 175, 95, .08), transparent 70%), linear-gradient(180deg, #0D0B08, #060504 55%) !important; }
+
+/* type: sans everywhere at normal width; the big titles in the serif */
+body, button, input, select, textarea { font-family: var(--font) !important; font-stretch: 100% !important; }
+h1, h2, .fhead h1, .sh h2, .banner h1, .pm-h b, .ph-txt .ph-k, .gt-t b, .sm-n, .ft-h, .klass {
+  font-family: var(--serif) !important; font-weight: 600 !important; font-stretch: 100% !important; text-transform: none !important; letter-spacing: 0 !important; }
+h1, .fhead h1, .banner h1 { font-size: clamp(30px, 8.6vw, 38px) !important; line-height: 1.05 !important; color: var(--t1); }
+h2, .sh h2 { font-size: 22px !important; line-height: 1.15 !important; }
+.pm-h b, .ph-txt .ph-k { background: var(--au); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 34px !important; }
+small, .hint, .k, label { letter-spacing: .01em; }
+.ring-in b, .ft-v, .qk b, .big b, .left b, .pm-st b, .ph-stats b, .cd-c b, .lv-k, .num { font-family: var(--font) !important; font-stretch: 100% !important; font-weight: 600 !important; letter-spacing: -.02em !important; }
+
+/* cards: black glass with a hairline of gold */
+.card, .list, .nums, .mealc, .ts, .issue, .flow, .nextc, .dash, .ft, .qk, .fday, .pm-hero, .pm-st div, .lv, .glp-tile, .pep-hero, .sheet, .scan {
+  background: linear-gradient(180deg, rgba(255, 244, 220, .045), rgba(255, 244, 220, .012) 55%), #0E0C09 !important;
+  border: 1px solid var(--line) !important; border-radius: 20px !important;
+  box-shadow: 0 20px 44px -28px #000, inset 0 1px 0 rgba(243, 220, 166, .07) !important; }
+.pm-aura, .pm-hero::after { opacity: .6; }
+.pm-st div::before { background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+
+/* buttons: solid gold, dark text */
+.primary, button.primary, .btn-primary, .fab { background: var(--au) !important; color: #1A1408 !important; border: 0 !important; font-weight: 600 !important;
+  box-shadow: 0 12px 28px -14px rgba(212, 175, 95, .8), inset 0 1px 0 rgba(255, 255, 255, .45) !important; }
+.fab svg { color: #1A1408; stroke: #1A1408; }
+
+/* segmented choices: a gold pill on dark glass */
+.seg { background: rgba(255, 244, 220, .05) !important; border: 1px solid var(--line) !important; border-radius: 14px !important; padding: 3px !important; }
+.seg button { border-radius: 11px !important; color: var(--t2) !important; }
+.seg button[aria-pressed='true'], .seg button.on, .seg [aria-selected='true'] { background: var(--au) !important; color: #1A1408 !important; box-shadow: 0 6px 16px -8px rgba(212, 175, 95, .8) !important; }
+
+/* the calories ring: gold on a dim track */
+.ring .rv { stroke: var(--kcal); filter: drop-shadow(0 0 8px rgba(212, 175, 95, .55)); }
+.ring .rt, .ring .bg, .pm-ring .r-bg, .cd-bg { stroke: rgba(255, 244, 220, .08) !important; }
+.pm-ring .r-fg { stroke: var(--gold) !important; }
+
+/* done marks: green squares, as in the reference's supplements list */
+.check.on, .chk.on, .sup .check.on, [role='checkbox'][aria-checked='true'] { background: #3FAF6E !important; border-color: #3FAF6E !important; color: #fff !important; }
+.sw[aria-checked='true'], .dxsw-b.on i { background: var(--au) !important; }
+
+/* chips and links */
+a, .link { color: var(--gold-2); }
+.chips button[aria-pressed='true'] { background: var(--au) !important; color: #1A1408 !important; border-color: transparent !important; }
+
+/* the day's head: one line of serif, the wolf mark small */
+.dhead h1 { font-size: 23px !important; line-height: 1.1 !important; flex: 1; min-width: 0; }
+.dhead .wolf { filter: sepia(1) saturate(2.2) hue-rotate(-12deg) brightness(.95); }

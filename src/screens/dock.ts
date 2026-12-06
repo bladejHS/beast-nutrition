@@ -19,11 +19,10 @@ export interface DockLive { kcal: number; perfect: boolean; trend: -1 | 0 | 1 | 
 const TOP = 14, BAR = 62, H = TOP + BAR, R = 24;
 const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 
-/** Each tab's light: [base, hot]. NUTRIX (2026-11-20): one violet for every tab, the Carb tab in the carbs amber. */
-const VIOLET: [number[], number[]] = [[135, 89, 232], [193, 168, 255]];
+/** Each tab's light: [base, hot]. 2026-12-06: champagne gold for every tab (the "NutriElite" reference). */
+const CHAMPAGNE: [number[], number[]] = [[201, 162, 83], [240, 215, 156]];
 const COLOR: Record<string, [number[], number[]]> = {
-  azi: VIOLET, mese: VIOLET, cook: VIOLET, corp: VIOLET, fuel: VIOLET,
-  cicl: [[240, 173, 87], [255, 222, 170]],
+  azi: CHAMPAGNE, mese: CHAMPAGNE, cook: CHAMPAGNE, corp: CHAMPAGNE, fuel: CHAMPAGNE, cicl: CHAMPAGNE,
 };
 const GOLD: [number[], number[]] = [[230, 165, 50], [255, 236, 180]];
 const mix = (a: number[], b: number[], k: number) => a.map((v, i) => Math.round(v + (b[i]! - v) * k));
@@ -89,7 +88,7 @@ export function makeDock(items: DockItem[]) {
     // the glass
     bar();
     const g = c.createLinearGradient(0, TOP, 0, H);
-    g.addColorStop(0, 'rgba(33, 24, 52, .97)'); g.addColorStop(1, 'rgba(8, 5, 14, .98)');
+    g.addColorStop(0, 'rgba(52, 43, 24, .97)'); g.addColorStop(1, 'rgba(12, 11, 7, .98)');
     c.fillStyle = g; c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = 26; c.shadowOffsetY = 10; c.fill();
     c.shadowBlur = 0; c.shadowOffsetY = 0;
     c.save(); bar(); c.clip();
@@ -98,7 +97,7 @@ export function makeDock(items: DockItem[]) {
     if (tilt != null) {
       const sx = W / 2 + (tilt / 40) * (W / 2);
       const sh = c.createLinearGradient(sx - 90, 0, sx + 90, H);
-      sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(226,214,251,.10)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+      sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(245,237,220,.10)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
       c.fillStyle = sh; c.fillRect(0, TOP, W, BAR);
     }
     // the beam: from a narrow slit in the edge, widening onto the open tab

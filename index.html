@@ -39,28 +39,28 @@ html,body{margin:0;background:#050505;color:#ffffff}
    colours, the macro ring draws itself, a fork and a knife fly in and cross into the X at 2.0 s (flash, shockwave,
    claw marks, sparks) and NUTRIX is stamped under it. Then a violet slash opens the app.
    Reduced motion, the short intro and Data Saver get the finished emblem, still. */
-#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;background:#0a0906;color:#fbf9f3;animation:sp-guard 0s linear 10s forwards;--w:min(88vw,40vh,520px)}
+#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;background:#07050b;color:#f5f2fc;animation:sp-guard 0s linear 10s forwards;--w:min(88vw,40vh,520px)}
 @keyframes sp-guard{to{visibility:hidden;pointer-events:none}}
-.sp-bg{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(70% 34% at 50% 30%,rgba(203,163,74,.36),rgba(85,66,25,.16) 55%,transparent 78%),radial-gradient(110% 26% at 50% 72%,rgba(203,163,74,.2),transparent 70%),linear-gradient(180deg,#0a0906,#17140d 52%,#0a0906 80%)}
+.sp-bg{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(70% 34% at 50% 30%,rgba(104,45,232,.36),rgba(39,11,99,.16) 55%,transparent 78%),radial-gradient(110% 26% at 50% 72%,rgba(104,45,232,.2),transparent 70%),linear-gradient(180deg,#07050b,#0e061e 52%,#07050b 80%)}
 .sp-stage{position:absolute;left:50%;top:max(4vh,env(safe-area-inset-top));width:var(--w);margin-left:calc(var(--w) / -2);aspect-ratio:680/801;transform-origin:50% 50%;pointer-events:none}
 .sp-emb{position:absolute;inset:0;opacity:0}
-.sp-emb img{display:block;width:100%;height:100%;filter:brightness(.8) contrast(1.08) drop-shadow(0 0 2px rgba(214,183,113,.7)) drop-shadow(0 0 30px rgba(203,163,74,.45))}
-.sp-eye{position:absolute;width:19%;aspect-ratio:2.4;margin:-3.96% 0 0 -9.5%;border-radius:50%;transform:rotate(var(--r));opacity:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(closest-side,#fff 0,#f4ebd8 9%,#CDA458 22%,rgba(203,163,74,.32) 42%,transparent 70%)}
+.sp-emb img{display:block;width:100%;height:100%;filter:brightness(.8) contrast(1.08) drop-shadow(0 0 2px rgba(137,90,237,.7)) drop-shadow(0 0 30px rgba(104,45,232,.45))}
+.sp-eye{position:absolute;width:19%;aspect-ratio:2.4;margin:-3.96% 0 0 -9.5%;border-radius:50%;transform:rotate(var(--r));opacity:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(closest-side,#fff 0,#dfd2fa 9%,#895aed 22%,rgba(104,45,232,.32) 42%,transparent 70%)}
 .sp-eye.l{left:36.6%;top:42%;--r:27deg}.sp-eye.r{left:63.4%;top:42%;--r:-27deg}
 .sp-flash,.sp-vig{position:absolute;inset:0;pointer-events:none}
 .sp-vig{background:radial-gradient(130% 95% at 50% 42%,transparent 45%,rgba(0,0,0,.8) 100%)}
 #sp-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.sp-flash{background:radial-gradient(circle at var(--ix,50%) var(--iy,55%),#fff 0,#fff 3%,rgba(246,235,208,.85) 10%,rgba(209,170,92,.38) 26%,rgba(10,9,6,0) 50%);opacity:0}
+.sp-flash{background:radial-gradient(circle at var(--ix,50%) var(--iy,55%),#fff 0,#fff 3%,rgba(223,210,250,.85) 10%,rgba(120,68,234,.38) 26%,rgba(7,5,11,0) 50%);opacity:0}
 .sp-id{position:absolute;left:0;right:0;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 34px));display:grid;justify-items:center;gap:clamp(7px,1.3vh,12px);pointer-events:none}
 .sp-name{margin:0;font-family:'Saira','Arial Narrow',sans-serif;font-weight:900;font-stretch:62.5%;font-size:clamp(44px,13vw,84px);line-height:.9;letter-spacing:.06em;margin-right:-.06em;text-transform:uppercase;white-space:nowrap}
-.sp-name i{display:inline-block;font-style:normal;opacity:0;color:#fbf9f3;text-shadow:0 0 0 transparent}
-.sp-name .b{color:#E2BE72}
+.sp-name i{display:inline-block;font-style:normal;opacity:0;color:#f5f2fc;text-shadow:0 0 0 transparent}
+.sp-name .b{color:#a47aff}
 .sp-name .sp-gap{width:.28em}
-.sp-rule{display:block;width:min(62vw,340px);height:2px;background:linear-gradient(90deg,transparent,#B58F45 22%,#CDA458 50%,#B58F45 78%,transparent);transform:scaleX(0);opacity:0}
+.sp-rule{display:block;width:min(62vw,340px);height:2px;background:linear-gradient(90deg,transparent,#682de8 22%,#895aed 50%,#682de8 78%,transparent);transform:scaleX(0);opacity:0}
 .sp-tag{margin:0;font-family:'Saira',system-ui,sans-serif;font-weight:700;font-stretch:87.5%;font-size:clamp(11px,3vw,13.5px);line-height:1.2;letter-spacing:.24em;margin-right:-.24em;color:#c4c4c4;white-space:nowrap;opacity:0}
 .sp-skip{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));padding:10px 12px;border:0;background:none;color:#c4c4c4;font-family:'Saira',system-ui,sans-serif;font-weight:700;font-stretch:87.5%;font-size:12px;line-height:1;letter-spacing:.16em;min-width:48px;min-height:48px;cursor:pointer;opacity:0;transition:opacity .3s}
 .sp-go .sp-skip,.sp-calm .sp-skip{opacity:.8}
-.sp-skip:focus-visible{outline:2px solid #CDA458;opacity:1}
+.sp-skip:focus-visible{outline:2px solid #895aed;opacity:1}
 /* the impact, keyed off .sp-hit (the engine calls the page when the kick lands) */
 .sp-hit .sp-flash{animation:sp-flash .55s cubic-bezier(.16,1,.3,1) both}
 .sp-hit .sp-name i{animation:sp-stamp .42s cubic-bezier(.2,1.4,.3,1) var(--d) forwards}
@@ -72,13 +72,13 @@ html,body{margin:0;background:#050505;color:#ffffff}
 #splash.sp-fade{animation:none;opacity:0;transition:opacity .24s linear;pointer-events:none}
 /* the entry: a blue slash, and the splash wiped away behind it */
 #splash.sp-exit{animation:sp-wipe .46s cubic-bezier(.7,0,.2,1) forwards;pointer-events:none}
-#sp-slash{position:fixed;z-index:101;top:-12vh;bottom:-12vh;left:0;width:30vw;min-width:150px;pointer-events:none;opacity:0;transform:translateX(-65vw) skewX(-8deg);background:linear-gradient(90deg,transparent,rgba(203,163,74,.5) 34%,#B58F45 47%,#f1e6cd 50%,#B58F45 53%,rgba(203,163,74,.34) 68%,transparent)}
+#sp-slash{position:fixed;z-index:101;top:-12vh;bottom:-12vh;left:0;width:30vw;min-width:150px;pointer-events:none;opacity:0;transform:translateX(-65vw) skewX(-8deg);background:linear-gradient(90deg,transparent,rgba(104,45,232,.5) 34%,#682de8 47%,#d6c5f9 50%,#682de8 53%,rgba(104,45,232,.34) 68%,transparent)}
 #sp-slash.sp-exit{animation:sp-slash .46s cubic-bezier(.7,0,.2,1) forwards}
-.sp-fail{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font:600 16px/1.4 'Saira',system-ui,sans-serif;color:#fbf9f3}
-.sp-fail a{color:#CDA458;font-weight:700}
+.sp-fail{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font:600 16px/1.4 'Saira',system-ui,sans-serif;color:#f5f2fc}
+.sp-fail a{color:#895aed;font-weight:700}
 .sp-why{max-width:34ch;font:500 13px/1.4 ui-monospace,monospace;color:#a9a9a9;word-break:break-word}
 @keyframes sp-flash{0%{opacity:0}8%{opacity:1}100%{opacity:0}}
-@keyframes sp-stamp{0%{opacity:0;transform:scale(1.7);text-shadow:-10px 0 0 #CDA458,10px 0 0 #ff2944}25%{opacity:1}60%{text-shadow:-3px 0 0 #CDA458,3px 0 0 #ff2944}100%{opacity:1;transform:none;text-shadow:0 0 0 transparent}}
+@keyframes sp-stamp{0%{opacity:0;transform:scale(1.7);text-shadow:-10px 0 0 #895aed,10px 0 0 #ff2944}25%{opacity:1}60%{text-shadow:-3px 0 0 #895aed,3px 0 0 #ff2944}100%{opacity:1;transform:none;text-shadow:0 0 0 transparent}}
 @keyframes sp-rule{to{opacity:1;transform:none}}
 @keyframes sp-flicker{0%{opacity:.8}12%{opacity:.1}24%{opacity:.9}36%{opacity:.25}52%,100%{opacity:1}}
 @keyframes sp-wipe{from{clip-path:polygon(calc(-50% + 7vh) 0,220% 0,220% 100%,calc(-50% - 7vh) 100%)}to{clip-path:polygon(calc(130% + 7vh) 0,220% 0,220% 100%,calc(130% - 7vh) 100%)}}

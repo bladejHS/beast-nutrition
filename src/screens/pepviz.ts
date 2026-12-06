@@ -19,7 +19,7 @@ export function peptideHero(title: string, sub: string, stats: Array<[string, st
   const beads = pts.map((p, i) => `<g class="bd" style="--i:${i}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${i % 3 ? 8 : 10.5}"/></g>`).join('');
   return `<section class="pep-hero" aria-label="${title}">
     <svg class="pep-chain" viewBox="0 0 360 140" aria-hidden="true">
-      <defs><radialGradient id="pb" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#F0D79C"/><stop offset="1" stop-color="#8A6A2C"/></radialGradient>
+      <defs><radialGradient id="pb" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#c4a8ff"/><stop offset="1" stop-color="#5017ca"/></radialGradient>
         <radialGradient id="pp" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#f9a8d4"/><stop offset="1" stop-color="#be185d"/></radialGradient></defs>
       <g class="pc-w"><g class="bonds">${bonds}</g>${side}${beads}</g>
     </svg>
@@ -118,7 +118,7 @@ export function glucoseChart(list: Array<{ mg: number; level: string }>): string
   const d = list.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.mg).toFixed(1)}`).join(' ');
   const area = `${d} L${x(list.length - 1).toFixed(1)} ${H} L${x(0).toFixed(1)} ${H} Z`;
   return `<svg class="gc" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-    <defs><linearGradient id="gca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDB868" stop-opacity=".35"/><stop offset="1" stop-color="#DDB868" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="gca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a07bf0" stop-opacity=".35"/><stop offset="1" stop-color="#a07bf0" stop-opacity="0"/></linearGradient></defs>
     <rect class="z-ok" x="0" y="${y(140).toFixed(1)}" width="${W}" height="${(y(70) - y(140)).toFixed(1)}"/>
     <line class="z-l" x1="0" x2="${W}" y1="${y(100).toFixed(1)}" y2="${y(100).toFixed(1)}"/><line class="z-l low" x1="0" x2="${W}" y1="${y(70).toFixed(1)}" y2="${y(70).toFixed(1)}"/>
     <text x="2" y="${(y(100) - 3).toFixed(1)}">100</text><text x="2" y="${(y(70) + 10).toFixed(1)}">70</text>

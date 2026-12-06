@@ -56,7 +56,7 @@ export function compTarget(plan: Plan, comp: Comp | null | undefined, date: stri
     const kcal = Math.round((base.kcal + (plan.maintenance - base.kcal) / 2) / 10) * 10;
     const c = Math.max(0, Math.round((kcal - base.p * 4 - base.f * 9) / 4));
     const k = base.p * 4 + c * 4 + base.f * 9;
-    return { ...base, kcal: k, c, fiberMin: Math.round(k / 100), fiberMax: Math.round((k / 1000) * 15) };
+    return { ...base, kcal: k, c, fiberMin: Math.round((k / 1000) * 14), fiberMax: Math.max(Math.round((k / 1000) * 14), Math.round(c * 0.2)) };
   }
   if (cp.phase !== 'taper' && cp.phase !== 'day1' && cp.phase !== 'day2') return null;
   const kcal = Math.max(base.kcal, plan.maintenance);

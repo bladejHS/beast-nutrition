@@ -65,7 +65,7 @@ export function cycleWeek(x: CycleIn, monday: string): { days: FuelDay[]; plans:
 /** The target of one day: a frozen day stays as it was, whatever changed since. */
 export function targetOn(x: CycleIn, date: string): DayTarget {
   const snap = x.snap[date];
-  if (date < x.today && snap) return { ...dayTarget(x.plan, date), c: snap.c, kcal: snap.kcal, p: snap.p, f: snap.f, fiberMin: Math.round(snap.kcal / 100), fiberMax: Math.round((snap.kcal / 1000) * 15) };
+  if (date < x.today && snap) return { ...dayTarget(x.plan, date), c: snap.c, kcal: snap.kcal, p: snap.p, f: snap.f, fiberMin: Math.round((snap.kcal / 1000) * 14), fiberMax: Math.max(Math.round((snap.kcal / 1000) * 14), Math.round(snap.c * 0.2)) };
   if (!x.cycling) { const b = dayTarget(x.plan, date); return compTarget(x.plan, x.comp, date, b) ?? b; }
   return cycleWeek(x, mondayOf(date)).days.find((d) => d.date === date)!;
 }

@@ -1,11 +1,12 @@
-/* What the sports-nutrition books add on top of Norton (2026-12-05, the user: "citește fiecare cuvânt din aceste
+/* What the earlier sports-nutrition books add (2026-12-05, the user: "citește fiecare cuvânt din aceste
    cărți ... implementează-le în NUTRIX fără să existe conflict, totul automatizat").
 
    Read for this: Clark, Sports Nutrition Guidebook; SCAN/Karpinski & Rosenbloom, Sports Nutrition: A Handbook for
    Professionals; Jeukendrup & Gleeson, Sport Nutrition; Burke & Deakin, Clinical Sports Nutrition; Kreider,
    Exercise & Sport Nutrition; Benardot, Advanced Sports Nutrition; Ryan, Sports Nutrition for Endurance Athletes.
 
-   Norton's plan (calc.ts, review.ts) still decides the numbers. This file only reads what was actually eaten and says
+   Since 2026-12-06 the plan's numbers come from Helms' Pyramid and the Renaissance Diet (calc.ts, review.ts); where
+   those two disagree with the older books, they win (fat below). This file only reads what was actually eaten and says
    where the day's shape breaks a rule every one of those books agrees on. Nothing here changes a target by itself:
    it is a weekly audit, worded as what to do next, and it stays quiet on thin data. */
 
@@ -62,11 +63,12 @@ export function bookAudit(days: LoggedDay[], kg: number, extra: AuditExtra = {})
       body: `Doar ${String(Math.round(hits * 10) / 10).replace('.', ',')} mese pe zi au cel puțin ${need} g de proteină. Pentru mușchi contează să ai ${need} g în 3–4 mese, la 3–5 ore distanță, nu totalul strâns la cină.` });
   }
 
-  // 3. Fat under 20% of the calories: every book puts the floor there (SCAN ch. 4, Kreider ch. 6, Jeukendrup).
+  // 3. Fat: Pyramid p. 91–92 allows 15–25% of the calories in a deficit, but never under 0.5 g/kg.
   const fatPct = avg(full.map((d) => { const t = day(d); return t.kcal ? (t.f * 9) / t.kcal : 0; }));
-  if (fatPct > 0 && fatPct < 0.2) {
-    out.push({ id: 'fat-low', level: 'watch', title: 'Prea puține grăsimi', src: 'SCAN, Kreider, Jeukendrup',
-      body: `Grăsimile au doar ${ro(fatPct * 100)}% din calorii. Sub 20% scad hormonii și absorbția vitaminelor A, D, E, K: adaugă pește gras, nuci, ulei de măsline sau avocado până la cel puțin 20%.` });
+  const fatG = avg(full.map((d) => day(d).f));
+  if (fatPct > 0 && (fatPct < 0.15 || fatG < 0.5 * kg)) {
+    out.push({ id: 'fat-low', level: 'watch', title: 'Prea puține grăsimi', src: 'Helms (Pyramid p. 91–92)',
+      body: `Grăsimile au ${ro(fatG)} g, ${ro(fatPct * 100)}% din calorii. Pyramid nu coboară sub 15% și nici sub 0,5 g/kg (${ro(0.5 * kg)} g): adaugă pește gras, nuci, ulei de măsline sau avocado.` });
   }
 
   // 4. Fibre: 14 g per 1000 kcal, between 25 and 38 g (the DRI for men; Jeukendrup App. C, Benardot, Clark, SCAN ch. 2).
@@ -96,7 +98,7 @@ export function bookAudit(days: LoggedDay[], kg: number, extra: AuditExtra = {})
 
   if (!out.length) {
     out.push({ id: 'ok', level: 'good', title: 'Ziua arată cum cer cărțile', src: 'toate',
-      body: `Mesele sunt împărțite echilibrat, proteina ajunge în cel puțin trei mese, grăsimile trec de 20% și fibrele de 25 g. Nimic de schimbat.` });
+      body: `Mesele sunt împărțite echilibrat, proteina ajunge în cel puțin trei mese, grăsimile sunt peste minim și fibrele ajung. Nimic de schimbat.` });
   }
   return out;
 }

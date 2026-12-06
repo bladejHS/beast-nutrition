@@ -1,87 +1,101 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bfClass, bmrMuller, buildPlan, cutSetup, deficitFactor, dietBlocked, macrosFor, proteinG, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
+import { basalKcal, buildPlan, carbMinG, cutSetup, cutTooLong, deficitFactor, fatMinG, isObese, kcalFloor, macrosFor, predictedMaintenance, proteinG, rebuildFromBooks, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Week } from './review.ts';
 import { brandRowToFood, decodeIds, fold, parseDb, search, searchUsdaBrands, usdaBarcode, type BrandRow } from './foods.ts';
 import { entryFrom, parseBackup, totals } from './store.ts';
 
-const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.55, lifts: true };
-const woman: Profile = { sex: 'f', age: 45, heightCm: 165, weightKg: 90, bf: 36, activity: 1.375, lifts: true };
+const man: Profile = { sex: 'm', age: 30, heightCm: 184, weightKg: 90, bf: 20, activity: 1.7, lifts: true };
+const big: Profile = { sex: 'm', age: 23, heightCm: 200, weightKg: 134, bf: 32, activity: 1.7, lifts: true };
 
-test('book example: Müller equation for the 85 kg man', () => {
-  const p: Profile = { ...man, weightKg: 100, bf: 15, age: 25 };
-  assert.equal(bmrMuller(p), 2087);
+test('Pyramid p. 51–53: 90 kg × 22 ≈ 2000 kcal base, × 1.7 when unsure', () => {
+  assert.equal(basalKcal(man), 1980);
+  assert.equal(predictedMaintenance(man), 3366);
 });
 
-test('book example: 100 kg man at 0.6% a week needs 558 kcal of deficit', () => {
-  assert.equal(deficitFactor(man), 930);
-  const s = cutSetup(man, 2800, 0.6);
-  assert.equal(s.deficit, 558);
-  assert.equal(s.kcal, 2242);
+test('RP ch. 11 / Pyramid p. 134: 0.7 kg a week ≈ 5250 kcal a week ≈ 750 a day', () => {
+  assert.equal(deficitFactor(), 1100);
+  const s = cutSetup(man, 3000, (0.7 / 90) * 100);
+  assert.ok(Math.abs(s.deficit - 750) <= 25, String(s.deficit));
 });
 
-test('book example: 90 kg woman at 1% a week needs 922 kcal of deficit', () => {
-  assert.equal(bfClass('f', 36), 'over');
-  assert.equal(cutSetup(woman, 2350, 1).deficit, 922);
+test('Pyramid p. 89: 2.2–2.6 g/kg in a deficit, 1.6–2.2 outside; with obesity grams = height in cm (p. 90)', () => {
+  assert.equal(proteinG(man, true), 215);
+  assert.equal(proteinG(man, false), 170);
+  assert.ok(isObese(big));
+  assert.equal(proteinG(big, true), 200);
+  assert.equal(proteinG(big, false), 200);
 });
 
-test('book example: 2242 kcal with 190 g protein at 60/40 gives 220 c and 65 f', () => {
+test('Pyramid p. 91–92: fat 20% in a deficit, never under 0.5 g/kg fat or 1 g/kg carbs; the floor is their sum', () => {
+  const p = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct: 0.75, carbShare: 0, maintenance: 3000, highDays: [], breaks: null, pace: 'c' });
+  assert.ok(Math.abs(p.macros.f * 9 - p.macros.kcal * 0.2) <= 45);
+  assert.equal(fatMinG(big), 70);
+  assert.equal(carbMinG(big), 135);
+  assert.equal(kcalFloor(big), 200 * 4 + 70 * 9 + 135 * 4);
+  const tight = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct: 1, carbShare: 0, maintenance: 2000, highDays: [], breaks: null, pace: 'c' });
+  assert.equal(tight.macros.kcal, kcalFloor(man));
+  assert.ok(tight.macros.f >= fatMinG(man) - 5);
+});
+
+test('macros add up', () => {
   const m = macrosFor(2242, 190, 0.6);
   assert.deepEqual([m.c, m.f], [220, 65]);
 });
 
-test('protein follows lean mass, age and the deficit', () => {
-  assert.equal(proteinG(man, true), 185);
-  assert.ok(proteinG(man, false) < proteinG(man, true));
-  assert.equal(proteinG(woman, true), 170);
-});
-
-test('the safety floor stops an extreme target', () => {
-  const s = cutSetup({ ...woman, weightKg: 60 }, 1300, 1);
-  assert.equal(s.kcal, 1200);
-  assert.ok(s.floored);
-});
-
-test('no diet under 75% of predicted maintenance or 25 kcal/kg lean mass', () => {
-  assert.ok(dietBlocked(man, 1500));
-  assert.equal(dietBlocked(man, 2800), null);
-});
-
 const plan = (o: Partial<Parameters<typeof buildPlan>[1]> = {}): Plan => buildPlan(man, {
-  phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, carbShare: 0.6, maintenance: 2800,
+  phase: 'cut', startDate: '2026-11-02', ratePct: 0.75, carbShare: 0, maintenance: 3000,
   highDays: [], breaks: null, pace: 'c', ...o,
 });
 
-test('high days keep the weekly calories: book example 2800 and 2019', () => {
-  const p = plan({ highDays: [5, 6] });
+test('Pyramid p. 134: one refeed at maintenance, the other 6 days carry the weekly deficit; protein and fat unchanged', () => {
+  const p = plan({ highDays: [5] });
   const high = targetFor(p, '2026-11-07'), low = targetFor(p, '2026-11-02');
-  assert.equal(high.kcal, 2800);
-  assert.equal(low.kcal, 2019);
+  assert.equal(high.kcal, 3000);
   assert.equal(high.kind, 'high');
+  assert.equal(high.p, low.p);
+  assert.equal(high.f, low.f);
+  assert.ok(Math.abs(low.kcal * 6 + high.kcal - p.macros.kcal * 7) < 10);
 });
 
-test('break weeks run at maintenance on schedule', () => {
-  const p = plan({ breaks: { on: 2, off: 1 } });
-  assert.ok(!isBreakWeek(p, '2026-11-09'));
-  assert.ok(isBreakWeek(p, '2026-11-16'));
-  assert.equal(targetFor(p, '2026-11-16').kcal, 2800);
+test('break weeks run at maintenance on schedule (Pyramid p. 129)', () => {
+  const p = plan({ breaks: { on: 4, off: 1 } });
   assert.ok(!isBreakWeek(p, '2026-11-23'));
+  assert.ok(isBreakWeek(p, '2026-11-30'));
+  assert.equal(targetFor(p, '2026-11-30').kcal, 3000);
 });
 
-test('fiber is 10 to 15 g per 1000 kcal', () => {
+test('Pyramid p. 105: fibre 14 g / 1000 kcal, at most 20% of the carbohydrate', () => {
   const t = targetFor(plan(), '2026-11-02');
-  assert.equal(t.fiberMin, 22);
-  assert.equal(t.fiberMax, 34);
+  assert.equal(t.fiberMin, Math.round((t.kcal / 1000) * 14));
+  assert.equal(t.fiberMax, Math.max(t.fiberMin, Math.round(t.c * 0.2)));
 });
 
-test('adjustments touch carbs and fat only', () => {
-  const m = shiftCarbsFat({ kcal: 1420, p: 175, c: 100, f: 35 }, -5);
-  assert.equal(m.p, 175);
-  assert.equal(m.c, 95);
-  assert.equal(m.f, 33);
+test('RP ch. 11: cutting takes fat first down to its minimum, then carbs; adding goes to carbs; protein never moves', () => {
+  const m = { kcal: 2000, p: 200, c: 150, f: 60 };
+  const cut = shiftCarbsFat(m, -10, 50);
+  assert.equal(cut.p, 200);
+  assert.equal(cut.f, 50);
+  assert.ok(cut.c < 150);
+  const add = shiftCarbsFat(m, 10, 50);
+  assert.equal(add.f, 60);
+  assert.ok(add.c > 150);
 });
 
-const weeks = (...avgs: number[]): Week[] => avgs.map((avg, i) => ({ start: addDays('2026-11-02', i * 7), avg, n: 7 }));
+test('RP ch. 9: a cut over 12 weeks asks for maintenance of ⅔ its length', () => {
+  assert.equal(cutTooLong(plan(), '2026-12-28'), null);
+  assert.match(cutTooLong(plan(), '2027-01-26') ?? '', /12 săptămâni/);
+});
+
+test('an old Norton plan is rebuilt on the books, keeping phase, start and maintenance', () => {
+  const old = { ...plan(), src: undefined, ratePct: 0.4, breaks: { on: 2, off: 1 } };
+  const p = rebuildFromBooks(man, old);
+  assert.equal(p.ratePct, 0.5);
+  assert.deepEqual(p.breaks, { on: 4, off: 1 });
+  assert.equal(p.maintenance, 3000);
+});
+
+const weeks = (...avgs: number[]): Week[] => avgs.map((avg, i) => ({ start: addDays('2026-11-09', i * 7), avg, n: 7 }));
 
 test('weekly averages need finished weeks with 3 weigh-ins', () => {
   const w = finishedWeeks({ '2026-11-02': 100, '2026-11-03': 101, '2026-11-04': 102, '2026-11-09': 99, '2026-11-16': 90 }, '2026-11-17');
@@ -90,39 +104,41 @@ test('weekly averages need finished weeks with 3 weigh-ins', () => {
   assert.equal(mondayOf('2026-11-08'), '2026-11-02');
 });
 
-test('one slow week is not a plateau, two are, and protein is untouched', () => {
-  assert.equal(review(plan(), weeks(100, 99.9), {}).level, 'watch');
-  const r = review(plan(), weeks(100, 99.9, 99.8), {});
-  assert.equal(r.title, 'Platou real');
-  assert.equal(r.pct, -5);
+test('RP ch. 11: one slow week waits; two weeks of averages bring the whole gap off, fat first', () => {
+  assert.equal(review(plan(), weeks(90, 89.95), {}).level, 'watch');
+  const r = review(plan({ maintenance: 3500 }), weeks(90, 89.95, 89.9), {});
+  assert.equal(r.level, 'act');
+  assert.ok((r.pct ?? 0) < 0);
+  assert.ok(review(plan(), weeks(90, 89.95, 89.9), {}).suggestReverse, 'under the floor of the books: maintenance phase');
 });
 
-test('low adherence comes before cutting calories', () => {
-  const w = weeks(100, 99.9, 99.8);
-  const r = review(plan(), w, { [w[1]!.start]: { adherence: 5 }, [w[2]!.start]: { adherence: 6 } });
+test('the first week of a cut is ignored (Pyramid p. 197)', () => {
+  const p = plan({ startDate: '2026-11-09' });
+  // 90 → 88 in the first week would read as "too fast"; without it the trend 88 → 87.4 is on pace
+  assert.equal(review(p, weeks(90, 88, 87.4), {}).level, 'good');
+});
+
+test('low adherence comes before cutting calories (Pyramid p. 200)', () => {
+  const w = weeks(90, 89.95, 89.9);
+  const r = review(plan(), w, { [w[0]!.start]: { adherence: 5 }, [w[2]!.start]: { adherence: 6 } });
   assert.equal(r.title, 'Întâi aderența');
   assert.equal(r.pct, undefined);
 });
 
-test('a failed 15% step points to a reverse diet', () => {
-  const p = plan();
-  p.adjustments = [{ date: '2026-11-02', pct: -15, note: '', from: 0, to: 0 }];
-  assert.ok(review(p, weeks(100, 99.9, 99.8), {}).suggestReverse);
+test('on pace there is nothing to change; over 1% adds food back', () => {
+  assert.equal(review(plan(), weeks(90, 89.3), {}).level, 'good');
+  assert.ok((review(plan(), weeks(90, 88.8), {}).pct ?? 0) > 0);
 });
 
-test('on pace there is nothing to change; over 1% slows down', () => {
-  assert.equal(review(plan(), weeks(100, 99.5), {}).level, 'good');
-  assert.equal(review(plan(), weeks(100, 98.5), {}).pct, 5);
-});
-
-test('reverse adds calories inside the range and holds above it', () => {
-  const p = plan({ phase: 'reverse' });
-  assert.equal(review(p, weeks(80, 80.05), {}).pct, 3.5);
-  assert.equal(review(p, weeks(80, 80.4), {}).pct, undefined);
+test('RP ch. 11 transition: still losing adds the gap, stable for 3 weeks adds 20%', () => {
+  const p = plan({ phase: 'reverse', startDate: '2026-10-01' });
+  assert.ok((review(p, weeks(80, 79.6), {}).pct ?? 0) > 0);
+  const up = review(p, weeks(80, 80, 80), {});
+  assert.equal(up.title, '+20% calorii');
 });
 
 test('maintenance from data', () => {
-  assert.equal(maintenanceFromData(1770, 0.54, 930), 2272);
+  assert.equal(maintenanceFromData(2100, -0.1, 1100), 1990);
 });
 
 const db = parseDb({
@@ -177,4 +193,12 @@ test('entries are scaled from 100 g and summed', () => {
 
 test('a backup from another app is refused', () => {
   assert.throws(() => parseBackup('{"a":1}'));
+});
+
+import { rpDayMaintenance, rpMaintenance } from './calc.ts';
+test('RP table 10.1: 134 kg (295 lb) is the 276–300 lb row; the week averages its days', () => {
+  assert.equal(rpDayMaintenance(134, 'rest'), 2700);
+  assert.equal(rpDayMaintenance(134, 'high'), 3900);
+  assert.equal(rpDayMaintenance(70.3, 'moderate'), 2250);
+  assert.equal(rpMaintenance(134, ['high', 'moderate', 'rest', 'high', 'moderate', 'low', 'rest']), Math.round((3900 * 2 + 3500 * 2 + 2700 * 2 + 3100) / 7));
 });

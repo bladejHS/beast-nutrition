@@ -160,5 +160,5 @@ export function configView() {
     <div class="line"><span>Carbohidrați, plan și distribuție</span><b>${n0(r.carbsPlan)} și ${nb(n0(r.carbsFuel), 'g')}</b></div>
     <div class="line"><span>Proteină și grăsimi</span><b>${r.proteinSame && r.fatSame ? 'neschimbate' : 'diferă'}</b></div></section>
   <button class="ghost wide" data-f="crst">Revino la regulile inițiale</button>
-  <p class="hint pad">Regulile de aici sunt ale aplicației. Metoda de calcul a caloriilor și proteinei rămâne cea din Fat Loss Forever. Implicit: HIGH de la ${DEFAULT_RULES.limits.high}, MODERATE de la ${DEFAULT_RULES.limits.moderate}.</p>`;
+  <p class="hint pad">Regulile de aici sunt ale aplicației. Caloriile, proteina și raportul dintre tipurile de zile vin din Renaissance Diet 2.0 și Muscle &amp; Strength Pyramid. Implicit: HIGH de la ${DEFAULT_RULES.limits.high}, MODERATE de la ${DEFAULT_RULES.limits.moderate}.</p>`;
 }

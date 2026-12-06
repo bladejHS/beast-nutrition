@@ -4,7 +4,7 @@
    - from MyFitnessPal: Premium's data export (Reports → Export Data, or Export on the Progress and Nutrition
      screens), a ZIP sent by e-mail with three CSV files: Nutrition Summary (one row per meal), Progress Summary
      (weight and measurements) and Exercise Summary. What was eaten goes into the journal and the weigh-ins into the
-     weights, so the app's own maintenance from data (Fat Loss Forever, ch. 11) runs on the real numbers.
+     weights, so the app's own maintenance from data (Pyramid p. 49–51) runs on the real numbers.
    MyFitnessPal does not publish the columns, so they are found by name, not by position, and dates in ISO, US and
    Romanian order are read. Importing again replaces what an earlier import put in, never what was logged here. */
 import { MEALS, type Entry, type State } from './store.ts';

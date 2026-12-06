@@ -1,5 +1,5 @@
 import type { Chal } from './challenge.ts';
-import type { Plan, Profile } from './calc.ts';
+import { BOOKS_SRC, clampActivity, rebuildFromBooks, type Plan, type Profile } from './calc.ts';
 import { freshGlp1, type Glp1 } from './glp1.ts';
 import type { Rx } from './rx.ts';
 import type { Goal } from './goal.ts';
@@ -7,7 +7,7 @@ import type { LabResult } from './labs.ts';
 import type { CheckIn } from './review.ts';
 import type { Food } from './foods.ts';
 import { freshFasting, type FastState } from './fasting.ts';
-import { DEFAULT_FACTORS, OLD_FACTORS, type Factors } from './carbs.ts';
+import { DEFAULT_FACTORS, PAST_FACTORS, type Factors } from './carbs.ts';
 import type { Comp } from './comp.ts';
 import { DEFAULT_LIMITS, DEFAULT_WEIGHTS, type Demand, type Limits, type Program, type Session, type Weights } from './training.ts';
 import type { Feedback } from './insights.ts';
@@ -130,7 +130,11 @@ export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, 
 function withDefaults(d: Partial<State>): State {
   const base = empty();
   const f = d.fuel?.factors;
-  if (f && (Object.keys(OLD_FACTORS) as (keyof typeof OLD_FACTORS)[]).every((k) => f[k] === OLD_FACTORS[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
+  if (f && PAST_FACTORS.some((o) => (Object.keys(o) as (keyof typeof o)[]).every((k) => f[k] === o[k]))) d.fuel!.factors = { ...DEFAULT_FACTORS };
+  if (d.plan && d.profile && d.plan.src !== BOOKS_SRC) {
+    d.profile = { ...d.profile, activity: clampActivity(d.profile.activity) };
+    d.plan = rebuildFromBooks(d.profile, d.plan);
+  }
   return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel, program: 'apex' } };
 }
 

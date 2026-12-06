@@ -1,25 +1,10 @@
-/* The pilot (2026-11-22, the user: "termină totul până la capăt. Să le aplice singur").
-
-   Until now one decision a week was proposed on Corp and the user pressed a button. This file decides and applies by
-   itself. It is deliberately boring: the research says the gains come from acting on *measured* expenditure, changing
-   little, changing rarely, and explaining it — not from clever maths.
-
-   The rules, and where they come from (research_notes/Carb cycling si coaching automat/):
-
-   - The trigger is the measured maintenance (tdee.ts), not the gap between the scale and the goal rate. Adherence
-     noise then cannot drive a cut: a week of under-eating moves the measured maintenance down too, and the two
-     cancel. This is MacroFactor's documented behaviour and the one piece of published auto-regulation logic.
-   - Only about half of the implied change is passed through (DAMPING). Same source. A full correction chases noise.
-   - One change a week at most (MIN_DAYS), and never more than 10% of the current target in one step (MAX_STEP).
-   - Nothing happens on thin data: at least 10 days with food logged and a weight line that spans 10 days, and two
-     finished weeks of history, or the pilot waits.
-   - Safety wins over arithmetic (safety.ts). Protein under the clinical red line, or weight falling faster than the
-     cap for this body fat, means food is added or nothing is cut — on semaglutide the real danger is a deficit that
-     grows by itself.
-   - During a diet break, and in the first week after a change, the pilot keeps its hands off.
-
-   Everything it does lands in plan.adjustments with a note, so the history on Corp reads as a log of what the app
-   did and why, and the user can undo it. */
+/* The pilot (2026-11-22, the user: "Să le aplice singur"): decides and applies the calorie target by itself.
+   Since 2026-12-06 its rules are the books' (Desktoppex nutrix):
+   - Renaissance Diet 2.0 ch. 11: act on weekly averages over 2–3 weeks; the change is the gap between the wanted and the
+     real rate, × 3500 kcal/lb (≈7700 kcal/kg) ÷ 7, applied whole; then wait another 2–3 weeks. Fat is cut first, carbs added first.
+   - Pyramid p. 60: a deficit of 500 up to 1000 kcal a day; p. 92: never under the minimum fat and carbohydrate;
+     p. 200: changes under 100 kcal (150 above 3000 kcal) are not worth making.
+   - Nothing during a diet break (Pyramid p. 129). Everything lands in plan.adjustments with a note, and can be undone. */
 import type { Plan, Profile } from './calc.ts';
 import { kcalFloor } from './calc.ts';
 import { isBreakWeek } from './calc.ts';
@@ -27,22 +12,18 @@ import { addDays, mondayOf, type Week } from './review.ts';
 import { checkSafety, rateCap, rateTarget, type Flag } from './safety.ts';
 import { estimateTdee, expectedRate, KCAL_PER_KG, type IntakeDay, type Tdee } from './tdee.ts';
 
-/** How much of the implied change is passed through. */
-export const DAMPING = 0.5;
-/** Days between two changes made by the pilot. */
-export const MIN_DAYS = 7;
-/** The largest single step, as a share of the current target. */
-export const MAX_STEP = 0.1;
-/** Under this many kcal the change is not worth making. */
-export const MIN_STEP_KCAL = 60;
-/** The deepest deficit, as a share of the measured maintenance (2026-12-05, from the books: Clark ch. 15 "about 20%",
- *  SCAN ch. 11 "the smallest deficit that works"). It was 25% until the impartial review of 2026-12-05, to leave room for the
- *  drug and the goal date; the books say 20%, so 20%. */
-export const MAX_DEFICIT = 0.2;
-/** And never more than this many kcal a day under maintenance, whatever 20% comes to (2026-12-06, full reading of the books:
- *  Jeukendrup ch. 15 "no more than 500–750 kcal a day" for athletes, Kreider and SCAN 300–500, Burke ch. 6 ≤0.5–1 kg/week;
- *  the upper end, because the books agree a large body loses faster at the same cost). */
-export const MAX_DEFICIT_KCAL = 750;
+/** How much of the implied change is passed through: RP ch. 11 applies the whole computed change. */
+export const DAMPING = 1;
+/** Days between two changes: RP ch. 11, "monitor for another two to three weeks". */
+export const MIN_DAYS = 14;
+/** The largest single step, as a share of the current target: the books set none, so it is the whole target. */
+export const MAX_STEP = 1;
+/** Under this many kcal the change is not worth making (Pyramid p. 200). */
+export const MIN_STEP_KCAL = 100;
+/** The deepest deficit as a share of maintenance: the new books set no percentage, only kcal (below). */
+export const MAX_DEFICIT = 1;
+/** Pyramid p. 60: cut 500 kcal a day and up to 1000 kcal a day for a fat-loss rate in range. */
+export const MAX_DEFICIT_KCAL = 1000;
 /** Mifflin–St Jeor, the resting-rate equation the books find closest in obesity (Burke ch. 5: within 10%). */
 export const mifflin = (p: Profile, kg = p.weightKg) => Math.round(10 * kg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'm' ? 5 : -161));
 
@@ -111,7 +92,7 @@ export function pilot(x: PilotIn): PilotOut {
     proteinG: x.proteinG,
     ratePct,
     kcal: current,
-    kcalFloor: kcalFloor(x.profile.sex),
+    kcalFloor: kcalFloor({ ...x.profile, weightKg: bodyKg }),
   });
   const base = { tdee: t, flags };
   const aim = x.ratePct ?? rateTarget(x.profile.bf);
@@ -125,7 +106,7 @@ export function pilot(x: PilotIn): PilotOut {
   // 2. nor twice in a week
   if (x.lastChange && x.today < addDays(x.lastChange, MIN_DAYS)) {
     const left = Math.max(1, Math.round((Date.parse(`${addDays(x.lastChange, MIN_DAYS)}T12:00:00Z`) - Date.parse(`${x.today}T12:00:00Z`)) / 864e5));
-    return { ...base, kind: 'hold', title: 'Ținta e nouă', body: `Ultima schimbare a fost pe ${x.lastChange}. O țintă are nevoie de o săptămână întreagă ca să se vadă pe cântar; mai sunt ${left} ${left === 1 ? 'zi' : 'zile'}.` };
+    return { ...base, kind: 'hold', title: 'Ținta e nouă', body: `Ultima schimbare a fost pe ${x.lastChange}. Renaissance Diet (cap. 11) cere 2–3 săptămâni de medii după o schimbare; mai sunt ${left} ${left === 1 ? 'zi' : 'zile'}.` };
   }
 
   // 3. safety before arithmetic
@@ -135,7 +116,8 @@ export function pilot(x: PilotIn): PilotOut {
   }
   const fast = flags.find((f) => f.id === 'too-fast');
   if (fast) {
-    const add = Math.min(round10(current * MAX_STEP), round10(wantedDeficit(bodyKg, x.profile.bf) * 0.5));
+    // RP ch. 11: add back exactly what is over the wanted rate
+    const add = Math.max(MIN_STEP_KCAL, round10((((fast.rate - aim) / 100) * bodyKg * KCAL_PER_KG) / 7));
     const kcal = current + add;
     return {
       ...base, kind: 'raise', kcal, delta: add, pct: pct1((add / current) * 100), rate: ratePct ?? undefined,
@@ -147,7 +129,7 @@ export function pilot(x: PilotIn): PilotOut {
 
   // 4. without data the pilot waits, it does not guess
   if (!t.usable) {
-    return { ...base, kind: 'wait', title: 'Strâng date', body: `Am ${t.logged} zile cu mâncare notată din 21 și ${t.span} zile de cântăriri. Pilotul pornește de la 10 și 10, ca să nu mute ținta după zgomot.` };
+    return { ...base, kind: 'wait', title: 'Strâng date', body: `Am ${t.logged} zile cu mâncare notată din 21 și ${t.span} zile de cântăriri. Pilotul pornește de la 10 și 10: cărțile decid din medii, nu din zile.` };
   }
   if (x.weeks.length < 2) {
     return { ...base, kind: 'wait', title: 'Strâng date', body: 'Îmi trebuie două săptămâni încheiate, fiecare cu cel puțin 3 cântăriri.' };
@@ -159,7 +141,7 @@ export function pilot(x: PilotIn): PilotOut {
   const implied = want - current;
   const damped = implied * DAMPING;
   const capped = Math.max(-current * MAX_STEP, Math.min(current * MAX_STEP, damped));
-  const floor = kcalFloor(x.profile.sex);
+  const floor = kcalFloor({ ...x.profile, weightKg: bodyKg });
   const wanted = round10(current + capped);
   const next = Math.max(floor, wanted);
   const delta = next - current;
@@ -169,7 +151,7 @@ export function pilot(x: PilotIn): PilotOut {
   if (wanted < floor && capped < 0) {
     return {
       ...base, kind: 'stop', title: 'Nu mai tai calorii',
-      body: `Aritmetica ar cere ${kcalRo(wanted)} kcal, sub limita de ${kcalRo(floor)} kcal a aplicației. De aici se merge pe pauză de dietă, mai multă mișcare sau răbdare, nu pe mai puțină mâncare.`,
+      body: `Aritmetica ar cere ${kcalRo(wanted)} kcal, sub minimul din cărți de ${kcalRo(floor)} kcal (Pyramid p. 92). Pyramid spune să cobori ritmul; Renaissance Diet: urmează menținerea.`,
     };
   }
 
@@ -191,10 +173,10 @@ export function pilot(x: PilotIn): PilotOut {
     kcal: next, delta, pct: pct1((delta / current) * 100), rate,
     title: up ? 'Urc ținta' : 'Cobor ținta',
     body: `Întreținerea măsurată e ${kcalRo(t.kcal)} kcal${t.confidence < 0.7 ? ', estimare încă subțire' : ''}.${t.kcal < 1.3 * mifflin(x.profile, bodyKg) ? ` Atenție: e sub 1,3 × metabolismul de repaus (${kcalRo(Math.round(1.3 * mifflin(x.profile, bodyKg)))} kcal), ceea ce la un om activ e de obicei semn că porțiile sunt notate mai mici decât sunt (Burke cap. 2: 20–50% subestimare). Cântărește mâncarea câteva zile; altfel pilotul taie dintr-o întreținere prea mică.` : ''} ${capped25 && reachable
-      ? `Ritmul de ${aimTxt} ar cere un deficit de peste ${Math.round(MAX_DEFICIT * 100)}% din întreținere sau de peste ${MAX_DEFICIT_KCAL} kcal pe zi, iar cărțile de nutriție sportivă nu merg mai adânc (pierzi mușchi și metabolismul frânează). Ținta corectă e ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
+      ? `Ritmul de ${aimTxt} ar cere un deficit de peste ${MAX_DEFICIT_KCAL} kcal pe zi, iar Pyramid (p. 60) nu merge peste 1000 kcal pe zi. Ținta e ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
       : reachable
-      ? `Pentru ${aimTxt} ținta ar fi ${kcalRo(dream)} kcal; mut jumătate din drum, la ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}).`
-      : `Ritmul de ${aimTxt} ar cere mai puțin decât limita de ${kcalRo(floor)} kcal, deci nu îl urmărim orbește: cobor un pas, la ${kcalRo(next)} kcal (${delta}), și mergem cât se poate${rate != null ? `, adică vreo ${ro(Math.abs(rate))}% pe săptămână` : ''}.`}`,
+      ? `Pentru ${aimTxt} ținta e ${kcalRo(next)} kcal (${up ? '+' : ''}${delta}), schimbarea întreagă, cum o face Renaissance Diet (cap. 11).`
+      : `Ritmul de ${aimTxt} ar cere mai puțin decât minimul din cărți de ${kcalRo(floor)} kcal, deci, cum spune Pyramid (p. 92), mergem mai încet: cobor, la ${kcalRo(next)} kcal (${delta}), și mergem cât se poate${rate != null ? `, adică vreo ${ro(Math.abs(rate))}% pe săptămână` : ''}.`}`,
     note: `Pilot: întreținere ${t.kcal} kcal, ${up ? '+' : ''}${delta} kcal`,
   };
 }

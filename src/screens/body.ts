@@ -62,7 +62,7 @@ function reviewCard() {
     : applied
     ? `<p class="hint">Ai aplicat ${applied.pct > 0 ? '+' : '−'}${Math.abs(applied.pct)}% săptămâna asta. Următoarea decizie vine după o săptămână întreagă cu noua țintă.</p>`
     : `<button class="primary wide" data-apply="${r.pct}" data-note="${esc(r.note ?? '')}">Aplică ${r.pct > 0 ? '+' : '−'}${Math.abs(r.pct)}% la carbohidrați și grăsimi</button>`;
-  const rev = r.suggestReverse ? '<button class="primary wide" data-phase="reverse">Treci la reverse diet</button>' : '';
+  const rev = r.suggestReverse ? '<button class="primary wide" data-phase="reverse">Treci la menținere</button>' : '';
   return `<section class="card review ${r.level}"><h2>${esc(r.title)}</h2><p>${esc(r.body.replace(/(\d)\.(\d)/g, '$1,$2'))}</p>${act}${rev}</section>`;
 }
 
@@ -189,8 +189,8 @@ function applyStep(pct: number, note: string) {
   const s = ctx.get();
   const plan = s.plan!;
   const today = ctx.today();
-  const floor = kcalFloor(s.profile!.sex);
-  const to = shiftCarbsFat(plan.macros, pct);
+  const floor = kcalFloor(s.profile!);
+  const to = shiftCarbsFat(plan.macros, pct, plan.fatMin ?? 0);
   if (pct < 0 && to.kcal < floor) { ctx.toast(`Ținta ar ajunge la ${n0(to.kcal)} kcal, sub limita de ${n0(floor)}. Alege o pauză de dietă sau reverse.`); return; }
   const before = { macros: plan.macros, maintenance: plan.maintenance, adjustments: plan.adjustments };
   plan.adjustments = [...plan.adjustments, { date: today, pct, note, from: plan.macros.kcal, to: to.kcal }];

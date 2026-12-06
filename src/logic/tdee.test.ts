@@ -62,5 +62,5 @@ test('drift and the rate the target would produce', () => {
 });
 
 test('the constant is the mixed tissue one, not pure fat', () => {
-  assert.equal(KCAL_PER_KG, 7300);
+  assert.equal(KCAL_PER_KG, 7700);
 });

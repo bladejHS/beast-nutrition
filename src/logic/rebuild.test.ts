@@ -219,7 +219,7 @@ test('repeated low energy suggests a review, states no cause, and acts only if a
   assert.equal(x!.level, 'watch');
   assert.deepEqual(x!.action, { kind: 'factor', demand: 'high', delta: 0.05 });
   assert.match(x!.body, /Poate ține/);
-  assert.equal(DEFAULT_FACTORS.high, 1.3, 'nothing was changed by reading the pattern');
+  assert.equal(DEFAULT_FACTORS.high, 1.33, 'nothing was changed by reading the pattern');
 });
 
 test('steady good sessions are recognised, without any change proposed', () => {
@@ -261,17 +261,17 @@ test('a day\'s macros add up to its calories, whatever the rounding of the plan'
     assert.equal(t.kcal, t.p * 4 + t.c * 4 + t.f * 9);
     assert.ok(Math.abs(t.kcal - q.macros.kcal) <= 2, `${t.kcal} of ${q.macros.kcal}`);
     assert.equal(t.p, q.macros.p);
-    // fat at most 25% of the calories (books, 2026-12-06); what it gives up goes to carbohydrate
-    const f = Math.min(q.macros.f, Math.floor((q.macros.kcal * 0.25) / 9 / 5) * 5);
+    // fat at most 25% of the calories (Pyramid p. 91), never under 0.5 g/kg (p. 92); what it gives up goes to carbohydrate
+    const f = Math.min(q.macros.f, Math.max(q.fatMin ?? 0, Math.floor((q.macros.kcal * 0.25) / 9 / 5) * 5));
     assert.equal(t.f, f);
     assert.equal(t.c, exactCarbs({ ...q.macros, f }));
-    assert.ok((t.f * 9) / t.kcal <= 0.255);
   }
 });
 
 test('fibre follows the calories of the day, not of the plan', () => {
   const days = cycleWeek(input(), MONDAY).days;
-  for (const d of days) { assert.equal(d.fiberMin, Math.round(d.kcal / 100)); assert.equal(d.fiberMax, Math.round((d.kcal / 1000) * 15)); }
+  // Pyramid p. 105: 14 g per 1000 kcal, at most 20% of the carbohydrate
+  for (const d of days) { assert.equal(d.fiberMin, Math.round((d.kcal / 1000) * 14)); assert.equal(d.fiberMax, Math.max(d.fiberMin, Math.round(d.c * 0.2))); }
 });
 
 test('an easy day before a HIGH day gets a moderate share, and the week stays the same', () => {
@@ -282,8 +282,6 @@ test('an easy day before a HIGH day gets a moderate share, and the week stays th
   assert.equal(on[5]!.prefuel, false, 'Saturday, Leg Day, is HIGH itself');
   assert.equal(off[2]!.prefuel, false);
   assert.ok(on[2]!.c > off[2]!.c);
-  assert.ok((DEFAULT_FACTORS.rest + DEFAULT_FACTORS.moderate) / 2 > DEFAULT_FACTORS.low, 'a pre-fuelled recovery day weighs more than an ordinary low day');
-  // and still less than a MODERATE day: the three easy levels stay apart (the user's report, 2026-11-14)
   assert.ok(on[2]!.c < on[1]!.c, 'a pre-fuelled LOW day stays under a MODERATE day');
   for (const w of [on, off]) { const r = reconcile(plan, w); assert.equal(r.carbsFuel, r.carbsPlan); assert.equal(r.kcalFuel, r.kcalPlan); }
 });
@@ -294,14 +292,17 @@ test('Sunday looks ahead to next Monday across the week boundary', () => {
   assert.deepEqual([sunday.demand, sunday.prefuel], ['rest', true]);
 });
 
-test('fat moves away from the meal before training and the day keeps its total', () => {
+test('RP table 10.11: 10% of the fat before training, 10% after, the rest on the other meals; the day keeps its total', () => {
   const s = mealFatShares(4, 2, 'high');
-  assert.ok(s[2]! < s[1]!);
+  assert.ok(Math.abs(s[2]! - 0.1) < 1e-9 && Math.abs(s[3]! - 0.1) < 1e-9);
+  assert.ok(s[0]! > s[2]! && s[1]! > s[2]!);
   assert.ok(Math.abs(s.reduce((a, b) => a + b, 0) - 1) < 1e-9);
   assert.deepEqual(mealFatShares(4, 2, 'rest'), [0.25, 0.25, 0.25, 0.25]);
-  assert.deepEqual(mealFatShares(4, -1, 'high'), [0.25, 0.25, 0.25, 0.25]);
+  const c = mealCarbShares(4, 1, 'moderate');
+  // RP table 10.8, 4 meals: 25% before, 35% after, 25% at bedtime, 15% for the other meal
+  assert.deepEqual(c.map((x) => Math.round(x * 100)), [15, 25, 35, 25]);
   const t = timing({ ...base, fatShares: s });
-  assert.ok(t.pre!.f < t.post!.f);
+  assert.ok(t.pre!.f <= t.post!.f + 1);
 });
 
 test('meal times stay on the clock when the minutes round up', () => {

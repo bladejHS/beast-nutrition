@@ -16,13 +16,11 @@ test('the fat floor moves only the split: 134 kg at 2,692 kcal and 210 g protein
   assert.equal(fatFloorShare(after, share, 134), null, 'already at the floor: nothing to do');
 });
 
-test('the rebuilt plan keeps calories and protein and lands at 0.5 g/kg of fat or more', () => {
+test('a plan built on the books already sits at 0.5 g/kg of fat or more (Pyramid p. 92)', () => {
   const base = { phase: 'cut' as const, startDate: '2026-11-09', ratePct: 0.5, maintenance: 3410, highDays: [], breaks: null, pace: 'm' as const };
-  const before = buildPlan(man, { ...base, carbShare: 0.7 });
-  const after = buildPlan(man, { ...base, carbShare: fatFloorShare(before.macros, 0.7, 134)! });
-  assert.equal(after.macros.kcal, before.macros.kcal);
-  assert.equal(after.macros.p, before.macros.p);
-  assert.ok(after.macros.f >= 67 && after.macros.c < before.macros.c);
+  const plan = buildPlan(man, { ...base, carbShare: 0.7 });
+  assert.ok(plan.macros.f >= 65, String(plan.macros.f));
+  assert.equal(fatFloorShare(plan.macros, plan.carbShare, 134), null);
 });
 
 test('protein per meal, the next diet break, the pre-workout meal and the sleep average', () => {

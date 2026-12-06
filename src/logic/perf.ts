@@ -1,11 +1,9 @@
-/* The performance plan's arithmetic (2026-11-08), kept pure so it can be tested. It sits on top of the method of
-   Fat Loss Forever and never changes it: calc.ts and review.ts stay as they are, the plan is only rebuilt through
-   buildPlan() with the user's own choices. */
+/* The performance plan's arithmetic (2026-11-08), kept pure so it can be tested. Since 2026-12-06 buildPlan() already
+   follows the books' fat minimum (Pyramid p. 92), so fatFloorShare only matters for plans saved before. */
 import { isBreakWeek, macrosFor, type Macros, type Plan } from './calc.ts';
 import { addDays, mondayOf } from './review.ts';
 
-/** Fat at or above `perKg` g per kg of body weight (0.5: the user's floor, and about the 20 % of energy the ACSM,
- *  AND and DC 2016 position puts as the lower limit): the carb share, within the plan's own 0.5–0.7, that gets
+/** Fat at or above `perKg` g per kg of body weight (0.5: Pyramid p. 92): the carb share, within 0.5–0.7, that gets
  *  there, or null when the plan already does. Calories and protein stay; only carbs and fat trade places. */
 export function fatFloorShare(m: Macros, carbShare: number, weightKg: number, perKg = 0.5): number | null {
   const need = Math.ceil(weightKg * perKg);
@@ -16,8 +14,7 @@ export function fatFloorShare(m: Macros, carbShare: number, weightKg: number, pe
   return 0.5;
 }
 
-/** Protein for each of the day's meals, so every meal reaches the 0.4–0.55 g/kg that maximises muscle protein
- *  synthesis (Schoenfeld and Aragon, 2018). */
+/** Protein for each of the day's meals, spread evenly (RP ch. 10; Pyramid p. 149: 0.4–0.5 g/kg a meal, 3–6 meals). */
 export const proteinPerMeal = (protein: number, meals: number) => Math.round(protein / Math.max(1, meals));
 
 /** The Monday of the next week at maintenance, for a plan with diet breaks; null without them or after 52 weeks. */

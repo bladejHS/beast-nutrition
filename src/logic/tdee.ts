@@ -17,7 +17,8 @@
 
 /** Energy in a kilogram of the mixture lost in a deficit (mostly fat, some lean, some water). The textbook 7700
  *  kcal/kg is pure fat; a mixed loss in someone with a lot of fat to lose runs a little cheaper. */
-export const KCAL_PER_KG = 7300;
+/** Pyramid p. 50, RP ch. 11: 3500 kcal per lb of tissue ≈ 7700 kcal per kg. */
+export const KCAL_PER_KG = 7700;
 
 /** Below this many days with food logged, the estimate is not used for decisions. */
 export const MIN_LOGGED = 10;

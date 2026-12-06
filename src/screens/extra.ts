@@ -29,7 +29,7 @@ export function goalCard(): string {
   const v = goalView(g, weightTrend(s.weights, trendAlpha(s.plan!.phase)), s.plan!.phase, today);
   const cls = v.state === 'reached' || v.state === 'stop' || v.state === 'above' ? 'act' : v.state === 'late' ? 'warn' : 'ok';
   const bar = s.plan!.phase === 'cut' && v.now != null ? `<div class="gbar"><i class="fbar"><u style="transform:scaleX(${v.done.toFixed(3)})"></u></i><p class="gends"><span>${kg(g.from)} kg</span><b>${kg(v.now)} kg acum</b><span>${kg(g.kg)} kg</span></p></div>` : '';
-  const go = v.to && s.plan!.phase === 'cut' ? `<button class="primary wide" data-phase="${v.to}" data-hold="${v.now ?? ''}">Ieși din deficit: reverse diet</button>` : '';
+  const go = v.to && s.plan!.phase === 'cut' ? `<button class="primary wide" data-phase="${v.to}" data-hold="${v.now ?? ''}">Ieși din deficit: revenire la menținere</button>` : '';
   const sel = g.by ? `<p class="hint">Selecția: ${esc(dateRo(g.by))}${v.weeksToBy != null ? `, peste ${Math.max(0, Math.round(v.weeksToBy))} săptămâni` : ''}. Deficitul se oprește cu ${STOP_WEEKS} săptămâni înainte.</p>` : '';
   return `<section class="card goal review ${cls}"><h2>${esc(v.title)}</h2>${bar}<p>${esc(v.text)}</p>${paceLine(currentPace())}${go}${sel}
     <details><summary class="hint">Schimbă ținta</summary>${form('Salvează')}<button class="ghost wide" data-goal="off">Șterge ținta</button></details></section>
@@ -78,12 +78,12 @@ function applyPace(): string | null {
   const maint = t?.usable ? t.kcal : plan.maintenance;
   const now = weightTrend(s.weights, trendAlpha(plan.phase)).at(-1)?.trend ?? profile.weightKg;
   const deficit = Math.round(((now * p.pct) / 100) * deficitFactor({ ...profile, weightKg: now }));
-  const kcal = Math.max(kcalFloor(profile.sex), Math.round((maint - deficit) / 10) * 10);
+  const kcal = Math.max(kcalFloor({ ...profile, weightKg: now }), Math.round((maint - deficit) / 10) * 10);
   plan.ratePct = p.pct;
   const delta = kcal - plan.macros.kcal;
   if (Math.abs(delta) < 40) return null;
   const pct = shiftPct(plan.macros.kcal, plan.macros.p, delta);
-  const next = keepFatFloor(shiftCarbsFat(plan.macros, pct), now);
+  const next = keepFatFloor(shiftCarbsFat(plan.macros, pct, plan.fatMin ?? 0), now);
   plan.adjustments = [...plan.adjustments, { date: ctx.today(), pct: Math.round(pct * 10) / 10, note: `Ținta: ${n1(p.pct)}%/săpt până pe ${p.deadline}`, from: plan.macros.kcal, to: next.kcal }];
   plan.macros = next;
   return `Noua țintă: ${n0(next.kcal)} kcal, pentru ${n1(p.pct)}% pe săptămână.`;

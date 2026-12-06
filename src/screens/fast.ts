@@ -25,7 +25,6 @@ export function fastChip(date: string): string {
 function science() {
   return `<section class="card note"><h2>Ce știm și ce nu știm</h2>
     <p>12:12, 14:10 și 16:8 au fost studiate fiecare separat. Progresia de 8 săptămâni e o strategie practică de aderență, nu un tratament metabolic dovedit superior.</p>
-    <p><b>Ce spun cărțile de nutriție sportivă</b> (Burke, Jeukendrup, Kreider, Benardot): la aceleași calorii, postul intermitent nu dă mai mult slăbit decât restricția obișnuită; strică antrenamentele intense (glicogen puțin) și, cu doar 2 mese pe zi, se pierde mai mult mușchi decât cu 4–6. Dacă îl folosești: fereastra de mâncat să cuprindă antrenamentul și masa de după, nu în zilele grele și nu în ultimele 4 săptămâni înainte de concurs.</p>
     <p>Un post mai lung nu e automat mai bun. Prioritare rămân caloriile, proteina, hidratarea și recuperarea. Cel mai bun program e cel pe care îl poți ține fără să-ți afecteze starea sau performanța.</p>
     <p class="hint">În sarcină, la tulburări alimentare, diabet sau tratamente, discută cu medicul înainte. Această secțiune nu vine din <i>Fat Loss Forever</i>.</p></section>`;
 }

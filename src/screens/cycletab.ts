@@ -3,10 +3,9 @@
    cycling is on. The numbers are the same week the rest of the app uses (state.ts fuelWeek). */
 import { ctx, dayLong, dayShort, esc, n0 } from '../app.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
-import { CARB_LABEL, PROGRAM_WHY, type Demand } from '../logic/training.ts';
-import { compGuide, compPhase, doseKg } from '../logic/comp.ts';
+import { CARB_LABEL, type Demand } from '../logic/training.ts';
 import { demandTag, head } from './parts.ts';
-import { dayFuel, freshFuel, fuelWeek, fx, latestKg } from './state.ts';
+import { fuelWeek } from './state.ts';
 import { carbWave, fuelBars, pmHero, pmIn, pmSect, pmStats } from './premium.ts';
 
 
@@ -46,23 +45,6 @@ export function pickDay(i: number, v: Demand) {
 /** The columns grow once per visit; later redraws show them standing. */
 let ran = false;
 
-const PHASE_NAME = { gen: 'pregătire generală', spec: 'pregătire specifică (ultimele 8 săptămâni)', taper: 'tapering: fără deficit', day1: 'ziua 1 a concursului', day2: 'ziua 2 a concursului' } as const;
-/** The training the carbs follow (APEX, as in HYBRID) and the competition date, which changes both the week and the food. */
-export function programSwitch(): string {
-  const s = ctx.get(); const today = ctx.today(); const comp = s.fuel.comp; const cp = compPhase(comp, today);
-  const t = comp ? dayFuel(comp.date) : null;
-  const kg = latestKg(); const m = doseKg(kg, s.profile!.bf);
-  return `<section class="card prog"><h2>Antrenamentul: APEX</h2>
-  <p class="hint">${esc(PROGRAM_WHY.apex)}</p>
-  <h3>Concursul</h3>
-  <div class="row"><input class="in" type="date" id="compDate" value="${esc(comp?.date ?? '')}" aria-label="Data concursului (ziua 1)"><button class="btn sm pri" data-cyc="comp">${comp ? 'Actualizează' : 'Setează'}</button>${comp ? '<button class="btn sm" data-cyc="compdel">Șterge</button>' : ''}</div>
-  ${comp && cp ? `<p class="hint">Acum: <b>${PHASE_NAME[cp.phase]}</b>${cp.daysTo > 0 ? `, ${cp.daysTo} zile până la ziua 1` : ''}. Aceeași dată ca în HYBRID: aplicațiile nu-și văd datele, o setezi în amândouă.${t ? ` În zilele concursului: ${n0(t.kcal)} kcal, ${n0(t.c)} g carbohidrați (${(t.c / m).toFixed(1).replace('.', ',')} g/kg ajustat), ${n0(t.p)} g proteină, ${n0(t.f)} g grăsimi.` : ''}</p>
-  <details class="mt8"><summary>Planul de nutriție pentru concurs</summary><ol class="steps">${compGuide(comp, today, kg, s.profile!.bf, !!s.glp1?.on).map((x) => `<li><b>${esc(x.title)}</b><small>${esc(x.when)}</small><p>${esc(x.text)}</p><small class="hint">${esc(x.src)}</small></li>`).join('')}</ol>
-  <p class="hint">Dozele pe kg sunt calculate pe ${m} kg: masa ta slabă ÷ 0,85 (cât ai cântări la 15% grăsime). Cărțile le-au stabilit pe sportivi slabi; pe masa totală, cafeina și bicarbonatul ar ieși supradozate. Alegerea asta e a aplicației.</p></details>`
-    : comp ? '<p class="hint">Concursul a trecut. Șterge data sau pune-o pe cel următor.</p>' : '<p class="hint">Cu data setată, carbohidrații urmează săptămâna de pregătire pentru concurs, deficitul se oprește cu 10 zile înainte, iar ziua dinainte și cele două zile primesc mai mulți carbohidrați. Primești și planul de masă, cafeină și suplimente din cărți.</p>'}
-  </section>`;
-}
-
 export function cycleTabHtml(): string {
   const today = ctx.today();
   // the next seven days from today, across the week boundary: each day keeps the numbers of its own week
@@ -94,7 +76,6 @@ export function cycleTabHtml(): string {
   const hi = days.reduce((a, d) => (d.c > a.c ? d : a), days[0]!);
   const html = `${head('cycle', 'Carb cycling', manual ? 'Tu alegi zilele. Aplicația îți dă macronutrienții fiecărui tip de zi.' : 'Carbohidrații urmează antrenamentul. Proteinele și grăsimile rămân la fel în fiecare zi.')}
   <div class="pm${pmIn()}">
-  ${programSwitch()}
   ${pmHero({ eyebrow: `Azi, ${CARB_LABEL[days[0]!.demand].toLowerCase()}: ${n0(days[0]!.c)} g carbohidrați`, title: 'Valul săptămânii', sub: 'Punctul plin e azi. Culoarea fiecărui punct arată tipul zilei.', art: carbWave(today7), tall: true })}
   ${pmStats([[String(days[0]!.c), 'g carbo azi'], [String(avg), 'media pe zi'], [hi.date === today ? 'AZI' : dayShort(hi.date).slice(0, 3).toUpperCase(), 'ziua cea mai mare'], [String(count.find(([k]) => k === 'high')?.[1] ?? 0), 'zile HIGH']])}
   ${(() => {
@@ -140,7 +121,6 @@ export function cycleAction(el: HTMLElement): boolean {
   const a = el.dataset['cyc'];
   if (a == null) return false;
   if (a === 'day') pickDay(Number(el.dataset['i']), el.dataset['v'] as Demand);
-  if (a === 'comp' || a === 'compdel') { const s = ctx.get(); const v = (document.getElementById('compDate') as HTMLInputElement | null)?.value ?? ''; if (a === 'comp' && (!v || v < ctx.today())) { ctx.toast('Alege o dată din viitor.'); return true; } s.fuel.comp = a === 'comp' ? { date: v } : null; s.fuel.sig = ''; fx.recalc = true; freshFuel(); ctx.commit(); ctx.render(); ctx.toast(a === 'comp' ? 'Concurs setat: antrenamentul și mâncarea s-au adaptat.' : 'Concursul a fost șters.'); return true; }
   if (a === 'auto') { const s = ctx.get(); s.fuel.mode = 'auto'; s.fuel.sig = ''; ctx.commit(); ctx.render(); }
   return true;
 }

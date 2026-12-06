@@ -1,7 +1,6 @@
 /* Carb Cycling: nutrient timing, what the logs show, and the settings. */
 import { dextrinFor } from '../logic/timing.ts';
 import { pilotCard } from './pilot.ts';
-import { programSwitch } from './cycletab.ts';
 import { ctx, dayShort, esc, n0, nb } from '../app.ts';
 import { dayBand } from '../logic/carbs.ts';
 import { byClass, insights, MIN_RATINGS, plannedVsActual, type DayRow, type Rated } from '../logic/insights.ts';
@@ -134,14 +133,13 @@ export function configView() {
   const active = Object.entries(f.overrides).filter(([d]) => d >= today).sort();
   const sw = (id: string, on: boolean, label: string, hint = '') => `<label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><i></i><span>${label}</span></label>${hint ? `<p class="hint">${hint}</p>` : ''}`;
   return `${pilotCard()}
-  ${programSwitch()}
   <section class="card">${sw('cyc', f.cycling, 'Folosește distribuția în ținta zilnică', `Pornit, caloriile săptămânii rămân ${n0(r.kcalPlan)} kcal și se mută doar carbohidrații. Slăbitul vine din caloriile săptămânii: o meta-analiză pe 9 studii nu a găsit niciun avantaj al ciclării pentru compoziția corporală. Ce câștigi e calitatea antrenamentelor grele și o zi mai ușor de dus.`)}</section>
   <section class="card"><h2>Clasificare</h2><div class="seg"><button data-f="cmode" data-v="auto" class="${f.mode === 'auto' ? 'on' : ''}">Automată</button><button data-f="cmode" data-v="manual" class="${f.mode === 'manual' ? 'on' : ''}">Manuală</button></div>
     <p class="hint">${f.mode === 'auto' ? 'Din antrenamentele reale. O zi o poți schimba oricând din detaliile ei.' : 'Doar clasele alese de tine. O zi neclasificată rămâne pe MODERATE.'}</p>
-    <div class="gap">${sw('csync', f.sync, 'Sincronizare automată cu antrenamentele', 'Oprită, rămâne ultimul plan citit din HYBRID.')}</div>
+    <div class="gap">${sw('csync', f.sync, 'Sincronizare automată cu antrenamentele', 'Oprită, rămâne ultimul plan citit din HYBRID FORGE.')}</div>
     <h3>Sensibilitate</h3><div class="seg small">${[[0.85, 'Scăzută'], [1, 'Normală'], [1.15, 'Ridicată']].map(([v, l]) => `<button data-f="sens" data-v="${v}" class="${f.sensitivity === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="grid2"><label class="field">HIGH de la<input type="text" inputmode="numeric" data-limit="high" value="${f.limits.high}"></label><label class="field">MODERATE de la<input type="text" inputmode="numeric" data-limit="moderate" value="${f.limits.moderate}"></label></div>
-    <p class="hint">Alergarea threshold, cea lungă și Engine Builder cântăresc mai mult decât alergarea ușoară din Zona 2; o zi cu Lower Body e HIGH singură.</p></section>
+    <p class="hint">Planul Hybrid365: alergarea threshold, cea lungă și Engine Builder cântăresc mai mult decât alergarea ușoară din Zona 2; ziua de Lower Body e HIGH singură.</p></section>
   <details class="card"><summary><b>Intensități pe tip de sesiune</b></summary><p class="hint">Încărcarea = minute × intensitate. Valorile sunt ale aplicației.</p>
     <div class="grid2">${HYBRID_KEYS.map((k) => `<label class="field">${WEIGHT_LABEL[k]}<input type="text" inputmode="decimal" data-weight="${k}" value="${String(f.weights[k] ?? DEFAULT_WEIGHTS[k]).replace('.', ',')}"></label>`).join('')}</div></details>
   <section class="card"><h2>Distribuție</h2>${sw('cpre', f.prefuel, 'Pre-fuel: ziua dinaintea unei zile HIGH', 'O zi LOW sau RECOVERY dinaintea unei zile HIGH urcă la jumătatea drumului spre MODERATE, ca sesiunea grea să nu înceapă cu rezerve mici, dar ziua rămâne mai ușoară decât una MODERATE.')}<p class="hint">Cât primește fiecare tip de zi, înainte de reechilibrarea săptămânii. Nicio zi nu iese din intervalul ${comma(band.lo)}–${comma(band.hi)} × carbohidrații din plan.</p>
@@ -160,5 +158,5 @@ export function configView() {
     <div class="line"><span>Carbohidrați, plan și distribuție</span><b>${n0(r.carbsPlan)} și ${nb(n0(r.carbsFuel), 'g')}</b></div>
     <div class="line"><span>Proteină și grăsimi</span><b>${r.proteinSame && r.fatSame ? 'neschimbate' : 'diferă'}</b></div></section>
   <button class="ghost wide" data-f="crst">Revino la regulile inițiale</button>
-  <p class="hint pad">Regulile de aici sunt ale aplicației. Caloriile, proteina și raportul dintre tipurile de zile vin din Renaissance Diet 2.0 și Muscle &amp; Strength Pyramid. Implicit: HIGH de la ${DEFAULT_RULES.limits.high}, MODERATE de la ${DEFAULT_RULES.limits.moderate}.</p>`;
+  <p class="hint pad">Regulile de aici sunt ale aplicației. Metoda de calcul a caloriilor și proteinei rămâne cea din Fat Loss Forever. Implicit: HIGH de la ${DEFAULT_RULES.limits.high}, MODERATE de la ${DEFAULT_RULES.limits.moderate}.</p>`;
 }

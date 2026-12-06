@@ -109,7 +109,7 @@ export function runPilot(): void {
   const before = { macros: plan.macros, maintenance: plan.maintenance, adjustments: plan.adjustments, log: [...s.pilot.log], last: s.pilot.last };
   const pct = shiftPct(plan.macros.kcal, plan.macros.p, o.delta);
   const bodyKg = s.weights[Object.keys(s.weights).sort().at(-1) ?? ''] ?? s.profile.weightKg;
-  const next = keepFatFloor(shiftCarbsFat(plan.macros, pct, plan.fatMin ?? 0), bodyKg);
+  const next = keepFatFloor(shiftCarbsFat(plan.macros, pct), bodyKg);
   plan.adjustments = [...plan.adjustments, { date: today, pct: Math.round(pct * 10) / 10, note: o.note ?? 'Pilot', from: plan.macros.kcal, to: next.kcal }];
   plan.macros = next;
   if (plan.phase !== 'cut') plan.maintenance = next.kcal;

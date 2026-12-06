@@ -47,52 +47,6 @@ export const FALLBACK_WEEK: Session[][] = [
   [{ id: 'sun-walk', name: 'Light Walk / Easy Bike', kind: 'run', min: 8 }, { id: 'sun-flow', name: 'Mobility Flow (Full Body)', kind: 'routine', min: 12 }, { id: 'sun-stretch', name: 'Stretching', kind: 'routine', min: 12 }, { id: 'sun-foam', name: 'Foam Roll / Trigger Point', kind: 'routine', min: 6 }, { id: 'sun-breath', name: 'Deep Breathing / Mindset Reset', kind: 'breath', min: 5 }],
 ];
 
-/** APEX (2026-12-05), the only plan left in HYBRID: strictly from NSCA, RP, Bompa and Magness. Upper/lower 4 days, one
- *  quality run (threshold), two easy runs and the long one. Minutes are estimates from the sets (~3 min a working set with
- *  rest). With a competition set, HYBRID swaps in a general (> 8 weeks) or a specific week (last 8 weeks); same here. */
-const S = (id: string, name: string, kind: string, min: number, extra: Partial<Session> = {}): Session => ({ id, name, kind, min, ...extra });
-const REST: Session[] = [S('sun-walk', 'Light Walk (optional)', 'walk', 25), S('sun-stretch', 'Stretching', 'routine', 10)];
-export const APEX_WEEK: Session[][] = [
-  [S('mon-lower', 'Lower Body A (Strength)', 'workout', 55), S('mon-core', 'Core (McGill)', 'routine', 8)],
-  [S('tue-upper', 'Upper Body A (Strength)', 'workout', 60), S('tue-run', 'Easy Run (Zone 2)', 'run', 25, { alt: { other: 'Incline Walk (Zone 2)' } })],
-  [S('wed-wu', 'Warm Up: Easy Run + Drills', 'run', 12), S('wed-thr', 'Threshold Run', 'run', 29), S('wed-cd', 'Cool Down: Easy Run', 'run', 10)],
-  [S('thu-lower', 'Lower Body B (Hypertrophy)', 'workout', 55), S('thu-core', 'Core (Circuits)', 'workout', 8)],
-  [S('fri-upper', 'Upper Body B (Hypertrophy)', 'workout', 65), S('fri-run', 'Easy Run + Strides', 'run', 35, { alt: { other: 'Incline Walk (Zone 2)' } })],
-  [S('sat-long', 'Long Run (Zone 2)', 'run', 60, { alt: { other: 'Long Incline Walk' } })],
-  REST,
-];
-/** General preparation (> 8 weeks to the competition): the events first, 2–3 times a week, then the full strength work. */
-export const APEX_GEN: Session[][] = [
-  [S('mon-jump', 'Power (Jumps)', 'workout', 10), S('mon-events', 'Competition Events (Push-ups, Sit-ups, Squats, Hang)', 'workout', 20), ...APEX_WEEK[0]!],
-  [S('tue-events', 'Competition Events (Pull-ups, Dips, Push-ups, Bench 50 kg)', 'workout', 20), ...APEX_WEEK[1]!],
-  [...APEX_WEEK[2]!, S('wed-rounds', 'Rounds (Shadow / Bag)', 'rounds', 12, { focus: 'move' })],
-  [S('thu-jump', 'Power (Jumps)', 'workout', 10), S('thu-events', 'Competition Events (Squats, Hang, Sit-ups, Push-ups)', 'workout', 20), S('thu-lower', 'Lower Body B (Hypertrophy)', 'workout', 50), S('thu-core', 'Core (Circuits)', 'workout', 6)],
-  [S('fri-sprint', 'Speed (Sprints)', 'race', 12), S('fri-rope', 'Rope Climb Practice', 'workout', 12), S('fri-events', 'Competition Events (Pull-ups, Dips, Curls, Bench 50 kg)', 'workout', 20), S('fri-upper', 'Upper Body B (Hypertrophy)', 'workout', 45), S('fri-run', 'Easy Run + Strides', 'run', 30, { alt: { other: 'Incline Walk (Zone 2)' } })],
-  APEX_WEEK[5]!,
-  REST,
-];
-/** Specific preparation (last 8 weeks): strength volume −35%, the events in competition order, intervals at event pace,
- *  the day-2 circuit on Saturday (every other week; the long run on the others). */
-export const APEX_SPEC: Session[][] = [
-  [S('mon-sprint', 'Speed (Sprints)', 'race', 15), S('mon-events', 'Day 1 Rehearsal (Push-ups, Sit-ups, Squats, Hang)', 'workout', 25), S('mon-jump', 'Standing Long Jump', 'workout', 15), S('mon-round', 'Round (Shadow / Bag)', 'rounds', 5, { focus: 'move' }), S('mon-lower', 'Lower Body (Maintenance)', 'workout', 20)],
-  [S('tue-events', 'Competition Events (Pull-ups, Dips, Curls, Bench 50 kg, Push-ups)', 'workout', 25), S('tue-upper', 'Upper Body (Maintenance)', 'workout', 35), S('tue-run', 'Easy Run (Zone 2)', 'run', 25, { alt: { other: 'Incline Walk (Zone 2)' } })],
-  [S('wed-int', 'Intervals at Event Pace (Row + Assault Bike / 200 m)', 'run', 45, { id: 'wed-thr' }), S('wed-rope', 'Rope Climb Practice', 'workout', 12)],
-  [S('thu-jump', 'Jumps (Bench Jumps)', 'workout', 15), S('thu-events', 'Competition Events (Sit-ups, Squats, Hang, Push-ups)', 'workout', 20), S('thu-lower', 'Lower Body (Reduced)', 'workout', 35)],
-  [S('fri-rounds', 'Rounds (Shadow / Bag)', 'rounds', 25, { focus: 'move' }), S('fri-events', 'Competition Events (Pull-ups, Dips, Bench 50 kg, Curls)', 'workout', 20), S('fri-upper', 'Upper Body (Reduced)', 'workout', 20)],
-  [S('sat-race', 'Day 2 Circuit / Long Run', 'race', 40)],
-  REST,
-];
-export type CompWeek = 'base' | 'gen' | 'spec';
-export const apexWeek = (w: CompWeek): Session[][] => (w === 'gen' ? APEX_GEN : w === 'spec' ? APEX_SPEC : APEX_WEEK);
-
-/** 'h365' stays for old saves but is hidden, as in HYBRID; 'books' (Bookwork) was removed there and here. */
-export type Program = 'apex' | 'h365';
-export const PROGRAM_LABEL: Record<Program, string> = { apex: 'APEX', h365: 'Hybrid365' };
-export const PROGRAM_WHY: Record<Program, string> = {
-  apex: 'Planul din HYBRID, strict din cărți: lower luni și joi (zilele cu cei mai mulți carbohidrați), upper marți și vineri, pragul miercuri, lunga sâmbătă. Cu un concurs setat, săptămâna se schimbă singură: probele de 2–3× pe săptămână, apoi, în ultimele 8 săptămâni, intervale la ritmul probelor și circuitul zilei 2.',
-  h365: 'Cadrul run-focused vechi (ascuns în HYBRID).',
-};
-
 /** Knee Armor and Kick Armor: a few minutes of isometrics and balance, prehab rather than a strength session. */
 const prehab = (s: { kind: string; id?: string; name?: string }) => s.kind === 'workout' && (/^(knee|kick)-/.test(s.id ?? '') || /\bArmor\b/.test(s.name ?? ''));
 

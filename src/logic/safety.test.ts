@@ -6,19 +6,20 @@ import { checkSafety, flagText, proteinFloor, proteinRedLine, rateCap, rateTarge
 const me: Profile = { sex: 'm', age: 23, heightCm: 200, weightKg: 134, bf: 32, activity: 1.5, lifts: true } as Profile;
 
 test('the protein floor is the number every denominator agrees on', () => {
-  // obese: protein = height in cm = 200 g (Pyramid p. 90); the floor is the low end 2.2 of 2.4 → ~185 g
+  // 2.3 × 91.1 kg lean ≈ 210, 1.6 × 134 ≈ 214, 2.0 × 105 goal = 210
   const floor = proteinFloor(me, 105);
-  assert.equal(floor, 185);
-  // RP ch. 3: never under 0.5 g/lb
-  assert.equal(proteinRedLine(me), 145);
-  assert.equal(proteinFloor(me), 185);
+  assert.ok(floor >= 200 && floor <= 215, `floor ${floor}`);
+  assert.equal(proteinRedLine(me), 160);
+  // without a goal weight the floor still comes from the other two
+  assert.ok(proteinFloor(me) >= 200);
 });
 
-test('the rate cap is 1% a week, from the books', () => {
-  // RP ch. 9 and Pyramid p. 197: 0.5–1% for every body; the aim is the middle
-  assert.equal(rateCap(32), 1);
-  assert.equal(rateCap(10), 1);
-  assert.equal(rateTarget(32), 0.75);
+test('the rate cap follows the fat there is to lose', () => {
+  assert.equal(rateCap(32), 1.2);
+  assert.equal(rateCap(27), 1);
+  assert.equal(rateCap(18), 0.7);
+  assert.equal(rateCap(10), 0.5);
+  assert.equal(rateTarget(32), 0.9);
 });
 
 test('nothing is flagged when the week is in order', () => {
@@ -31,7 +32,7 @@ test('protein under the red line comes before anything else', () => {
   assert.equal(flags[0]!.id, 'protein-red');
   assert.equal(flags[0]!.level, 'stop');
   assert.ok(flags.some((f) => f.id === 'too-fast'));
-  assert.match(flagText(flags[0]!).body, /0,5 g\/lb/);
+  assert.match(flagText(flags[0]!).body, /masă musculară/);
 });
 
 test('losing faster than the cap asks for more food, not less', () => {

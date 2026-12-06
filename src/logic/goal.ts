@@ -74,7 +74,7 @@ export function goalView(g: Goal, points: TrendPoint[], phase: Phase, today: str
   if (phase !== 'cut') {
     const centre = g.hold ?? Math.max(g.kg, Math.min(now, start));
     const lo = centre - BAND, hi = centre + BAND;
-    const head = phase === 'reverse' ? 'Revenire la menținere' : 'Menținere';
+    const head = phase === 'reverse' ? 'Reverse diet' : 'Menținere';
     if (now > hi) return { ...base, state: 'above', title: `${head}: peste bandă`, text: `Trendul e ${kg(now)} kg, cu ${kg(now - hi)} kg peste banda ${kg(lo)}–${kg(hi)} kg. Nu e o dietă nouă: o săptămână cu 5–10% mai puțin la carbohidrați și grăsimi, apoi vezi trendul din nou.` };
     if (now < lo) return { ...base, state: 'below', title: `${head}: sub bandă`, text: `Trendul e ${kg(now)} kg, sub banda ${kg(lo)}–${kg(hi)} kg. Dacă nu vrei să mai slăbești, urcă puțin caloriile.` };
     return { ...base, state: 'band', title: `${head}: în bandă`, text: `Trendul e ${kg(now)} kg, în banda ${kg(lo)}–${kg(hi)} kg.${phase === 'reverse' ? ' Cât timp rămâne aici, caloriile pot urca pas cu pas.' : ' Ce faci acum ține.'}` };

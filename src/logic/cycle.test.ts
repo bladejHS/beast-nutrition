@@ -215,7 +215,7 @@ test('lowering the plan on Sunday never gives a negative or starvation day', () 
   const mid = planAt(2800), low = planAt(2300);
   const snap = live(WEEK[5]!, { plan: mid });
   const sunday = cycleWeek(input({ plan: low, today: SUNDAY, snap }), MONDAY).days[6]!;
-  assert.ok(sunday.c >= 50 && sunday.kcal >= (low.floor ?? 0) - 5, JSON.stringify(sunday));
+  assert.ok(sunday.c > 100 && sunday.kcal >= 1500, JSON.stringify(sunday));
   assert.ok(inBand(sunday));
 });
 

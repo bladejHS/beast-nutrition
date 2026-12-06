@@ -12,10 +12,7 @@ export function sweatRate(t: Pick<SweatTest, 'pre' | 'post' | 'fluidL' | 'urineL
   return rate >= 0 ? rate : null;
 }
 /** General guide of 35 ml/kg. Not from Fat Loss Forever, and adjustable in the app. */
-/** Water a day. Per kg of the lean-adjusted mass when the body fat is known (2026-12-06, Jeukendrup ch. 1 and 9: fat tissue is
- *  ~5% water against ~75% for lean, so ml per kg of total mass overshoots in obesity; the result lands near the 3.7 L a
- *  day of all fluids SCAN gives for men). */
-export const waterTarget = (kg: number, mlPerKg = 35, bf?: number) => Math.round(((bf != null ? Math.min(kg, (kg * (1 - bf / 100)) / 0.85) : kg) * mlPerKg) / 50) * 50;
+export const waterTarget = (kg: number, mlPerKg = 35) => Math.round((kg * mlPerKg) / 50) * 50;
 
 export function trainingFluid(minutes: number, tests: SweatTest[]) {
   const rates = tests.map(sweatRate).filter((r): r is number => r != null);
@@ -49,47 +46,6 @@ export function analyseStack(list: Supp[]): StackIssue[] {
   }
   const has = (n: string) => groups.has(n);
   if (has('omega-3') || has('omega 3')) out.push({ level: 'info', text: 'Omega-3 poate interacționa cu anticoagulantele. Întreabă medicul dacă iei astfel de tratament.' });
-  out.push(...bookStack(list));
-  return out;
-}
-
-/* What the books add (2026-12-05): the AIS/SCAN classification (SCAN ch. 7, Burke ch. 16), and the doses Jeukendrup
-   ch. 11, Burke ch. 11 and Clark warn about. Matched on the product and the ingredient, without diacritics. */
-const AVOID: [RegExp, string][] = [
-  [/dmaa|dimetilamilamin|1,3-dimethyl/, 'DMAA e interzis în sport și legat de accidente cardiace'],
-  [/sinefrin|synephrin|bitter orange|portocal amar/, 'sinefrina (portocala amară) e un stimulent din grupa D: risc cardiac, fără beneficiu dovedit'],
-  [/yohimb/, 'yohimbina e în grupa D: tensiune și puls crescute'],
-  [/hordenin/, 'hordenina e în grupa D, fără date de siguranță'],
-  [/dhea/, 'DHEA e prohormon, interzis în sport'],
-  [/tribulus/, 'tribulusul nu crește testosteronul la oameni și e în grupa D'],
-  [/maca/, 'maca e în grupa D: fără beneficiu dovedit pentru sport'],
-];
-const NO_EVIDENCE = /carnitin|crom|chromium|mct|bcaa|glutamin|cla|acid linoleic conjugat|hmb|piruvat|pyruvate|riboz|ribose|ginseng|garcinia|zmeur.*ceton|raspberry keton/;
-export function bookStack(list: Supp[]): StackIssue[] {
-  const out: StackIssue[] = [];
-  const text = (x: Supp) => key(`${x.product} ${x.ingredient}`);
-  for (const x of list) {
-    const hit = AVOID.find(([re]) => re.test(text(x)));
-    if (hit) out.push({ level: 'warn', text: `${x.product}: ${hit[1]} (clasificarea AIS, grupa D: nu se recomandă).` });
-  }
-  const total = (re: RegExp) => list.filter((x) => re.test(key(x.ingredient))).reduce((a, x) => a + x.mgPerDay, 0);
-  const iron = total(/^fier|^iron/);
-  if (iron > 0) out.push({ level: 'warn', text: `Fier ${iron} mg pe zi. La bărbați, cărțile spun: fără fier ca supliment până nu arată analizele feritină scăzută. Fierul în plus se adună în ficat (feritină peste 200).` });
-  const c = total(/^vitamina c|^vit c|^vitamin c|^acid ascorbic/);
-  if (c >= 1000) out.push({ level: 'warn', text: `Vitamina C ${c} mg pe zi. Dozele mari de antioxidanți frânează adaptarea la antrenament și, cu vitamina E, au blocat creșterea sensibilității la insulină din efort (Burke cap. 11). Din mâncare ajung 100–200 mg. Excepția: 500–1000 mg câteva zile, la începutul unei răceli.` });
-  const e = total(/^vitamina e|^vit e|^vitamin e/);
-  if (e > 0) out.push({ level: 'warn', text: 'Vitamina E ca supliment: frânează adaptarea la antrenament, iar în studiile mari dozele de peste ~150 UI pe zi au crescut mortalitatea (Burke cap. 11). Din nuci și semințe ajunge.' });
-  const lim = (re: RegExp, max: number, name: string) => { const v = total(re); if (v > max) out.push({ level: 'warn', text: `${name} ${v} mg pe zi din suplimente, peste limita de ${max} mg (Kreider, Jeukendrup). Mai mult nu ajută și aduce efecte adverse.` }); };
-  lim(/^magneziu|^magnesium/, 350, 'Magneziu');
-  lim(/^zinc/, 40, 'Zinc');
-  lim(/^vitamina b6|^vit b6|^b6|^piridoxin/, 100, 'Vitamina B6');
-  const none = list.filter((x) => NO_EVIDENCE.test(text(x)));
-  if (none.length) out.push({ level: 'info', text: `${none.map((x) => x.product).join(', ')}: fără efect dovedit asupra performanței sau a slăbitului în cărți (carnitină, crom, MCT, BCAA, glutamină, CLA, HMB, piruvat, riboză, ginseng, garcinia). Banii merg mai bine pe mâncare sau pe creatină.` });
-  if (list.some((x) => /creatin/.test(text(x)))) out.push({ level: 'info', text: 'Creatina reține 0,5–2 kg de apă în mușchi în primele săptămâni: cântarul urcă fără grăsime. Cu o masă cu carbohidrați se absoarbe mai bine; ~30% dintre oameni nu răspund la ea (Burke cap. 16, Jeukendrup cap. 11).' });
-  if (list.some((x) => /ibuprofen|paracetamol|diclofenac|nurofen|aspirin/.test(text(x)))) out.push({ level: 'warn', text: 'Antiinflamatoarele luate des pentru dureri musculare frânează construcția de mușchi după antrenament și irită stomacul (Jeukendrup cap. 12, Kreider, Burke cap. 22). Pentru genunchi, discută cu medicul; nu pentru febra musculară.' });
-  for (const x of list) if (/^calciu|^calcium/.test(key(x.ingredient)) && x.mgPerDay > 500 && !/x ?2|de 2 ori|2x/.test(key(x.freq))) out.push({ level: 'info', text: `${x.product}: calciul se absoarbe cel mai bine câte cel mult 500 mg odată, între mese, cu vitamina D. Împarte doza de ${x.mgPerDay} mg.` });
-  const pre = list.filter((x) => /pre.?workout|pre.?antrenament|fat burner|arzator/.test(text(x)));
-  if (pre.length) out.push({ level: 'info', text: `${pre.map((x) => x.product).join(', ')}: amestecurile cu multe ingrediente ascund doze și pot fi contaminate. Cărțile recomandă ingredientul simplu (cafeină, creatină) și produse testate de terți (Informed Sport, NSF).` });
   return out;
 }
 

@@ -40,9 +40,9 @@ const input = (over: Partial<PilotIn> = {}): PilotIn => ({
 });
 
 test('the deficit it aims for is the one that gives the target rate', () => {
-  // 0.75 %/week of 134 kg = 1.0 kg ≈ 7700 kcal a week ≈ 1100 a day (Pyramid p. 194, RP ch. 11)
+  // 0.9 %/week of 134 kg = 1.206 kg = 8804 kcal a week = ~1258 a day
   const d = wantedDeficit(134, 32);
-  assert.ok(d > 1050 && d < 1160, `deficit ${d}`);
+  assert.ok(d > 1150 && d < 1350, `deficit ${d}`);
 });
 
 test('with thin data the pilot waits instead of guessing', () => {
@@ -52,20 +52,20 @@ test('with thin data the pilot waits instead of guessing', () => {
   assert.equal(willApply(o, true), false);
 });
 
-test('it changes the target by the whole computed gap, never more (RP ch. 11)', () => {
+test('it changes the target by half of what the arithmetic implies', () => {
   const o = pilot(input());
   assert.ok(o.kind === 'cut' || o.kind === 'raise' || o.kind === 'hold');
   if (o.kcal != null) {
     const implied = o.tdee.kcal - wantedDeficit(134, 32) - 2600;
     const applied = o.kcal - 2600;
     assert.ok(Math.abs(applied) <= Math.abs(implied) * DAMPING + 15, `applied ${applied} of implied ${implied}`);
-    assert.ok(Math.abs(applied) <= 2600 * MAX_STEP + 10);
+    assert.ok(Math.abs(applied) <= 2600 * MAX_STEP + 10, 'never more than one tenth at a time');
   }
 });
 
 test('a week that moved nothing brings the target down', () => {
-  // eating 3200 and holding weight means maintenance is 3200; the target must drop
-  const o = pilot(input({ ...data(3200, 0) }));
+  // eating 2600 and holding weight means maintenance is 2600; the target must drop
+  const o = pilot(input({ ...data(2600, 0) }));
   assert.equal(o.kind, 'cut');
   assert.ok(o.delta! < 0);
   assert.ok(o.kcal! < 2600);
@@ -95,25 +95,18 @@ test('it does not change the target twice in a week', () => {
 test('it never goes under the calorie floor', () => {
   const o = pilot(input({ plan: plan(1520), ...data(1520, 0) }));
   assert.equal(o.kind, 'stop');
-  assert.match(o.body, /minimul din cărți/);
+  assert.match(o.body, /pauză de dietă/);
 });
 
 test('a target that already gives the right rate is left alone', () => {
-  // maintenance ~3600: the rate would want ~1100 kcal, but 1000 under maintenance (~2600) is as deep as Pyramid p. 60 goes
-  const o = pilot(input({ ...data(2600, -0.13) }));
+  // maintenance ~3850 against a 2600 target is about the deficit the rate wants
+  const o = pilot(input({ ...data(2600, -0.172) }));
   assert.equal(o.kind, 'hold');
   assert.match(o.title, /bună/);
 });
 
-test('a deficit deeper than 1000 kcal is raised, whatever the rate asks (Pyramid p. 60)', () => {
-  // maintenance ~3900 against 2600 is a 1300 kcal deficit
-  const o = pilot(input({ ...data(2600, -0.172) }));
-  assert.equal(o.kind, 'raise');
-  assert.match(o.body, /1000 kcal/);
-});
-
 test('it only writes when it is switched on and has a target', () => {
-  const o = pilot(input({ ...data(3200, 0) }));
+  const o = pilot(input({ ...data(2600, 0) }));
   assert.equal(willApply(o, false), false);
   assert.equal(willApply(o, true), true);
 });

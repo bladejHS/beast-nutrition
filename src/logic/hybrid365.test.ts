@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APEX_GEN, APEX_SPEC, APEX_WEEK, classify, FALLBACK_WEEK, weight, weightKey, DEFAULT_WEIGHTS, type Weights } from './training.ts';
+import { classify, FALLBACK_WEEK, weight, weightKey, DEFAULT_WEIGHTS, type Weights } from './training.ts';
 import { intraAdvice } from './timing.ts';
 
 test('the Hybrid365 week: strength days HIGH, threshold and long run MODERATE, Sunday recovery', () => {
@@ -27,16 +27,4 @@ test('a long run of 90 minutes is a HIGH day and asks for carbs during it', () =
 test('weights saved before the new run kinds existed fall back to the defaults', () => {
   const { thr: _t, long: _l, ...old } = DEFAULT_WEIGHTS;
   assert.equal(weight(FALLBACK_WEEK[1]![1]!, old as Weights), DEFAULT_WEIGHTS.thr);
-});
-
-test('the APEX weeks: both lower days HIGH, Sunday rest; the competition weeks add work and keep Sunday off', () => {
-  for (const w of [APEX_WEEK, APEX_GEN, APEX_SPEC]) {
-    const d = w.map((x) => classify(x).demand);
-    assert.equal(d[6], 'rest');
-    assert.ok(['high', 'moderate'].includes(d[2]!), 'the quality run is never a low day');
-  }
-  const base = APEX_WEEK.map((x) => classify(x).demand);
-  assert.equal(base[0], 'high'); assert.equal(base[3], 'high');
-  const load = (w: typeof APEX_WEEK) => w.reduce((a, x) => a + classify(x).load, 0);
-  assert.ok(load(APEX_GEN) > load(APEX_WEEK), 'the events add work in the general phase');
 });

@@ -5,7 +5,6 @@ import { BAND, dateRo, goalView, milestones, STOP_WEEKS, type GoalPace } from '.
 import { deficitFactor, kcalFloor, shiftCarbsFat } from '../logic/calc.ts';
 import { currentPace, decision, keepFatFloor, shiftPct } from './pilot.ts';
 import { GROUP_NAME, history, homa, LABS, labDef, labStatus, type LabDef } from '../logic/labs.ts';
-import { metSyndrome } from '../logic/books.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import type { Supp } from '../logic/wellness.ts';
 import { shortDate } from './parts.ts';
@@ -29,7 +28,7 @@ export function goalCard(): string {
   const v = goalView(g, weightTrend(s.weights, trendAlpha(s.plan!.phase)), s.plan!.phase, today);
   const cls = v.state === 'reached' || v.state === 'stop' || v.state === 'above' ? 'act' : v.state === 'late' ? 'warn' : 'ok';
   const bar = s.plan!.phase === 'cut' && v.now != null ? `<div class="gbar"><i class="fbar"><u style="transform:scaleX(${v.done.toFixed(3)})"></u></i><p class="gends"><span>${kg(g.from)} kg</span><b>${kg(v.now)} kg acum</b><span>${kg(g.kg)} kg</span></p></div>` : '';
-  const go = v.to && s.plan!.phase === 'cut' ? `<button class="primary wide" data-phase="${v.to}" data-hold="${v.now ?? ''}">Ieși din deficit: revenire la menținere</button>` : '';
+  const go = v.to && s.plan!.phase === 'cut' ? `<button class="primary wide" data-phase="${v.to}" data-hold="${v.now ?? ''}">Ieși din deficit: reverse diet</button>` : '';
   const sel = g.by ? `<p class="hint">Selecția: ${esc(dateRo(g.by))}${v.weeksToBy != null ? `, peste ${Math.max(0, Math.round(v.weeksToBy))} săptămâni` : ''}. Deficitul se oprește cu ${STOP_WEEKS} săptămâni înainte.</p>` : '';
   return `<section class="card goal review ${cls}"><h2>${esc(v.title)}</h2>${bar}<p>${esc(v.text)}</p>${paceLine(currentPace())}${go}${sel}
     <details><summary class="hint">Schimbă ținta</summary>${form('Salvează')}<button class="ghost wide" data-goal="off">Șterge ținta</button></details></section>
@@ -78,12 +77,12 @@ function applyPace(): string | null {
   const maint = t?.usable ? t.kcal : plan.maintenance;
   const now = weightTrend(s.weights, trendAlpha(plan.phase)).at(-1)?.trend ?? profile.weightKg;
   const deficit = Math.round(((now * p.pct) / 100) * deficitFactor({ ...profile, weightKg: now }));
-  const kcal = Math.max(kcalFloor({ ...profile, weightKg: now }), Math.round((maint - deficit) / 10) * 10);
+  const kcal = Math.max(kcalFloor(profile.sex), Math.round((maint - deficit) / 10) * 10);
   plan.ratePct = p.pct;
   const delta = kcal - plan.macros.kcal;
   if (Math.abs(delta) < 40) return null;
   const pct = shiftPct(plan.macros.kcal, plan.macros.p, delta);
-  const next = keepFatFloor(shiftCarbsFat(plan.macros, pct, plan.fatMin ?? 0), now);
+  const next = keepFatFloor(shiftCarbsFat(plan.macros, pct), now);
   plan.adjustments = [...plan.adjustments, { date: ctx.today(), pct: Math.round(pct * 10) / 10, note: `Ținta: ${n1(p.pct)}%/săpt până pe ${p.deadline}`, from: plan.macros.kcal, to: next.kcal }];
   plan.macros = next;
   return `Noua țintă: ${n0(next.kcal)} kcal, pentru ${n1(p.pct)}% pe săptămână.`;
@@ -157,9 +156,6 @@ export function labsHtml(back: string, head: string): string {
       ${[...h].reverse().map((r) => `<div class="line"><span>${esc(r.date)}</span><b>${unitVal(r.value)} ${esc(l.unit)}</b><button class="xs" data-lab-del="${r.id}" aria-label="Șterge rezultatul din ${esc(r.date)}">×</button></div>`).join('')}</details>`;
   };
   const hm = homa(s.labs);
-  const lastOf = (id: string) => history(s.labs, id).at(-1)?.value ?? null;
-  const waist = [...s.measures].reverse().find((m) => m.waist != null)?.waist ?? null;
-  const mets = metSyndrome({ waist, tg: lastOf('tg'), hdl: lastOf('hdl'), glucose: lastOf('glucose') });
   return `${back}${head}
   <section class="card"><h2>Adaugă un rezultat</h2><form id="labf">
     <label class="field">Analiza<select name="marker">${groups.map((g) => `<optgroup label="${GROUP_NAME[g]}">${LABS.filter((l) => l.group === g).map((l) => `<option value="${l.id}">${esc(l.name)} (${esc(l.unit)})</option>`).join('')}</optgroup>`).join('')}</select></label>
@@ -168,7 +164,6 @@ export function labsHtml(back: string, head: string): string {
     <details><summary class="hint">Intervalul de pe buletin (opțional)</summary><div class="two"><label class="field">Minim<input name="lo" type="text" inputmode="decimal"></label><label class="field">Maxim<input name="hi" type="text" inputmode="decimal"></label></div></details>
     <button class="primary wide">Salvează</button></form>
     <p class="hint">Verifică unitatea de pe buletin: unele laboratoare dau glicemia în mmol/L sau testosteronul în nmol/L. Intervalele de aici sunt orientative pentru bărbați adulți; cele de pe buletin au prioritate.</p></section>
-  ${mets ? `<section class="card"><h2>Sindrom metabolic: ${mets.count} din ${mets.of}</h2><p class="hint">${mets.count ? `Peste prag: ${esc(mets.parts.join(', '))}. ` : ''}Criteriile din manualul SCAN: talie peste 102 cm, trigliceride 150+, HDL sub 40, glicemie 100+, tensiune 130/85+. Trei sau mai multe înseamnă sindrom metabolic; tensiunea n-o am, așa că număr doar ce ai notat.${mets.count >= 3 ? ' Discută cu medicul: slăbitul și efortul le îmbunătățesc pe toate.' : ''}</p></section>` : ''}
   ${hm ? `<section class="card"><h2>HOMA-IR: ${unitVal(hm.value)}</h2><p class="hint">Din glicemia și insulina pe nemâncate din ${esc(shortDate(hm.date))}. Peste aproximativ 2,5 sugerează rezistență la insulină; discută cifra cu medicul.</p></section>` : ''}
   ${groups.map((g) => `<section class="card"><h2>${GROUP_NAME[g]}</h2>${LABS.filter((l) => l.group === g).map(row).join('')}</section>`).join('')}
   <section class="card"><h2>Când</h2><p class="hint">La început, apoi la 3–6 luni cât timp slăbești și iei semaglutidă. Dimineața, pe nemâncate, fără antrenament greu cu o zi înainte (urcă AST-ul și creatinina). Interpretarea rămâne la medic.</p></section>`;

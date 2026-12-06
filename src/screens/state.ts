@@ -9,8 +9,7 @@ import { loadFoods, type Food } from '../logic/foods.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { atWork, dayBase, DEFAULT_SHIFTS, firstMealAt, onClock, type Shift, type ShiftDef } from '../logic/shift.ts';
 import { aroundSession, dextrinFor, mealTimes, timing, type Dextrin, type Timing } from '../logic/timing.ts';
-import { compPhase } from '../logic/comp.ts';
-import { apexWeek, readTraining, weight, type DayPlan, type Demand, type Rules, type Session, type Training } from '../logic/training.ts';
+import { readTraining, weight, type DayPlan, type Demand, type Rules, type Session, type Training } from '../logic/training.ts';
 import { trainingFluid } from '../logic/wellness.ts';
 
 /** One reading per render: a long training log takes real time to parse, and the screens ask for it many times. */
@@ -23,10 +22,7 @@ export function training(): Training {
   const t = readTraining(localStorage);
   const log: Training['log'] = {};
   for (const [d, list] of Object.entries(t.log)) { const rpe = s.fuel.feedback[d]?.rpe; log[d] = rpe ? list.map((x) => ({ ...x, rpe: x.rpe ?? rpe })) : list; }
-  // APEX has fixed weeks (base, or general/specific preparation with a competition set); the old Hybrid365 read HYBRID FORGE
-  const cp = compPhase(s.fuel.comp, ctx.today());
-  const week = s.fuel.program !== 'h365' ? apexWeek(!cp ? 'base' : cp.phase === 'gen' ? 'gen' : 'spec') : !s.fuel.sync && s.fuel.syncedWeek ? s.fuel.syncedWeek : t.week;
-  return (cache.training = { ...t, log, week });
+  return (cache.training = { ...t, log, week: !s.fuel.sync && s.fuel.syncedWeek ? s.fuel.syncedWeek : t.week });
 }
 
 /** The user's rules, with sensitivity applied: above 1 the same training reaches a class sooner. */
@@ -37,7 +33,7 @@ export function rules(): Rules {
 
 export function cycleIn(t = training()): CycleIn {
   const s = ctx.get();
-  return { plan: s.plan!, sex: s.profile!.sex, cycling: s.fuel.cycling, factors: s.fuel.factors, rules: rules(), overrides: s.fuel.overrides, snap: s.fuel.snap, today: ctx.today(), training: t, cancelled: s.fuel.cancelled, comp: s.fuel.comp, manual: s.fuel.mode === 'manual', pattern: s.fuel.pattern, prefuel: s.fuel.mode === 'manual' ? false : s.fuel.prefuel };
+  return { plan: s.plan!, sex: s.profile!.sex, cycling: s.fuel.cycling, factors: s.fuel.factors, rules: rules(), overrides: s.fuel.overrides, snap: s.fuel.snap, today: ctx.today(), training: t, cancelled: s.fuel.cancelled, manual: s.fuel.mode === 'manual', pattern: s.fuel.pattern, prefuel: s.fuel.mode === 'manual' ? false : s.fuel.prefuel };
 }
 
 export function fuelWeek(monday: string, t = training()): { days: FuelDay[]; plans: Record<string, DayPlan> } {

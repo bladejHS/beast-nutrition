@@ -1,7 +1,6 @@
 /* The week as the app sees it: the real training rated day by day, and the carbs of the protected plan shared
    out accordingly. Pure, so the rules about history can be tested. Past days never move. */
 import { type DayTarget, type Plan, type Sex } from './calc.ts';
-import { compTarget, type Comp } from './comp.ts';
 import { dayTarget, weekFuel, type Factors, type Frozen, type FuelDay } from './carbs.ts';
 import { addDays, mondayOf } from './review.ts';
 import type { Snap } from './store.ts';
@@ -18,8 +17,6 @@ export interface CycleIn {
   pattern?: (Demand | null)[];
   /** An easy day before a HIGH day gets a moderate share. On unless turned off. */
   prefuel?: boolean;
-  /** The competition: from 10 days before to day 2 the targets come from comp.ts (maintenance, more carbohydrate). */
-  comp?: Comp | null;
 }
 
 /** The class of one day, by the rules in force. */
@@ -58,15 +55,14 @@ export function cycleWeek(x: CycleIn, monday: string): { days: FuelDay[]; plans:
     const next = addDays(d, 1);
     return (plans[next] ?? rateDay(x, next, weekdayOf(next))).rating.demand === 'high';
   };
-  const days = weekFuel(x.plan, monday, demand, x.factors, x.sex, locked, nextHigh).map((d) => (d.date < x.today ? d : { ...d, ...(compTarget(x.plan, x.comp, d.date, d) ?? {}) }));
-  return { plans, days };
+  return { plans, days: weekFuel(x.plan, monday, demand, x.factors, x.sex, locked, nextHigh) };
 }
 
 /** The target of one day: a frozen day stays as it was, whatever changed since. */
 export function targetOn(x: CycleIn, date: string): DayTarget {
   const snap = x.snap[date];
-  if (date < x.today && snap) return { ...dayTarget(x.plan, date), c: snap.c, kcal: snap.kcal, p: snap.p, f: snap.f, fiberMin: Math.round((snap.kcal / 1000) * 14), fiberMax: Math.max(Math.round((snap.kcal / 1000) * 14), Math.round(snap.c * 0.2)) };
-  if (!x.cycling) { const b = dayTarget(x.plan, date); return compTarget(x.plan, x.comp, date, b) ?? b; }
+  if (date < x.today && snap) return { ...dayTarget(x.plan, date), c: snap.c, kcal: snap.kcal, p: snap.p, f: snap.f, fiberMin: Math.round(snap.kcal / 100), fiberMax: Math.round((snap.kcal / 1000) * 15) };
+  if (!x.cycling) return dayTarget(x.plan, date);
   return cycleWeek(x, mondayOf(date)).days.find((d) => d.date === date)!;
 }
 

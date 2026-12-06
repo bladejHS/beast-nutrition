@@ -1,5 +1,5 @@
 import type { Chal } from './challenge.ts';
-import { BOOKS_SRC, clampActivity, rebuildFromBooks, type Plan, type Profile } from './calc.ts';
+import { buildPlan, shiftCarbsFat, type Plan, type Profile } from './calc.ts';
 import { freshGlp1, type Glp1 } from './glp1.ts';
 import type { Rx } from './rx.ts';
 import type { Goal } from './goal.ts';
@@ -7,9 +7,8 @@ import type { LabResult } from './labs.ts';
 import type { CheckIn } from './review.ts';
 import type { Food } from './foods.ts';
 import { freshFasting, type FastState } from './fasting.ts';
-import { DEFAULT_FACTORS, PAST_FACTORS, type Factors } from './carbs.ts';
-import type { Comp } from './comp.ts';
-import { DEFAULT_LIMITS, DEFAULT_WEIGHTS, type Demand, type Limits, type Program, type Session, type Weights } from './training.ts';
+import { DEFAULT_FACTORS, OLD_FACTORS, type Factors } from './carbs.ts';
+import { DEFAULT_LIMITS, DEFAULT_WEIGHTS, type Demand, type Limits, type Session, type Weights } from './training.ts';
 import type { Feedback } from './insights.ts';
 import type { Tolerance } from './timing.ts';
 import { DEFAULT_SHIFTS, type Shift, type ShiftDef } from './shift.ts';
@@ -46,10 +45,6 @@ export interface Fuel {
   mode: 'auto' | 'manual';
   /** 2026-11-21, the user: "lasă-mă pe mine să aleg în ce zile le pun". The class of each weekday, Monday first, in manual mode. */
   pattern: (Demand | null)[];
-  /** Which training program the carbs follow: APEX since 2026-12-05 (HYBRID's only plan; Hybrid365 hidden, Bookwork removed). */
-  program: Program;
-  /** The competition, day 1 (day 2 follows); null = none. Same date as in HYBRID, set separately (the apps share no data). */
-  comp: Comp | null;
   /** Off: keeps using `syncedWeek`, the last plan read from Inner Beast. */
   sync: boolean;
   syncedWeek: Session[][] | null;
@@ -123,19 +118,24 @@ export const MEALS = ['Masa 1', 'Masa 2', 'Masa 3', 'Masa 4', 'Masa 5'];
 export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, weights: {}, checkins: {}, custom: [], recent: [],
   fast: freshFasting(),
   fuel: { cycling: false, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, shopDone: [], packs: {},
-    program: 'apex', comp: null, mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
+    mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
   drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [], pilot: { on: false, log: [] } });
 
 /** Saved states from older versions get the fields added since. */
 function withDefaults(d: Partial<State>): State {
   const base = empty();
   const f = d.fuel?.factors;
-  if (f && PAST_FACTORS.some((o) => (Object.keys(o) as (keyof typeof o)[]).every((k) => f[k] === o[k]))) d.fuel!.factors = { ...DEFAULT_FACTORS };
-  if (d.plan && d.profile && d.plan.src !== BOOKS_SRC) {
-    d.profile = { ...d.profile, activity: clampActivity(d.profile.activity) };
-    d.plan = rebuildFromBooks(d.profile, d.plan);
+  if (f && (Object.keys(OLD_FACTORS) as (keyof typeof OLD_FACTORS)[]).every((k) => f[k] === OLD_FACTORS[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
+  // 2026-12-06: a plan rebuilt for a few hours on other books (it carries `src`) goes back to this method, 70/30 split
+  if (d.plan && d.profile && 'src' in d.plan) {
+    const { phase, startDate, ratePct, maintenance, highDays, breaks, pace, adjustments } = d.plan;
+    const built = buildPlan(d.profile, { phase, startDate, ratePct, carbShare: 0.7, maintenance, highDays, breaks, pace, adjustments });
+    d.plan = { ...built, macros: built.adjustments.reduce((m, a) => shiftCarbsFat(m, a.pct), built.macros) };
   }
-  return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel, program: 'apex' } };
+  const rp = { high: 1.33, moderate: 1, low: 0.67, rest: 0.33 };
+  const g = d.fuel?.factors;
+  if (g && (Object.keys(rp) as (keyof typeof rp)[]).every((k) => g[k] === rp[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
+  return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel } };
 }
 
 export function load(): State {

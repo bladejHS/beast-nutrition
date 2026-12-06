@@ -89,7 +89,7 @@ test('past days stay locked when the rest of the week is recalculated', () => {
 test('no day goes under the calorie floor or to implausible carbs', () => {
   const small = buildPlan({ ...woman, weightKg: 62, bf: 25 }, { phase: 'cut', startDate: '2026-11-02', ratePct: 1, carbShare: 0.5, maintenance: 1800, highDays: [], breaks: null, pace: 'c' });
   const days = weekFuel(small, '2026-11-02', demandOf, { high: 3, moderate: 1, low: 0.1, rest: 0.1 }, 'f');
-  assert.ok(days.every((d) => d.c >= 50 && d.kcal >= (small.floor ?? 0) - 5), JSON.stringify(days.map((d) => [d.c, d.kcal])));
+  assert.ok(days.every((d) => d.c >= 50 && d.kcal >= 1190), JSON.stringify(days.map((d) => [d.c, d.kcal])));
   assert.equal(reconcile(small, days).carbsFuel, reconcile(small, days).carbsPlan);
 });
 
@@ -187,8 +187,7 @@ test('stack analysis finds duplicates and excess caffeine', () => {
   const r = analyseStack([{ ...base, product: 'Pre', ingredient: 'Cafeină', mgPerDay: 250 }, { ...base, product: 'Cafea', ingredient: 'cafeina', mgPerDay: 200 }]);
   assert.equal(r.length, 2);
   assert.equal(r[1]!.level, 'warn');
-  // creatine alone only brings the note about water weight (books, 2026-12-06)
-  assert.deepEqual(analyseStack([{ ...base, product: 'C', ingredient: 'Creatină', mgPerDay: 5000 }]).map((x) => x.level), ['info']);
+  assert.equal(analyseStack([{ ...base, product: 'C', ingredient: 'Creatină', mgPerDay: 5000 }]).length, 0);
 });
 
 test('missing micronutrient data is not zero', () => {

@@ -1,8 +1,5 @@
-/* Weekly check-in decisions, from the books (2026-12-06): Renaissance Diet 2.0 ch. 11 (weekly averages, act on 2–3 weeks,
-   change = weight gap × 3500 kcal/lb, fat first when cutting, carbs first when adding; transitions between phases) and
-   The Muscle & Strength Pyramid: Nutrition p. 196–201 (≥3 weigh-ins a week, ignore the first week of a cut, steps of
-   at least 100 kcal, check logging before cutting). */
-import { isBreakWeek, KCAL_PER_KG_TISSUE, RATE_MAX, type Plan } from './calc.ts';
+/* Weekly check-in decisions, from chapters 10 and 11 of "Fat Loss Forever". */
+import { isBreakWeek, type Pace, type Plan } from './calc.ts';
 
 export interface Week { start: string; avg: number; n: number }
 
@@ -45,93 +42,78 @@ export function finishedWeeks(weights: Record<string, number>, today: string): W
 
 const consecutive = (a: Week, b: Week) => addDays(a.start, 7) === b.start;
 
-/** Pyramid p. 200: the smallest change worth making, kcal a day (100–150 under 3000 kcal, 150–200 above). */
-export const minStepKcal = (kcal: number) => (kcal >= 3000 ? 150 : 100);
-
-/** The mean weekly change of the last two or three consecutive finished weeks (RP ch. 11), kg; negative when losing. */
-export function trend(weeks: Week[]): { kg: number; weeks: number; from: Week; to: Week } | null {
-  const run: Week[] = [];
-  for (let i = weeks.length - 1; i >= 0 && run.length < 4; i--) {
-    if (run.length && !consecutive(weeks[i]!, run[0]!)) break;
-    run.unshift(weeks[i]!);
-  }
-  if (run.length < 2) return null;
-  const from = run[0]!, to = run.at(-1)!;
-  return { kg: (to.avg - from.avg) / (run.length - 1), weeks: run.length - 1, from, to };
+/** Next step of the ladder: 5, 10, 15; a step that worked is retried 2.5 lower. */
+export function nextCut(plan: Plan, weeks: Week[]): { pct: number; exhausted: boolean } {
+  const last = plan.adjustments.filter((a) => a.pct < 0).at(-1);
+  if (!last) return { pct: 5, exhausted: false };
+  const size = Math.abs(last.pct);
+  const after = weeks.filter((w) => w.start >= mondayOf(last.date));
+  const target = (w: Week) => (w.avg * plan.ratePct) / 100;
+  const worked = after.slice(1).some((w, i) => after[i]!.avg - w.avg >= target(w) * 0.5);
+  if (worked) return { pct: Math.max(5, size - 2.5), exhausted: false };
+  return size >= 15 ? { pct: 15, exhausted: true } : { pct: Math.min(15, size + 5), exhausted: false };
 }
 
-/** kcal a day as a percentage of the carbohydrate + fat calories, the way shiftCarbsFat applies a change. */
-const asPct = (plan: Plan, kcal: number) => {
-  const cf = plan.macros.c * 4 + plan.macros.f * 9;
-  return cf > 0 ? Math.round((kcal / cf) * 1000) / 10 : 0;
-};
-const kcalOf = (kgPerWeek: number) => Math.round((kgPerWeek * KCAL_PER_KG_TISSUE) / 7 / 10) * 10;
+const REVERSE_LIMIT: Record<Pace, number> = { c: 0.2, m: 0.35, a: 0.5 };
+export const REVERSE_STEP: Record<Pace, number> = { c: 3.5, m: 6.5, a: 10 };
 
 export function review(plan: Plan, weeks: Week[], checkins: Record<string, CheckIn>): Review {
   const wait: Review = {
     level: 'wait', title: 'Strângem date',
-    body: 'Decizia vine din mediile săptămânale. Sunt necesare cel puțin două săptămâni încheiate la rând, fiecare cu cel puțin 3 cântăriri (Pyramid p. 196–197; Renaissance Diet cap. 11).',
+    body: 'Decizia vine din media săptămânii. Sunt necesare două săptămâni încheiate la rând, fiecare cu cel puțin 3 cântăriri.',
   };
-  // Pyramid p. 197: the first week of a fat-loss phase is water and glycogen, it is not counted
-  const usable = plan.phase === 'cut' ? weeks.filter((w) => w.start >= addDays(mondayOf(plan.startDate), 7)) : weeks;
-  const t = trend(usable);
-  if (!t) return wait;
-  const kg = t.from.avg;
-  const changePct = (-t.kg / kg) * 100;
-  const diff = `Media a trecut de la ${t.from.avg.toFixed(1)} la ${t.to.avg.toFixed(1)} kg în ${t.weeks} ${t.weeks === 1 ? 'săptămână' : 'săptămâni'} (${t.kg <= 0 ? '−' : '+'}${Math.abs(t.kg).toFixed(2)} kg pe săptămână).`;
-  const step = minStepKcal(plan.macros.kcal);
+  const a = weeks.at(-2), b = weeks.at(-1);
+  if (!a || !b || !consecutive(a, b)) return wait;
+  const lost = a.avg - b.avg;
+  const changePct = (lost / a.avg) * 100;
+  const diff = `Media a trecut de la ${a.avg.toFixed(1)} la ${b.avg.toFixed(1)} kg.`;
 
   if (plan.phase === 'reverse') {
-    // RP ch. 11, fat loss → maintenance: still losing → add the gap; gaining → hold until stable 3 weeks; stable → +20%
-    // every 3–4 weeks until the estimate for the new weight.
-    const gap = kcalOf(-t.kg);
-    if (t.kg < 0 && gap >= step) return { level: 'act', title: 'Încă slăbești', body: `${diff} Adaug diferența: ${gap} kcal pe zi, din carbohidrați (Renaissance Diet cap. 11).`, pct: asPct(plan, gap), note: 'Revenire: încă scădere' };
-    if (t.kg > 0 && kcalOf(t.kg) >= step) return { level: 'watch', title: 'Ținem caloriile', body: `${diff} Greutatea urcă: rămâi la aceleași cifre până stă pe loc 3 săptămâni (Renaissance Diet cap. 11).` };
-    const last = plan.adjustments.at(-1)?.date ?? plan.startDate;
-    if (addDays(last, 21) > t.to.start) return { level: 'good', title: 'Greutatea stă', body: `${diff} Următorul pas vine la 3–4 săptămâni de la ultimul.` };
-    return { level: 'act', title: '+20% calorii', body: `${diff} Greutatea s-a menținut, deci urcă hrana cu ~20% (Renaissance Diet cap. 11), până ajungi la menținerea estimată pentru greutatea nouă.`, pct: asPct(plan, Math.round(plan.macros.kcal * 0.2)), note: 'Revenire: +20%' };
+    const gain = -changePct;
+    const three = weeks.slice(-4);
+    const rising = three.length === 4 && three.every((w, i) => i === 0 || (consecutive(three[i - 1]!, w) && w.avg > three[i - 1]!.avg));
+    if (gain > REVERSE_LIMIT[plan.pace]) return { level: 'watch', title: 'Ținem caloriile o săptămână', body: `${diff} Creșterea de ${gain.toFixed(2)}% e peste limita aleasă. Poate fi doar o fluctuație, așa că mai așteptăm o săptămână.` };
+    if (rising) return { level: 'watch', title: 'Încetinim', body: `${diff} Greutatea crește de 3 săptămâni la rând, chiar dacă fiecare creștere e mică. Pauză de o săptămână.` };
+    return { level: 'act', title: 'Adăugăm calorii', body: `${diff} Greutatea e în limita acceptată.`, pct: REVERSE_STEP[plan.pace], note: 'Reverse: creștere săptămânală' };
   }
 
   if (plan.phase === 'maintain') {
-    // RP ch. 11: the average weekly change converted to calories and taken off (or added), after 2–3 weeks
-    const gap = kcalOf(t.kg);
-    if (Math.abs(gap) < step) return { level: 'good', title: 'Menținere stabilă', body: `${diff} Rămâi la aceleași cifre.` };
-    return t.kg < 0
-      ? { level: 'act', title: 'Slăbești fără să vrei', body: `${diff} Adaug ${-gap} kcal pe zi, întâi carbohidrați (Renaissance Diet cap. 11).`, pct: asPct(plan, -gap), note: 'Menținere: scădere nedorită' }
-      : { level: 'act', title: 'Greutatea urcă', body: `${diff} Scad ${gap} kcal pe zi, întâi din grăsimi (Renaissance Diet cap. 11).`, pct: -asPct(plan, gap), note: 'Menținere: creștere nedorită' };
+    if (Math.abs(changePct) <= 0.5) return { level: 'good', title: 'Menținere stabilă', body: `${diff} Rămâi la aceleași cifre.` };
+    return changePct > 0
+      ? { level: 'act', title: 'Slăbești fără să vrei', body: `${diff} Crește puțin carbohidrații și grăsimile.`, pct: 5, note: 'Menținere: scădere nedorită' }
+      : { level: 'act', title: 'Greutatea urcă', body: `${diff} Dacă nu e o fluctuație, o ajustare mică o oprește.`, pct: -5, note: 'Menținere: creștere nedorită' };
   }
 
-  if (isBreakWeek(plan, t.to.start) || isBreakWeek(plan, t.from.start)) {
-    return { level: 'wait', title: 'Pauză de dietă', body: `${diff} La menținere nu se ajustează nimic. Reevaluăm după două săptămâni normale de deficit.` };
+  if (isBreakWeek(plan, b.start) || isBreakWeek(plan, a.start)) {
+    return { level: 'wait', title: 'Pauză de dietă', body: `${diff} La mențineri nu se ajustează nimic. Reevaluăm după două săptămâni normale de deficit.` };
   }
-  const target = (kg * plan.ratePct) / 100;
-  // too fast: over 1% a week (RP ch. 9, Pyramid p. 197) → add back what is over the target, carbohydrate first
-  if (changePct > RATE_MAX) {
-    const add = kcalOf(-t.kg - target);
-    return { level: 'act', title: 'Mergi prea repede', body: `${diff} Peste 1% pe săptămână. Adaug ${add} kcal pe zi, din carbohidrați, ca să revii la ${plan.ratePct.toString().replace('.', ',')}% (Renaissance Diet cap. 9 și 11).`, pct: asPct(plan, add), note: 'Ritm peste 1% pe săptămână' };
-  }
-  const short = kcalOf(target + t.kg);
-  if (short < step) return { level: 'good', title: 'Pe drumul bun', body: `${diff} Ținta e ${target.toFixed(2)} kg pe săptămână. Nu schimbi nimic.` };
-  if (t.weeks < 2) return { level: 'watch', title: 'O săptămână mai lentă', body: `${diff} O singură săptămână nu e platou: Renaissance Diet cere 2–3 săptămâni de medii. Rămâi la plan.` };
-  const scores = [checkins[t.from.start]?.adherence, checkins[t.to.start]?.adherence].filter((x): x is number => x != null);
+  const target = (a.avg * plan.ratePct) / 100;
+  if (changePct > 1) return { level: 'act', title: 'Mergi prea repede', body: `${diff} Ai slăbit ${changePct.toFixed(2)}% într-o săptămână, peste limita de 1%.`, pct: 5, note: 'Ritm peste 1% pe săptămână' };
+  if (lost >= target * 0.5) return { level: 'good', title: 'Pe drumul bun', body: `${diff} Ai pierdut ${lost.toFixed(2)} kg din ${target.toFixed(2)} kg propuse. Nu schimbi nimic.` };
+
+  const c = weeks.at(-3);
+  const twoInARow = !!c && consecutive(c, a) && c.avg - a.avg < target * 0.5;
+  if (!twoInARow) return { level: 'watch', title: 'O săptămână mai lentă', body: `${diff} O singură săptămână sub 50% din țintă nu e platou. Rămâi la plan.` };
+
+  const scores = [checkins[a.start]?.adherence, checkins[b.start]?.adherence].filter((x): x is number => x != null);
   const adherence = scores.length ? scores.reduce((x, y) => x + y, 0) / scores.length : null;
   if (adherence != null && adherence < 8) {
-    return { level: 'watch', title: 'Întâi aderența', body: `${diff} Ai notat aderența cu ${adherence.toFixed(1)} din 10. Pyramid p. 200: notarea greșită e de obicei cauza platoului — cântărește tot ce mănânci înainte să tai.` };
+    return { level: 'watch', title: 'Întâi aderența', body: `${diff} Ai notat aderența cu ${adherence.toFixed(1)} din 10. Înainte să tai calorii, cântărește tot ce mănânci timp de două săptămâni.` };
   }
-  const waistA = checkins[t.from.start]?.waist, waistB = checkins[t.to.start]?.waist;
+  const waistA = checkins[a.start]?.waist, waistB = checkins[b.start]?.waist;
   if (waistA != null && waistB != null && waistB < waistA) {
-    return { level: 'watch', title: 'Talia scade', body: `${diff} Cântarul stă, dar talia a scăzut cu ${(waistA - waistB).toFixed(1)} cm. Mai așteptăm o săptămână (Pyramid p. 191: măsurătorile completează cântarul).` };
+    return { level: 'watch', title: 'Talia scade', body: `${diff} Cântarul stă, dar talia a scăzut cu ${(waistA - waistB).toFixed(1)} cm. Mai așteptăm o săptămână.` };
   }
-  const next = plan.macros.kcal - short;
-  if (plan.floor != null && next < plan.floor) {
-    return { level: 'act', suggestReverse: true, title: 'Spre menținere', body: `${diff} Ar trebui ${next} kcal, sub minimul din cărți (${plan.floor} kcal: proteine + grăsimi 0,5 g/kg + carbohidrați 1 g/kg, Pyramid p. 92). Urmează o fază de menținere (Renaissance Diet cap. 9).` };
+  const step = nextCut(plan, weeks);
+  if (step.exhausted) {
+    return { level: 'act', suggestReverse: true, title: 'Mergi spre reverse diet', body: `${diff} Nici −15% la carbohidrați și grăsimi nu a mișcat cântarul. Metabolismul are nevoie de timp, nu de și mai puțină mâncare.` };
   }
   return {
-    level: 'act', title: 'Mai încet decât ținta',
-    body: `${diff} Ținta e ${target.toFixed(2)} kg pe săptămână. Scad ${short} kcal pe zi: întâi din grăsimi până la minim, apoi din carbohidrați; proteina rămâne (Renaissance Diet cap. 11). Alternativa din Pyramid p. 129: o săptămână de pauză la menținere, apoi revii la aceleași calorii.`,
-    pct: -asPct(plan, short), note: 'Sub ritmul țintă',
+    level: 'act', title: 'Platou real',
+    body: `${diff} Două verificări la rând sub 50% din țintă. Platoul e normal: reduci carbohidrații și grăsimile cu ${step.pct}%, proteina rămâne${step.pct === 5 ? ', și adaugi 5% timp de mișcare pe săptămână' : ''}.`,
+    pct: -step.pct, note: 'Platou',
   };
 }
 
-/** Pyramid p. 49–51: maintenance from two weeks of intake and the weight change (3500 kcal/lb). */
+/** Ch. 11: maintenance estimated from what actually happened. */
 export const maintenanceFromData = (avgIntake: number, weeklyLossKg: number, factor: number) => Math.round(avgIntake + weeklyLossKg * factor);

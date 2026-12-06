@@ -78,8 +78,7 @@ export function intraAdvice(sessions: Session[], tolerance: Tolerance, weights?:
   const minutes = sessions.filter((s) => weight(s, weights) >= 0.6).reduce((a, s) => a + s.min, 0);
   const none = (level: Intra['level'], text: string): Intra => ({ level, minutes, gLow: 0, gHigh: 0, total: 0, text });
   if (minutes < 45) return none('none', 'Sub 45 de minute solicitante nu ai nevoie de carbohidrați în timpul efortului. Apă.');
-  // Burke ch. 13, Jeukendrup ch. 6: 30–75 min of hard work need no carbohydrate; a mouth rinse (5–10 s, spit out) helps by itself
-  if (minutes < 75) return none('small', 'Nu ai nevoie de carbohidrați în timpul efortului. Dacă vrei un plus: clătește gura 5–10 secunde cu o băutură sportivă și scuip-o, la câteva minute; ajută fără calorii.');
+  if (minutes < 75) return none('small', 'Nu sunt necesari. Dacă ultima masă a fost acum mult timp, ajung cantități mici.');
   const gHigh = minutes < 90 || tolerance === 'low' ? 30 : 60;
   const total = Math.round((gHigh * minutes) / 60);
   if (minutes < 90) return { level: 'optional', minutes, gLow: 0, gHigh, total, text: `Opțional: până la ${gHigh} g pe oră, dacă îi tolerezi bine.` };
@@ -140,8 +139,7 @@ export function timing(x: TimingIn): Timing {
       : far ? 'Masa e departe de antrenament: o gustare ușoară înainte ajută, iar carbohidrații ei ies din ținta zilei.'
         : gapMin < idealGap ? 'Alege ceva ușor de digerat, cu puține grăsimi și fibre.'
           : 'Timp suficient pentru o masă normală, ușor de digerat.';
-    // the snack 15 min before, not 45: carbohydrate 30–60 min before can bring a rebound low at the start (Jeukendrup ch. 6)
-    pre = { ...s, gapMin, idealGap, snackTime: far ? toTime(start - 15) : null, snackC, tooClose, note };
+    pre = { ...s, gapMin, idealGap, snackTime: far ? toTime(start - 45) : null, snackC, tooClose, note };
   }
   let post: Post | null = null;
   if (tm + 1 < n) {
@@ -150,7 +148,7 @@ export function timing(x: TimingIn): Timing {
     const urgent = x.tomorrow === 'high' && (x.nextGapMin ?? Infinity) < 480;
     post = {
       ...s, afterMin: (((toMin(s.mealTime) - end) % 1440) + 1440) % 1440, urgent,
-      note: urgent ? 'Următoarea sesiune grea e la mai puțin de 8 ore, așa că nu sări această masă: proteină și carbohidrați cât mai curând.' : 'Nu e nevoie de o masă în plus: contează totalul zilei. Dar pune o masă pe care o mănânci oricum în prima oră după efort, cu carbohidrați și ~0,3 g/kg proteină: reface mai bine mușchiul și ține foamea sub control (Burke cap. 14, Benardot).',
+      note: urgent ? 'Următoarea sesiune grea e la mai puțin de 8 ore, așa că nu sări această masă: proteină și carbohidrați cât mai curând.' : 'Nu e nevoie de grabă: contează totalul zilei, iar următoarea masă normală e suficientă.',
       litres: x.sweatRate != null ? Math.round((x.sweatRate * minutes) / 6) / 10 : null,
     };
   }

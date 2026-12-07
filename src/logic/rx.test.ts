@@ -86,3 +86,15 @@ test('CJC rules applied automatically: 5/2, cycle pause, step-up, step-back', ()
   assert.equal(t.amount, 100); assert.equal(t.cap, 100);
   assert.equal(cjcTonight({ ...fx, amount: 100, cap: 100, checks: {} } as Rx, '2026-12-10').amount, 100);
 });
+
+import { cjcDoseValid } from './rx.ts';
+test('CJC dose set by hand: rules leave it alone, validator', () => {
+  const fx: Rx = { id: 'c', name: 'CJC-1295 no DAC + Ipamorelin', amount: 150, unit: 'µg', how: '', doctor: '', start: '2026-11-01', on: true, manual: true,
+    log: [{ id: 'a', date: '2026-11-01', time: '22:00', amount: 150, site: 0 }], checks: { '2026-11-03': { fx: [0] } } };
+  assert.deepEqual(cjcTonight(fx, '2026-11-03'), { state: 'on', amount: 150, why: '' });
+  assert.equal(cjcTonight({ ...fx, log: [], amount: 100, manual: true }, '2026-12-01').amount, 100);
+  assert.equal(cjcDoseValid(120), null);
+  assert.notEqual(cjcDoseValid(0), null);
+  assert.notEqual(cjcDoseValid(Number.NaN), null);
+  assert.notEqual(cjcDoseValid(1500), null);
+});

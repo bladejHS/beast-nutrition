@@ -16,7 +16,7 @@ import { fuelAction, fuelBind, fuelHome, fuelSub, fuelHtml, mealsTab } from './s
 import { glp1Action, glp1Html } from './screens/glp1.ts';
 import { peptidesAction, peptidesHtml } from './screens/peptides.ts';
 import { chalAction, chalHtml } from './screens/challenge.ts';
-import { cjcAction, cjcHtml } from './screens/cjc.ts';
+import { cjcAction, cjcHtml, cjcInput } from './screens/cjc.ts';
 import { pilotBind, runPilot } from './screens/pilot.ts';
 import { goalAction, goalBind, goalSync, labsAction, labsBind, stackAction } from './screens/extra.ts';
 import { back } from './screens/parts.ts';
@@ -211,6 +211,7 @@ document.addEventListener('input', (ev) => {
   const t = ev.target as HTMLInputElement;
   logInput(t);
   cookInput(t);
+  if (cjcInput(t)) return;
   if (photosInput(t)) return;
   if (t.type === 'range' && t.nextElementSibling && !t.closest('#ci')) t.nextElementSibling.textContent = t.value;
 });

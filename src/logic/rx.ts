@@ -28,6 +28,9 @@ export interface Rx {
   /** CJC: the vials as the user mixed them (logic/vial.ts). `mix` is one vial holding both peptides, which is what
       the user has (5 mg + 5 mg); `blend` false means two separate vials. */
   vials?: { cjc?: Vial; ipa?: Vial; mix?: Vial; blend?: boolean };
+  /** CJC: the user sets the dose by hand (2026-12-07, "vreau să mă lași să adaug eu doza"), so the automatic
+      step-up and step-back leave it alone. */
+  manual?: boolean;
 }
 
 /** The site after the last one, so the injections rotate. */
@@ -181,6 +184,7 @@ export function cjcTonight(r: Rx, today: string): { state: 'on' | 'rest' | 'paus
   const st = cjcDay(r, today);
   if (dosed(r, today)) return { state: 'done', amount: r.log.find((x) => x.date === today)!.amount, why: '' };
   if (st !== 'on') return { state: st, amount: r.amount, why: st === 'rest' ? '5 nopți la rând: azi e pauză.' : 'Ciclul s-a încheiat: 4 săptămâni pauză.' };
+  if (r.manual) return { state: 'on', amount: r.amount, why: '' };
   if (r.amount > 100 && recentFx(r, today, 3).size && daysAtDose(r, today) < 14) {
     const back = r.amount - 50;
     return { state: 'on', amount: back, cap: back, why: `Efecte notate după creștere: înapoi la ${back} mcg, fără alte creșteri automate.` };
@@ -188,6 +192,13 @@ export function cjcTonight(r: Rx, today: string): { state: 'on' | 'rest' | 'paus
   const up = cjcRaise(r, today);
   if (up.ok && up.next <= Math.min(r.cap ?? CJC_AUTO_MAX, CJC_AUTO_MAX)) return { state: 'on', amount: up.next, why: `Crescută automat la ${up.next} mcg: ${up.why}` };
   return { state: 'on', amount: r.amount, why: '' };
+}
+
+/** A dose typed by the user, in mcg of each peptide: positive and at most 1000. */
+export function cjcDoseValid(n: number): string | null {
+  if (!Number.isFinite(n) || n <= 0) return 'Scrie doza în mcg, un număr mai mare ca 0.';
+  if (n > 1000) return 'Doza pare greșită: peste 1000 mcg. Verifică cifra.';
+  return null;
 }
 
 /** Days until the next injection night (0 = tonight), null when not started. */

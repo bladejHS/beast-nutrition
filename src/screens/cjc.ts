@@ -3,7 +3,7 @@
    before and nothing 30 minutes after, +50 mcg after 2 tolerated weeks (automatically up to 200, by hand to 300), back
    50 when an increase brings side effects, abdomen left/right. The logic lives in logic/rx.ts. */
 import { ctx, esc } from '../app.ts';
-import { addDays, avgSleep, CJC_AUTO_MAX, CJC_FX, CJC_SCHEMA, cjcAdherence, cjcCycle, cjcNextIn, cjcNextSite, cjcRaise, cjcTonight, cycleGrid, isCjc, recentFx, RX_SITES, type Rx } from '../logic/rx.ts';
+import { addDays, avgSleep, CJC_AUTO_MAX, CJC_FX, CJC_SCHEMA, cjcAdherence, cjcCycle, cjcDoseValid, cjcNextIn, cjcNextSite, cjcRaise, cjcTonight, cycleGrid, isCjc, recentFx, RX_SITES, type Rx } from '../logic/rx.ts';
 import { bestWater, daysOfVial, dosesIn, mcgPerUnit, mlFor, U_PER_ML, unit, unitsFor, VIAL_MG, vialWarning, WATER_ML, type Vial } from '../logic/vial.ts';
 import { back, head } from './parts.ts';
 import { countdownRing, pepIn, siteMap } from './pepviz.ts';
@@ -14,6 +14,13 @@ const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.g
 const plus30 = (t: string) => { const m = (Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) + 30) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const latestLab = (id: string) => ctx.get().labs.filter((x) => x.marker === id).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
 const cjc = () => (ctx.get().rx ?? []).find(isCjc);
+/** A dose typed in the app, with a comma or a dot. */
+const readMcg = (id: string): number => {
+  const el = document.getElementById(id);
+  return el instanceof HTMLInputElement ? Number(el.value.trim().replace(',', '.')) : NaN;
+};
+const doseField = (id: string, value: number) =>
+  `<label class="field">Doza ta, mcg din fiecare peptidă<input id="${id}" type="text" inputmode="decimal" autocomplete="off" value="${num(value)}"></label>`;
 
 function weightSince(from: string): [number, number] | null {
   const w = Object.entries(ctx.get().weights).sort(([a], [b]) => a.localeCompare(b));
@@ -114,10 +121,12 @@ function tonight(r: Rx): string {
       <span>${RX_SITES[d.site]} · poți mânca de la ${plus30(d.time)}</span></section>`;
   }
   if (t.state !== 'on') return `<section class="card trk-off"><b>${t.state === 'rest' ? 'Azi: pauză' : 'Pauză între cicluri'}</b><span>${esc(t.why)}</span></section>`;
-  return `<section class="card trk-form"><h2>Diseară: ${t.amount} mcg CJC + ${t.amount} mcg Ipamorelin</h2>
+  return `<section class="card trk-form"><h2>Diseară: CJC-1295 + Ipamorelin</h2>
     ${t.why ? `<p class="trk-auto">${esc(t.why)}</p>` : ''}
+    ${doseField('cjc-amt', t.amount)}
+    <p class="hint">Scrie tu cât faci în seara asta. Unitățile de mai jos se recalculează pe loc.</p>
     <label class="field">Când ai mâncat ultima dată?<select id="cjc-fast"><option value="">alege</option><option value="3">acum peste 3 ore</option><option value="2">acum 2–3 ore</option><option value="1">acum mai puțin de 2 ore</option></select></label>
-    ${syringe(r, t.amount)}
+    <div id="cjc-syr">${syringe(r, t.amount)}</div>
     <p class="hint">Locul: ${RX_SITES[cjcNextSite(r)]}. Subcutanat, înainte de culcare.</p>
     <button class="primary wide" data-cj="dose">Notez injecția de acum</button></section>`;
 }
@@ -155,11 +164,21 @@ function dose(r: Rx): string {
   const up = cjcRaise(r, today);
   const auto = up.ok && up.next <= Math.min(r.cap ?? CJC_AUTO_MAX, CJC_AUTO_MAX);
   const fx = recentFx(r, today);
+  const fxList = fx.size ? `<h3>Efecte în ultimele 7 zile</h3>${[...fx].map(([i, n]) => `<div class="line"><span>${esc(CJC_FX[i]!)}</span><b>${n}×</b></div>`).join('')}` : '';
+  const own = `${doseField('cjc-set', r.amount)}
+    <button class="primary wide" data-cj="setdose">Setez doza mea</button>`;
+  if (r.manual) return `<section class="card"><h2>Doza</h2>
+    <p>Doza o alegi tu: <b>${num(r.amount)} mcg</b> din fiecare. Aplicația nu o mai crește și nu o mai scade singură.</p>
+    ${own}
+    <button class="ghost wide" data-cj="auto">Revin la creșterea automată</button>
+    ${fxList}</section>`;
   return `<section class="card"><h2>Doza</h2>
+    ${own}
+    <p class="hint">Dacă îți setezi singur doza, creșterea automată se oprește.</p>
     <p>${r.amount < CJC_AUTO_MAX && !(r.cap != null && r.amount >= r.cap) ? 'Crește singură cu 50 mcg după 2 săptămâni la aceeași doză, dacă nu ai notat efecte în 7 zile, până la 200 mcg.' : r.cap != null && r.amount >= r.cap ? `Plafonată la ${r.cap} mcg: o creștere a adus efecte.` : 'Creșterea automată s-a oprit la 200 mcg.'}</p>
     <p class="hint">${esc(up.why)}</p>
     ${up.ok && !auto ? `<button class="ghost wide" data-cj="raise" data-d="${up.next}">Cresc manual la ${up.next} mcg</button>` : ''}
-    ${fx.size ? `<h3>Efecte în ultimele 7 zile</h3>${[...fx].map(([i, n]) => `<div class="line"><span>${esc(CJC_FX[i]!)}</span><b>${n}×</b></div>`).join('')}` : ''}</section>`;
+    ${fxList}</section>`;
 }
 
 function labs(r: Rx): string {
@@ -211,16 +230,22 @@ export function cjcAction(el: HTMLElement): boolean {
     const fast = document.querySelector<HTMLSelectElement>('#cjc-fast')?.value ?? '';
     if (!fast) { ctx.toast('Spune când ai mâncat ultima dată.'); return true; }
     if (fast === '1') { ctx.toast('Schema cere stomacul gol: așteaptă să treacă 2 ore de la masă.'); return true; }
-    const prev = { amount: r.amount, cap: r.cap };
-    r.amount = t.amount;
-    if (t.cap != null) r.cap = t.cap;
+    const typed = readMcg('cjc-amt');
+    const bad = cjcDoseValid(typed);
+    if (bad) { ctx.toast(bad); return true; }
+    const own = typed !== t.amount;
+    const prev = { amount: r.amount, cap: r.cap, manual: r.manual };
+    r.amount = typed;
+    if (own) r.manual = true;
+    else if (t.cap != null) r.cap = t.cap;
     const time = hhmm(new Date());
-    const d = { id: `d${Date.now().toString(36)}`, date: today, time, amount: t.amount, site: cjcNextSite(r), fasted: Number(fast) };
+    const d = { id: `d${Date.now().toString(36)}`, date: today, time, amount: typed, site: cjcNextSite(r), fasted: Number(fast) };
     r.log.push(d);
     ctx.commit(); ctx.render();
-    ctx.toast(`Notat: ${t.amount} mcg, ${RX_SITES[d.site]}. Poți mânca de la ${plus30(time)}.`, () => {
+    ctx.toast(`Notat: ${num(typed)} mcg, ${RX_SITES[d.site]}. Poți mânca de la ${plus30(time)}.`, () => {
       r.log = r.log.filter((y) => y !== d); r.amount = prev.amount;
       if (prev.cap == null) delete r.cap; else r.cap = prev.cap;
+      if (prev.manual) r.manual = true; else delete r.manual;
       ctx.commit(); ctx.render();
     });
     return true;
@@ -244,10 +269,31 @@ export function cjcAction(el: HTMLElement): boolean {
     const c = (r.checks[today] ??= { fx: [] });
     if (a === 'sleep') { if (c.sleep === n) delete c.sleep; else c.sleep = n; }
     else c.fx = c.fx.includes(n) ? c.fx.filter((x) => x !== n) : [...c.fx, n];
+  } else if (a === 'setdose') {
+    const n = readMcg('cjc-set');
+    const bad = cjcDoseValid(n);
+    if (bad) { ctx.toast(bad); return true; }
+    r.amount = n;
+    r.manual = true;
+    ctx.toast(`Doza ta: ${num(n)} mcg din fiecare. Creșterea automată e oprită.`);
+  } else if (a === 'auto') {
+    delete r.manual;
+    ctx.toast('Revenit la regulile automate.');
   } else if (a === 'raise') {
     const up = cjcRaise(r, today);
     if (up.ok) { r.amount = up.next; ctx.toast(`De diseară: ${up.next} mcg din fiecare.`); }
   }
   ctx.commit(); ctx.render();
+  return true;
+}
+
+/** Typing tonight's dose redraws the syringe numbers without a full render, so the field keeps focus. */
+export function cjcInput(t: HTMLInputElement): boolean {
+  if (t.id !== 'cjc-amt') return false;
+  const r = cjc();
+  const box = document.getElementById('cjc-syr');
+  if (!r || !box) return true;
+  const n = Number(t.value.trim().replace(',', '.'));
+  box.innerHTML = cjcDoseValid(n) ? '<p class="hint">Scrie doza ca să îți arăt câte unități tragi.</p>' : syringe(r, n);
   return true;
 }

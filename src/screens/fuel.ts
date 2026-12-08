@@ -22,6 +22,7 @@ import { dextrinSwitch } from './carbmore.ts';
 import { capsule, pillArt, pmHero, pmIn, pmSect, pmStrip } from './premium.ts';
 import { back, demandTag, head, heroBand, icon, listRow } from './parts.ts';
 import { labsHtml, stackCard } from './extra.ts';
+import { kidneyCard, kidneyToast, mixCard, protoHtml } from './physio.ts';
 import { dayFuel, dayRating, fuelWeek, fx, kitchen, latestKg, loadPantry, mealSlots, notice, pantry, sessionsOn, shiftOn, timingFor, training, dextrinDay } from './state.ts';
 
 type Sub = 'home' | 'carbs' | 'meals' | 'water' | 'supp' | 'micro' | 'report' | 'recovery' | 'labs';
@@ -96,7 +97,7 @@ function home() {
     ${listRow('data-tab="minte"', 'Mentalitate', 'Cele 12 principii din Fat Loss Forever')}
     ${listRow('data-dock-tilt', 'Bara de jos: lumină la înclinare', (() => { try { return localStorage.getItem('bn:tilt') === '1'; } catch { return false; } })() ? 'Pornită · atinge ca s-o oprești' : 'Oprită · lumina de pe bară urmează telefonul')}
   </div>
-  ${t.linked ? '' : '<p class="hint more-note">HYBRID FORGE nu a fost deschis pe acest telefon, așa că folosesc săptămâna standard Hybrid365.</p>'}`;
+  ${t.linked ? '' : '<p class="hint more-note">Niciun plan publicat pe acest telefon, așa că folosesc săptămâna din HYBRID (Sistemul 2).</p>'}`;
 }
 
 function recovery() {
@@ -283,7 +284,9 @@ function water() {
     <div class="seg small">${['Apă', 'Cafea/ceai', 'Altceva'].map((k) => `<button data-f="dk" data-v="${k}" class="${dk === k ? 'on' : ''}">${k}</button>`).join('')}</div>
     ${(s.drinks[today] ?? []).slice(-6).reverse().map((d) => `<div class="line"><span>${esc(d.time)}, ${esc(d.kind)}</span><b>${nb(d.ml, 'ml')}</b><button class="xs" data-f="undrink" data-v="${d.id}" aria-label="Șterge">×</button></div>`).join('')}
     ${w && !status(w, nowMinutes()).eating ? '<p class="hint">Apa și băuturile fără calorii sunt permise în post.</p>' : ''}</section>
+  ${kidneyCard()}
   <section class="card"><h2>Azi la antrenament</h2><p>${mins ? `${mins} minute planificate.` : 'Fără sesiuni planificate.'} ${fl && mins ? `La rata ta medie de ${n1(fl.rate)} L/h ai pierde cam ${litres(fl.litres * 1000)}.` : 'Măsoară rata de transpirație ca să vezi cât pierzi.'}</p><p class="hint">Informativ, nu o prescripție de lichide sau electroliți.</p></section>
+  ${mixCard()}
   <details class="card"><summary><b>Rata de transpirație</b></summary><form id="sf2"><div class="grid2">
     <label class="field">Greutate înainte, kg<input name="pre" type="text" inputmode="decimal" required></label><label class="field">Greutate după, kg<input name="post" type="text" inputmode="decimal" required></label>
     <label class="field">Lichide băute, L<input name="fluidL" type="text" inputmode="decimal" value="0" required></label><label class="field">Urină, L<input name="urineL" type="text" inputmode="decimal" value="0" required></label>
@@ -308,6 +311,8 @@ function supp() {
   ${pmHero({ eyebrow: s.supps.length ? `${taken.length} din ${s.supps.length} luate azi` : 'Niciun supliment pe listă', title: s.supps.length ? (left ? `Mai ai ${left} de luat` : 'Totul luat azi') : 'Nimic pe listă încă', sub: s.supps.length ? (streak > 1 ? `${streak} zile la rând cu tot stack-ul luat.` : 'Bifezi ce ai luat; aplicația ține ziua și seria.') : 'Adaugă ce iei, ca să îți țină evidența și să verifice combinațiile.', art: s.supps.length ? pmStrip(s.supps.map((x) => ({ label: x.product.split(' ')[0]!, on: taken.includes(x.id) })), 'Suplimentele de azi') : pillArt(), tall: s.supps.length > 0 })}
 
   ${issues.map((i) => `<p class="${i.level === 'warn' ? 'warn' : 'hint'} issue">${esc(i.text)}</p>`).join('')}
+  ${pmSect('Protocolul zilei, fără proteine')}
+  ${protoHtml()}
   ${s.supps.length ? pmSect('Ce iei azi') : ''}
   ${s.supps.map((x) => `<section class="card sup${taken.includes(x.id) ? ' done' : ''}"><label class="check"><input type="checkbox" data-take="${x.id}" ${taken.includes(x.id) ? 'checked' : ''}>${capsule(taken.includes(x.id))}<span><b>${esc(x.product)}</b> ${esc(x.brand)}<small class="hint">${[x.ingredient, x.serving, x.time, x.freq].filter(Boolean).map(esc).join(', ')}</small></span></label><button class="xs" data-f="delsup" data-v="${x.id}" aria-label="Șterge ${esc(x.product)}">×</button></section>`).join('')}
   <details class="card"><summary><b>Adaugă un supliment</b></summary><form id="suf">
@@ -618,7 +623,7 @@ export function fuelAction(el: HTMLElement): boolean {
   if (a === 'movego') { const [m] = plan.splice(mi, 1); (s.fuel.plan[v] ??= []).push(m!); ctx.close(); ctx.toast('Masă mutată. Vezi totalurile zilei.'); }
   if (a === 'eat') { void eatPlanned(mealDay, mi); return true; }
   if (a === 'uneat') { uneatPlanned(mealDay, mi); return true; }
-  if (a === 'drink') { const item = drink(Number(v)); ctx.commit(); ctx.render(); ctx.toast(`Am notat ${item.ml} ml.`, () => { s.drinks[ctx.today()] = (s.drinks[ctx.today()] ?? []).filter((x) => x.id !== item.id); ctx.commit(); ctx.render(); }); return true; }
+  if (a === 'drink') { const item = drink(Number(v)); ctx.commit(); ctx.render(); ctx.toast(`Am notat ${item.ml} ml.${kidneyToast()}`, () => { s.drinks[ctx.today()] = (s.drinks[ctx.today()] ?? []).filter((x) => x.id !== item.id); ctx.commit(); ctx.render(); }); return true; }
   if (a === 'dk') dk = v;
   if (a === 'undrink') s.drinks[ctx.today()] = (s.drinks[ctx.today()] ?? []).filter((x) => x.id !== v);
   if (a === 'delsup') {

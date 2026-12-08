@@ -1,5 +1,6 @@
 // Builds public/foods.json from USDA FoodData Central (public domain / CC0): SR Legacy, Foundation and FNDDS.
 // Usage: python -I scripts/usda-extract.py <zip> <dir>, then node scripts/build-foods.mjs <dir>/generic.json
+// After it: python -I scripts/usda-extra.py <zip> <extra.json> and node scripts/patch-foods-extra.mjs <extra.json> (fructose, glucose, EPA, DHA).
 // SR Legacy keeps its NDB number as id and its Romanian names, because the meal planner is built on them.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { RO } from './ro-foods.mjs';

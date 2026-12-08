@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classify, FALLBACK_WEEK, weight, weightKey, DEFAULT_WEIGHTS, type Weights } from './training.ts';
+import { classify, HYBRID365_WEEK as FALLBACK_WEEK, weight, weightKey, DEFAULT_WEIGHTS, type Weights } from './training.ts';
 import { intraAdvice } from './timing.ts';
 
 test('the Hybrid365 week: strength days HIGH, threshold and long run MODERATE, Sunday recovery', () => {

@@ -34,10 +34,8 @@ export const DEFAULT_RULES: Rules = { limits: DEFAULT_LIMITS, weights: DEFAULT_W
 /** What each kickboxing block trains, in the words of the plan (Inner Beast's FOCUS_LINE). */
 export const FOCUS_LABEL: Record<string, string> = { jab: 'Jab, Teep & Footwork', move: 'Strikes & Movement', combo: 'Combinations', power: 'Dutch Combinations & Power', slow: 'Slow, Clean Technique', distance: 'Distance Work', pads: 'Thai Pads' };
 
-/** The same weekly plan as HYBRID FORGE (ex Inner Beast), as its bridge publishes it with the default choices:
- *  Hybrid365 since 2026-11-20 (run + strength split). Used when HYBRID FORGE has not been opened in this browser,
- *  which is always the case for two separate home-screen apps on an iPhone. */
-export const FALLBACK_WEEK: Session[][] = [
+/** The Hybrid365 week (2026-11-20 to 2026-12-09), kept for the tests and for comparing. */
+export const HYBRID365_WEEK: Session[][] = [
   [{ id: 'mon-run', name: 'Easy Run (Zone 2)', kind: 'run', min: 30, alt: { other: 'Easy Row (Zone 2)' } }, { id: 'mon-upper', name: 'Upper Body (Strength)', kind: 'workout', min: 55 }, { id: 'mon-core', name: 'Core (Circuits)', kind: 'workout', min: 9 }],
   [{ id: 'tue-wu', name: 'Warm Up: Easy Run + Drills', kind: 'run', min: 12 }, { id: 'tue-thr', name: 'Threshold Run', kind: 'run', min: 29 }, { id: 'tue-cd', name: 'Cool Down: Easy Run', kind: 'run', min: 10 }],
   [{ id: 'wed-upper', name: 'Upper Body (Strength)', kind: 'workout', min: 60 }, { id: 'wed-cond', name: 'Engine Builder (Ski/Row)', kind: 'row', min: 14, alt: { other: 'Hybrid Circuit (10 Min AMRAP)', detail: '8 × 250 m' } }],
@@ -47,11 +45,27 @@ export const FALLBACK_WEEK: Session[][] = [
   [{ id: 'sun-walk', name: 'Light Walk / Easy Bike', kind: 'run', min: 8 }, { id: 'sun-flow', name: 'Mobility Flow (Full Body)', kind: 'routine', min: 12 }, { id: 'sun-stretch', name: 'Stretching', kind: 'routine', min: 12 }, { id: 'sun-foam', name: 'Foam Roll / Trigger Point', kind: 'routine', min: 6 }, { id: 'sun-breath', name: 'Deep Breathing / Mindset Reset', kind: 'breath', min: 5 }],
 ];
 
+/** The week of HYBRID's "Sistemul 2" (2026-12-09, bladejHS/aquila, plan sys2, block 1), used when no plan is published
+ *  in this browser — always the case for two separate home-screen apps on an iPhone. Double days (AM + PM) are one day
+ *  here: Monday, Tuesday and Thursday are the keystone/double days the system gives the most carbohydrate. */
+export const SYS2_WEEK: Session[][] = [
+  [{ id: 'mon-agil', name: 'Agility & Deceleration', kind: 'rounds', focus: 'legs', min: 15 }, { id: 'mon-lower', name: 'Lower Power (Trap Bar PAP + Hack Squat)', kind: 'workout', min: 40 }, { id: 'mon-pap', name: 'Contrast Plyometrics', kind: 'amrap', min: 10 }, { id: 'mon-z2', name: 'Zone 2 Recovery (PM)', kind: 'run', min: 35 }, { id: 'mon-core', name: 'Sit-ups', kind: 'workout', min: 8 }],
+  [{ id: 'tue-fight', name: 'Fight Technique & Footwork', kind: 'rounds', focus: 'combo', min: 60 }, { id: 'tue-upper', name: 'Upper Hypertrophy 1 (PM)', kind: 'workout', min: 55 }, { id: 'tue-push', name: 'Push-up Density', kind: 'workout', min: 8 }],
+  [{ id: 'wed-thr', name: 'Sub-Threshold Intervals (Norwegian 5×5)', kind: 'run', min: 45 }, { id: 'wed-core', name: 'Anti-Rotation Core & Mobility', kind: 'routine', min: 30 }],
+  [{ id: 'thu-power', name: 'Upper Power (Speed Press + Rows)', kind: 'workout', min: 45 }, { id: 'thu-spar', name: 'Conditioned Sparring (PM)', kind: 'rounds', focus: 'power', min: 60 }],
+  [{ id: 'fri-lower', name: 'Lower Hypertrophy (Legs)', kind: 'workout', min: 60 }, { id: 'fri-z2', name: 'Zone 2 Pre-Fatigue', kind: 'run', min: 28 }, { id: 'fri-core', name: 'Sit-ups', kind: 'workout', min: 8 }],
+  [{ id: 'sat-upper', name: 'Upper Hypertrophy 2 (Aesthetics)', kind: 'workout', min: 35 }, { id: 'sat-emom', name: 'EMOM 6 (Push-ups, Pull-ups, V-ups)', kind: 'amrap', min: 8 }, { id: 'sat-sprint', name: 'Zone 6 Sprints (AirBike / Row)', kind: 'row', min: 8 }],
+  [],
+];
+
+/** What this app uses when no plan is published in the browser: HYBRID's current plan. */
+export const FALLBACK_WEEK: Session[][] = SYS2_WEEK;
+
 /** Knee Armor and Kick Armor: a few minutes of isometrics and balance, prehab rather than a strength session. */
 const prehab = (s: { kind: string; id?: string; name?: string }) => s.kind === 'workout' && (/^(knee|kick)-/.test(s.id ?? '') || /\bArmor\b/.test(s.name ?? ''));
 
-/** The keys that the Hybrid365 week uses, in the order the settings show them. */
-export const HYBRID_KEYS: WeightKey[] = ['workout', 'amrap', 'thr', 'long', 'run', 'row', 'walk', 'routine'];
+/** The keys HYBRID's weeks use (Hybrid365, then Sistemul 2 with fighting and agility), in the order the settings show them. */
+export const HYBRID_KEYS: WeightKey[] = ['workout', 'amrap', 'thr', 'long', 'run', 'row', 'boxTech', 'boxHard', 'legs', 'walk', 'routine'];
 
 export function weightKey(s: Pick<Session, 'kind' | 'focus'> & { id?: string; name?: string }): WeightKey | null {
   if (prehab(s)) return 'routine';

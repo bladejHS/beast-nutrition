@@ -26,6 +26,7 @@ import { isPerfect, perfectCheck, perfectStreak, trophyShelf } from './show.ts';
 import { streakButton } from './streak.ts';
 import { chalTodayCard } from './challenge.ts';
 import { openEntryEdit } from './entryedit.ts';
+import { fuelStatusCard } from './physio.ts';
 
 let date = '';
 let seen = '';
@@ -306,6 +307,7 @@ export function todayHtml() {
   ${numbers(d, t, sum)}
   ${quick(d, addTo)}
   ${d === today ? nextCard(d, slots, shown, idx != null && idx >= 0 ? idx : null) : ''}
+  ${fuelStatusCard(d)}
   ${pmSect('Ziua')}
   ${dayList(d, slots, next)}
   ${weekRow(d)}

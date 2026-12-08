@@ -124,7 +124,7 @@ function setup(g: Glp1): string {
     <p>Doar cu rețetă și cu produsul din farmacie. Aplicația ține evidența și îți spune ce arată cântarul; doza o stabilește medicul.</p>
     <label class="field">Prima injecție<input id="glp-start" type="date" value="${esc(g.start || onOrAfter(today, g.day))}"></label>
     <p class="field">Ziua injecției</p><div class="chips seven">${DAYS.map((d, i) => `<button data-g="day" data-v="${i}" aria-pressed="${g.day === i}">${d.slice(0, 2)}</button>`).join('')}</div>
-    <p class="hint">În Hybrid365 duminica e zi de recuperare: dacă alegi sâmbătă seara, după alergarea lungă, greața din prima zi cade pe ziua liniștită.</p>
+    <p class="hint">În planul HYBRID duminica e zi de odihnă: dacă alegi sâmbătă seara, greața din prima zi cade pe ziua liniștită.</p>
     <button class="primary wide" data-g="on" style="margin-top:16px">Pornește cu ${mg(LADDER[0])}</button></section>`;
 }
 

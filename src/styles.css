@@ -1635,3 +1635,38 @@ html, body { background: var(--bg); }
 .ch-today .ch-row span { flex: 1; display: grid; } .ch-today .ch-row small { color: var(--t2); }
 .ch-today .ch-row .chip { min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; }
 .ch-today .ch-row em { color: #48C78E; font-style: normal; font-size: 13px; }
+
+/* Fuel physiology (2026-12-09, screens/physio.ts): thin matte bars, one accent per meaning, no loud colours */
+.pxc .ch, .pxk .ch, .pxm .ch { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.px-kind { font: 700 semi-condensed 11px/1.3 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--t2); padding: 4px 8px; box-shadow: inset 0 0 0 1px var(--line); border-radius: 999px; }
+.px-kind.k-HILC { color: #C1A8FF; } .px-kind.k-LIHC { color: #43C7E8; } .px-kind.k-HYBRID { color: #F0AD57; }
+.px-st { font-size: 12px; color: var(--t3); }
+.pxh { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
+.px-row { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 12px; margin: 12px 0; }
+.px-row span { display: grid; font-size: 14px; color: var(--t1); } .px-row small { color: var(--t3); font-size: 11px; }
+.px-row b { font-size: 17px; font-variant-numeric: tabular-nums; } .px-row b small { display: inline; font-size: 12px; color: var(--t3); }
+.px-trk { display: block; height: 4px; border-radius: 4px; background: var(--s3); overflow: hidden; }
+.px-trk u { display: block; height: 100%; background: rgba(240, 173, 87, .72); transform-origin: left; transform: scaleX(0); transition: transform var(--view) var(--ease); }
+.px-trk.mid u { background: rgba(240, 180, 77, .9); } .px-trk.low u { background: rgba(239, 91, 105, .8); }
+.pxk .px-trk u { background: rgba(67, 199, 232, .72); }
+.pxk .px-trk.mid u { background: rgba(240, 180, 77, .9); } .pxk .px-trk.low u { background: rgba(239, 91, 105, .85); }
+.pxk.near { box-shadow: inset 0 0 0 1px rgba(240, 180, 77, .35); } .pxk.over { box-shadow: inset 0 0 0 1px rgba(239, 91, 105, .45); }
+.px-kv { font-size: 18px; font-variant-numeric: tabular-nums; } .px-kv small { font-size: 12px; color: var(--t3); }
+.px-alert { margin: 10px 0 0; padding: 8px 10px; font-size: 13.5px; color: var(--t1); background: rgba(240, 180, 77, .08); box-shadow: inset 2px 0 0 #F0B44D; }
+.pxk.over .px-alert { background: rgba(239, 91, 105, .08); box-shadow: inset 2px 0 0 #EF5B69; }
+.px-gi, .px-sug { margin: 8px 0 0; font-size: 13.5px; color: var(--t2); } .px-gi b, .px-sug b { color: var(--t1); } .px-sug small { color: var(--t3); }
+.px-ws { display: grid; gap: 8px; margin: 12px 0 4px; }
+.px-w { padding: 8px 10px; background: var(--s2); box-shadow: inset 0 0 0 1px var(--line); }
+.px-w b { font-size: 12.5px; letter-spacing: .04em; color: #F0AD57; } .px-w p { margin: 3px 0 0; font-size: 13px; color: var(--t2); }
+.px-mix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 8px; }
+.px-mix div { display: grid; gap: 2px; padding: 10px 6px; text-align: center; background: var(--s2); box-shadow: inset 0 0 0 1px var(--line); }
+.px-mix b { font-size: 20px; font-variant-numeric: tabular-nums; } .px-mix span { font-size: 11px; color: var(--t3); }
+.pxp summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.pxp summary::-webkit-details-marker { display: none; }
+.pxp .check { margin: 0; } .pxp-t { flex: 1; display: grid; gap: 2px; } .pxp-t small { color: var(--t2); font-size: 12.5px; }
+.pxp-st { width: 8px; height: 8px; border-radius: 50%; background: var(--s3); box-shadow: inset 0 0 0 1px var(--line); }
+.pxp-st.ok { background: #48C78E; box-shadow: none; }
+.pxp.high { box-shadow: inset 2px 0 0 rgba(164, 122, 255, .6); } .pxp.optional { opacity: .9; }
+.pxp.done .pxp-t b { color: var(--t2); }
+.pxp p { font-size: 13.5px; color: var(--t2); margin: 10px 0 0; } .pxp p b { color: var(--t1); }
+.px-badge { justify-self: start; margin: 2px 0; padding: 2px 8px; font: 700 10.5px/1.4 var(--font); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: #C1A8FF; background: rgba(135, 89, 232, .14); border-radius: 999px; }

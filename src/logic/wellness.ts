@@ -2,7 +2,9 @@
 import type { Sex } from './calc.ts';
 
 // ---- Hydration ---------------------------------------------------------------
-export interface Drink { id: string; time: string; ml: number; kind: string }
+/** `na` mg sodium, `glu` g glucose, `iso`: a drink with electrolytes or glucose (2026-12-09), which does not count
+ *  toward the kidneys' hour of plain water. Older drinks have none of them: plain. */
+export interface Drink { id: string; time: string; ml: number; kind: string; na?: number; glu?: number; iso?: boolean; temp?: number }
 export interface SweatTest { id: string; date: string; pre: number; post: number; fluidL: number; urineL: number; hours: number; note: string }
 
 export const sweatLoss = (t: Pick<SweatTest, 'pre' | 'post' | 'fluidL' | 'urineL'>) => t.pre - t.post + t.fluidL - t.urineL;
@@ -50,8 +52,8 @@ export function analyseStack(list: Supp[]): StackIssue[] {
 }
 
 // ---- Micronutrients -----------------------------------------------------------
-/** Same order as MICROS in scripts/build-foods.mjs. */
-export const MICRO_KEYS = ['vitA', 'vitC', 'vitD', 'vitE', 'vitK', 'b1', 'b2', 'b3', 'b6', 'b12', 'folate', 'ca', 'mg', 'k', 'na', 'fe', 'zn', 'se', 'p'] as const;
+/** Same order as MICROS in scripts/build-foods.mjs, then fructose, glucose, EPA and DHA in grams (scripts/patch-foods-extra.mjs). */
+export const MICRO_KEYS = ['vitA', 'vitC', 'vitD', 'vitE', 'vitK', 'b1', 'b2', 'b3', 'b6', 'b12', 'folate', 'ca', 'mg', 'k', 'na', 'fe', 'zn', 'se', 'p', 'fru', 'glu', 'epa', 'dha'] as const;
 export type MicroKey = (typeof MICRO_KEYS)[number] | 'iodine';
 
 export interface MicroDef { key: MicroKey; name: string; unit: string; group: 'v' | 'm'; ref: (sex: Sex, age: number) => number; sources: string; limit?: boolean }

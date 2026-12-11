@@ -88,6 +88,7 @@ function home() {
   </div>
   ${pmSect('Plan și sănătate')}
   <div class="list">
+    ${listRow('data-tab="viada"', 'Motorul Viada', s.viada.engine === 'viada' ? 'Activ · nutriție hibridă după Alex Viada' : 'Chestionar, decizie, raport · după Alex Viada')}
     ${listRow('data-tab="plan"', 'Planul meu', `${n0(s.plan!.macros.kcal)} kcal pe zi · profil, check-in, backup`)}
     ${listRow('data-tab="chal"', 'Provocări 0', (() => { const n = (s.challenges ?? []).filter((c) => !c.result).length; return n ? `${n} în desfășurare` : 'Zahăr, fast-food, junk food: 7, 14, 21 sau 28 de zile'; })())}
     ${listRow('data-tab="pept"', 'Peptide', s.glp1.on ? `Semaglutidă ${String(s.glp1.mg).replace('.', ',')} mg pe săptămână` : 'Semaglutidă și tratamentele cu medicul')}

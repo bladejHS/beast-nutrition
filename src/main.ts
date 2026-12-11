@@ -30,6 +30,7 @@ import { dayMeals, totals } from './logic/store.ts';
 import { trendAlpha, weightTrend } from './logic/trend.ts';
 import { addDays } from './logic/review.ts';
 import { followToday, todayAction, todayBind, todayHtml } from './screens/today.ts';
+import { viadaAction, viadaChange, viadaHome, viadaHtml, viadaInput, viadaOpen, viadaSubmit } from './screens/viada.ts';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const sheet = document.querySelector<HTMLElement>('#sheet')!;
@@ -96,7 +97,7 @@ const ICONS = {
 type Main = keyof typeof ICONS;
 // 2026-11-12, fewer places: Azi, the meal plan, the body, and everything else under "Mai mult" (Fuel's tools and the plan)
 const TAB_NAME: Record<Main, string> = { azi: 'Azi', mese: 'Mese', cicl: 'Carb', cook: 'Cookbook', corp: 'Corp', fuel: 'Mai mult' };
-const home = (t: Tab): Main => (t === 'post' || t === 'minte' || t === 'plan' || t === 'glp1' || t === 'pept' || t === 'cjc' || t === 'chal' ? 'fuel' : t);
+const home = (t: Tab): Main => (t === 'post' || t === 'minte' || t === 'plan' || t === 'glp1' || t === 'pept' || t === 'cjc' || t === 'chal' || t === 'viada' ? 'fuel' : t);
 
 /** The living pictures (heroBand in parts.ts), drawn by the arena engine the opening loads. */
 function mountHero(root: HTMLElement) {
@@ -167,7 +168,7 @@ function render() {
   kitchen();
   if (goalSync()) commit();
   if (tab === 'cicl' && !s.fuel.cycling) tab = 'azi';
-  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, minte: mindHtml, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml };
+  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, minte: mindHtml, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml, viada: viadaHtml };
   // the light of the hour on the living pictures: cold in the morning, warm in the evening, darker at night
   const hr = new Date().getHours();
   document.documentElement.dataset.tod = hr >= 5 && hr < 10 ? 'morning' : hr >= 10 && hr < 17 ? 'day' : hr >= 17 && hr < 22 ? 'evening' : 'night';
@@ -201,15 +202,17 @@ document.addEventListener('click', (ev) => {
   if (el.dataset['tab']) {
     // A tab always leads to its first screen, also from deep inside it.
     if (el.dataset['tab'] === 'fuel') { fuelHome(); if (el.dataset['sub']) fuelSub(el.dataset['sub']); }
+    if (el.dataset['tab'] === 'viada') { viadaHome(); viadaOpen(el.dataset['vgo']); }
     tab = el.dataset['tab'] as Tab; ctx.fresh = true; render(); scrollTo(0, 0);
     return;
   }
-  if (chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || physioAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
+  if (viadaAction(el) || chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || physioAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
   logAction(el);
 });
 
 document.addEventListener('input', (ev) => {
   const t = ev.target as HTMLInputElement;
+  if (viadaInput(t)) return;
   logInput(t);
   cookInput(t);
   if (cjcInput(t)) return;
@@ -219,9 +222,16 @@ document.addEventListener('input', (ev) => {
 
 document.addEventListener('change', async (ev) => {
   const t = ev.target as HTMLInputElement;
+  if (viadaChange(t)) return;
   if (t.id === 'mfp' && t.files?.length) { await importMfp([...t.files]); t.value = ''; return; }
   if (t.id !== 'imp' || !t.files?.[0]) return;
   importBackup(await t.files[0].text(), (next) => { s = next; });
+});
+
+// the engine's forms (screens/viada.ts) are handled here, so a redraw never leaves one without its listener
+document.addEventListener('submit', (ev) => {
+  const f = ev.target;
+  if (f instanceof HTMLFormElement && /^v(suppf|gif|dayf)$/.test(f.id)) { ev.preventDefault(); viadaSubmit(f); }
 });
 
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });

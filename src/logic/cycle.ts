@@ -17,7 +17,14 @@ export interface CycleIn {
   pattern?: (Demand | null)[];
   /** An easy day before a HIGH day gets a moderate share. On unless turned off. */
   prefuel?: boolean;
+  /** 2026-12-11: the Viada engine's own week (Monday first). When set, it replaces the plan's carb cycling. */
+  viada?: ViadaDay[];
 }
+
+/** One weekday of the Viada engine's week, already shaped by its CarbCyclingEngine. */
+export interface ViadaDay { kcal: number; p: number; c: number; f: number; fiber: number; demand: Demand; label: string }
+
+const fromViada = (v: ViadaDay): DayTarget => ({ kcal: v.kcal, p: v.p, c: v.c, f: v.f, fiberMin: Math.max(10, v.fiber - 5), fiberMax: v.fiber + 10, kind: 'normal', label: v.label });
 
 /** The class of one day, by the rules in force. */
 export function rateDay(x: CycleIn, d: string, weekdayIdx: number): DayPlan {
@@ -49,6 +56,15 @@ export function cycleWeek(x: CycleIn, monday: string): { days: FuelDay[]; plans:
     const c = dayTarget(x.plan, d).c;
     locked[d] = s ? { c: s.c, base: s.b ?? s.c, p: s.p, f: s.f } : { c, base: c };
   }
+  if (x.viada) {
+    const v = x.viada;
+    const days = Object.keys(plans).map((date, i): FuelDay => {
+      const day = v[i], t = fromViada(day), snap = date < x.today ? x.snap[date] : undefined;
+      if (snap) return { ...t, c: snap.c, p: snap.p, f: snap.f, kcal: snap.kcal, date, demand: snap.demand, shift: 0, planC: snap.b ?? snap.c, fixed: true, prefuel: false };
+      return { ...t, date, demand: day.demand, shift: 0, planC: t.c, fixed: false, prefuel: false };
+    });
+    return { plans, days };
+  }
   const demand = (d: string) => (d < x.today && x.snap[d]?.demand) || plans[d]!.rating.demand;
   const nextHigh = (d: string) => {
     if (x.prefuel === false) return false;
@@ -62,6 +78,7 @@ export function cycleWeek(x: CycleIn, monday: string): { days: FuelDay[]; plans:
 export function targetOn(x: CycleIn, date: string): DayTarget {
   const snap = x.snap[date];
   if (date < x.today && snap) return { ...dayTarget(x.plan, date), c: snap.c, kcal: snap.kcal, p: snap.p, f: snap.f, fiberMin: Math.round(snap.kcal / 100), fiberMax: Math.round((snap.kcal / 1000) * 15) };
+  if (x.viada) return fromViada(x.viada[weekdayOf(date)]);
   if (!x.cycling) return dayTarget(x.plan, date);
   return cycleWeek(x, mondayOf(date)).days.find((d) => d.date === date)!;
 }

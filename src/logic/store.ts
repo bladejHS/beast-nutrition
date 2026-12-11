@@ -16,6 +16,7 @@ import { MICRO_KEYS, type Drink, type Measure, type MicroKey, type Supp, type Sw
 import type { Meal, Prefs } from './mealplan.ts';
 import type { Report } from './report.ts';
 import { freshPhysio, type Physio } from './physio.ts';
+import { freshViada, type ViadaState } from './viada/store.ts';
 
 export interface Entry {
   id: string; name: string; g: number; kcal: number; p: number; c: number; f: number; fiber: number; m?: Partial<Record<MicroKey, number>>;
@@ -111,6 +112,8 @@ export interface State {
   pilot?: { on: boolean; last?: string; log: PilotEntry[] };
   /** Glycogen, digestion, kidneys, electrolytes and the non-protein supplements (logic/physio.ts, 2026-12-09). */
   physio: Physio;
+  /** The Viada engine: onboarding, decisions, monitoring (logic/viada, 2026-12-11). Off ('norton') until activated. */
+  viada: ViadaState;
 }
 
 /** One thing the pilot did, kept so Corp can show a log of it and the user can undo the last one. */
@@ -122,7 +125,7 @@ export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, 
   fast: freshFasting(),
   fuel: { cycling: false, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, shopDone: [], packs: {},
     mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
-  drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [], pilot: { on: false, log: [] }, physio: freshPhysio() });
+  drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [], pilot: { on: false, log: [] }, physio: freshPhysio(), viada: freshViada() });
 
 /** Saved states from older versions get the fields added since. */
 function withDefaults(d: Partial<State>): State {
@@ -138,7 +141,7 @@ function withDefaults(d: Partial<State>): State {
   const rp = { high: 1.33, moderate: 1, low: 0.67, rest: 0.33 };
   const g = d.fuel?.factors;
   if (g && (Object.keys(rp) as (keyof typeof rp)[]).every((k) => g[k] === rp[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
-  return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel }, physio: { ...base.physio, ...d.physio } };
+  return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel }, physio: { ...base.physio, ...d.physio }, viada: { ...base.viada, ...d.viada } };
 }
 
 export function load(): State {

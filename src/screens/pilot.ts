@@ -100,6 +100,8 @@ export function runPilot(): void {
   const today = ctx.today();
   if (ranFor === today || !s.plan || !s.profile) return;
   ranFor = today;
+  // 2026-12-11: with the Viada engine on, its weekly review owns the adjustments; two voices would double a change
+  if (s.viada.engine === 'viada') return;
   s.pilot ??= { on: false, log: [] };
   if (!s.pilot.on) return;
   const o = decision();

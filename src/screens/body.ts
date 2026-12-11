@@ -48,6 +48,7 @@ function trendChart(points: TrendPoint[], rate = 0, road?: (d: string) => number
 
 function reviewCard() {
   const s = ctx.get();
+  if (s.viada.engine === 'viada') return '<section class="card"><h2>Check-in săptămânal</h2><p class="hint">Motorul Viada e activ: check-in-ul și ajustările se fac în Mai mult → Motorul Viada, pe săptămâni întregi.</p><button class="ghost wide" data-tab="viada">Deschide motorul</button></section>';
   const plan = s.plan!;
   const today = ctx.today();
   const r = review(plan, finishedWeeks(s.weights, today), s.checkins);

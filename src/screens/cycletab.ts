@@ -64,6 +64,8 @@ export function cycleTabHtml(): string {
       <td class="n"><b>${n0(d.c)}</b><small>g carbo</small></td>
       <td class="n"><b>${n0(d.kcal)}</b><small>kcal</small></td></tr>`).join('');
   const s = ctx.get(), manual = s.fuel.mode === 'manual';
+  // the Viada engine sets every day itself (logic/viada/macros.ts); Norton's day types and the picker would not apply
+  const viada = s.viada.engine === 'viada';
   const week = fuelWeek(mondayOf(today));
   const lv = levels(week.days);
   /** Monday = 0, so a date lines up with the week template the user edits. */
@@ -86,6 +88,7 @@ export function cycleTabHtml(): string {
     const when = i === 0 ? 'Azi' : i === 1 ? 'Mâine' : `Poimâine, ${dayLong(days[i]!.date).split(', ')[0]},`;
     return `<p class="hint pad">${when} e zi HIGH: ${n0(days[i]!.c)} g de carbohidrați. A doua zi cântarul urcă de obicei cu 0,5–1,5 kg și se așază în 2–4 zile. E apă legată de glicogen, nu grăsime; nu tăia nimic pentru ea.</p>`;
   })()}
+  ${viada ? `${pmSect('Motorul Viada')}<section class="card"><p class="hint">Zilele vin din motorul Viada: fiecare zi primește calorii, carbohidrați, proteine și grăsimi după antrenamentele ei, iar zilele cu sesiuni critice sunt protejate de deficit.</p><button class="ghost wide" data-tab="viada">Vezi de ce, zi cu zi</button></section>` : `
   ${pmSect('Macronutrienți pe tip de zi')}
   <section class="card">
     ${fuelBars(lv.map((x) => ({ name: x.name, kind: x.lv, c: x.c, kcal: x.kcal, used: x.used })))}
@@ -96,13 +99,14 @@ export function cycleTabHtml(): string {
     <p class="hint">Aceleași șapte zile ca sus, în aceeași ordine. ${manual ? 'Alegerea ta se aplică în fiecare săptămână în ziua aceea, de azi înainte; zilele trecute rămân cum au fost.' : 'Acum alege aplicația, după antrenamente. Cum atingi o zi, treci pe alegerea ta.'}</p>
     ${manual ? '<button class="ghost wide" data-cyc="auto">Lasă aplicația să aleagă după antrenamente</button>' : ''}
   </section>
+  `}
   ${pmSect('Valul, în mișcare')}
   <div class="hero-stage" aria-hidden="true"><canvas class="hero-cv" data-kind="carbs" data-j="${esc(JSON.stringify({ c: days.map((d) => d.c), d: days.map((d) => (d.date === today ? 'AZI' : dayShort(d.date).slice(0, 2).toUpperCase())), t: days.map((d) => d.demand), now: 0, intro: !ran }))}"></canvas></div>
   ${pmSect('Următoarele 7 zile')}
   <section class="card cyc-card"><table class="cyc-t">
     <thead><tr><th>Ziua</th><th>Tipul zilei</th><th class="n">Carbo</th><th class="n">Calorii</th></tr></thead>
     <tbody>${rows}</tbody></table>
-    <p class="hint">În fiecare zi: ${n0(days[0]!.p)} g proteine, ${n0(days[0]!.f)} g grăsimi. Media carbohidraților: ${avg} g pe zi. Fiecare săptămână, de luni până duminică, are exact carbohidrații și caloriile planului. ${count.map(([k, n]) => `${n} ${k === 'high' ? 'HIGH' : k === 'moderate' ? 'MODERATE' : k === 'low' ? 'LOWER' : 'RECOVERY'}`).join(', ')}.</p>
+    <p class="hint">${viada ? `Motorul Viada: ${n0(days[0]!.p)} g proteine pe zi; grăsimile și caloriile se potrivesc fiecărei zile. Media carbohidraților: ${avg} g pe zi.` : `În fiecare zi: ${n0(days[0]!.p)} g proteine, ${n0(days[0]!.f)} g grăsimi. Media carbohidraților: ${avg} g pe zi. Fiecare săptămână, de luni până duminică, are exact carbohidrații și caloriile planului. ${count.map(([k, n]) => `${n} ${k === 'high' ? 'HIGH' : k === 'moderate' ? 'MODERATE' : k === 'low' ? 'LOWER' : 'RECOVERY'}`).join(', ')}.`}</p>
   </section>
   ${pmSect('Cum se face corect')}
   <section class="card">

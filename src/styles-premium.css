@@ -257,3 +257,42 @@ textarea { font-size: 16px; }
 .dq-r > em b { color: var(--t1); font-weight: 800; }
 .dq .fib { margin: 8px 0 0; font-size: 13px; }
 @media (max-width: 360px) { .dq-r { grid-template-columns: 10px minmax(0, 1fr) auto; } .dq-r > em { grid-column: 2 / -1; text-align: left; } }
+
+/* Motorul Viada (screens/viada.ts, 2026-12-11) */
+.vdots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 12px 0; }
+.vdot { min-height: 40px; padding: 0; background: var(--s1); color: var(--t2); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; font-size: 13px; }
+.vdot.full { color: var(--t1); box-shadow: inset 0 0 0 1px var(--sky); }
+.vdot.on { background: var(--act); color: #fff; box-shadow: none; }
+.vform .field:first-child { margin-top: 0; }
+.vfield small { text-transform: none; letter-spacing: 0; }
+.vreq { font-style: normal; color: var(--sky); margin-left: 6px; }
+.vunk { margin-top: 6px; min-height: 36px; padding: 0 12px; background: transparent; color: var(--t2); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; }
+.vunk.on { color: var(--t1); box-shadow: inset 0 0 0 1.5px var(--sky); }
+.vnav { display: flex; gap: 10px; justify-content: space-between; margin: 16px 0 24px; }
+.vnav > * { flex: 1; }
+.vses { padding: 10px 0; border-top: 1px solid var(--line); }
+.vses p { margin: 0; }
+.vses small { color: var(--t2); }
+.vact h2 { margin: 4px 0 6px; }
+.vcase { margin: 0; color: var(--sky); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.vsteps { margin: 10px 0; padding-left: 20px; color: var(--t2); }
+.vsteps li { margin: 4px 0; }
+.vconf { margin: 12px 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.vconf p { margin: 4px 0; }
+.vprov { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; vertical-align: middle; white-space: nowrap; }
+.vprov.book { background: rgba(108, 192, 255, .16); color: var(--sky); }
+.vprov.derived { background: rgba(164, 122, 255, .18); color: #c3a8ff; }
+.vprov.ext { background: rgba(255, 196, 92, .14); color: #ffcf7a; }
+.vprov.mine { background: rgba(92, 220, 150, .14); color: #7fe3ad; }
+.vlegend { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.vtrace { padding: 8px 0; border-top: 1px solid var(--line); }
+.vtrace summary { cursor: pointer; }
+.vtrace p { margin: 4px 0; color: var(--t2); font-size: 14px; }
+.vnotes { margin: 10px 0 0; padding-left: 18px; color: var(--t2); font-size: 14px; }
+.vday { border-top: 1px solid var(--line); padding: 8px 0; }
+.vday summary { display: flex; justify-content: space-between; gap: 8px; cursor: pointer; }
+.vday summary em { font-style: normal; color: var(--t2); white-space: nowrap; }
+.vday ul { margin: 6px 0 0; padding-left: 18px; color: var(--t2); font-size: 14px; }
+.vsym { border: 0; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.vsym legend { color: var(--t2); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+.vtoday p { margin: 4px 0; }

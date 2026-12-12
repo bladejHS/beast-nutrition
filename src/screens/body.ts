@@ -1,10 +1,8 @@
 /* Corp: the scale, the weekly decision, the check-in and the measurements. */
 import { photosBind, photosCard } from './photos.ts';
-import { pilotCard } from './pilot.ts';
 import { audioOn, transformCard, trendNow, trophyCheck, trophyInit, weighReveal } from './show.ts';
-import { ctx, esc, n0, n1, nb, parseNum } from '../app.ts';
-import { kcalFloor, shiftCarbsFat } from '../logic/calc.ts';
-import { addDays, finishedWeeks, mondayOf, review, type CheckIn } from '../logic/review.ts';
+import { ctx, n1, nb, parseNum } from '../app.ts';
+import { addDays, finishedWeeks, mondayOf, type CheckIn } from '../logic/review.ts';
 import { chartRange, trendAlpha, trendChange, weightTrend, type TrendPoint } from '../logic/trend.ts';
 import { fatMass, type Measure } from '../logic/wellness.ts';
 import { STOP_WEEKS } from '../logic/goal.ts';
@@ -46,24 +44,11 @@ function trendChart(points: TrendPoint[], rate = 0, road?: (d: string) => number
     <text x="${L}" y="${H - 4}">${shortDate(points[0]!.date)}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${shortDate(end.date)}</text></svg>`;
 }
 
+/** 2026-12-12, Viada only: the week's decision lives in the engine's weekly review, never here. */
 function reviewCard() {
   const s = ctx.get();
-  if (s.viada.engine === 'viada') return '<section class="card"><h2>Check-in săptămânal</h2><p class="hint">Motorul Viada e activ: check-in-ul și ajustările se fac în Mai mult → Motorul Viada, pe săptămâni întregi.</p><button class="ghost wide" data-tab="viada">Deschide motorul</button></section>';
-  const plan = s.plan!;
-  const today = ctx.today();
-  const r = review(plan, finishedWeeks(s.weights, today), s.checkins);
-  // One decision per week: the new target needs a full week before anyone can judge it.
-  const applied = plan.adjustments.filter((a) => a.date >= mondayOf(today)).at(-1);
-  // with the pilot on, the week's decision is its job: two voices proposing two different cuts is how a user ends
-  // up eating 15% less twice in the same week (2026-11-22)
-  const piloted = !!s.pilot?.on;
-  const act = r.pct == null ? '' : piloted
-    ? '<p class="hint">Pilotul se ocupă de ajustări: schimbă ținta singur, din întreținerea măsurată, cel mult o dată la șapte zile. Oprește-l din Carb Cycling → Reguli dacă vrei să decizi tu.</p>'
-    : applied
-    ? `<p class="hint">Ai aplicat ${applied.pct > 0 ? '+' : '−'}${Math.abs(applied.pct)}% săptămâna asta. Următoarea decizie vine după o săptămână întreagă cu noua țintă.</p>`
-    : `<button class="primary wide" data-apply="${r.pct}" data-note="${esc(r.note ?? '')}">Aplică ${r.pct > 0 ? '+' : '−'}${Math.abs(r.pct)}% la carbohidrați și grăsimi</button>`;
-  const rev = r.suggestReverse ? '<button class="primary wide" data-phase="reverse">Treci la reverse diet</button>' : '';
-  return `<section class="card review ${r.level}"><h2>${esc(r.title)}</h2><p>${esc(r.body.replace(/(\d)\.(\d)/g, '$1,$2'))}</p>${act}${rev}</section>`;
+  const on = s.viada.engine === 'viada';
+  return `<section class="card"><h2>Decizia săptămânii</h2><p class="hint">${on ? 'Ajustările le face Motorul Viada, la check-in-ul de pe săptămâni întregi: ritmul, foamea, energia și antrenamentul, nu doar cântarul.' : 'Activează planul Viada ca să primești decizia săptămânală.'}</p><button class="ghost wide" data-tab="viada">${on ? 'Deschide motorul' : 'Completează chestionarul'}</button></section>`;
 }
 
 function weighCard(points: TrendPoint[]) {
@@ -170,7 +155,6 @@ export function bodyHtml() {
   ${pmSect('Ținta')}
   ${goalCard()}
   ${pmSect('Decizia săptămânii')}
-  ${pilotCard(true)}
   ${reviewCard()}
   ${pmSect('Cântarul')}
   ${weighCard(points)}
@@ -183,26 +167,9 @@ export function bodyHtml() {
   ${photosCard()}</div>`;
 }
 
-/** The only way the plan's numbers move from here: one change a week, never under the floor, and it can be undone. */
-function applyStep(pct: number, note: string) {
-  const s = ctx.get();
-  const plan = s.plan!;
-  const today = ctx.today();
-  const floor = kcalFloor(s.profile!.sex);
-  const to = shiftCarbsFat(plan.macros, pct);
-  if (pct < 0 && to.kcal < floor) { ctx.toast(`Ținta ar ajunge la ${n0(to.kcal)} kcal, sub limita de ${n0(floor)}. Alege o pauză de dietă sau reverse.`); return; }
-  const before = { macros: plan.macros, maintenance: plan.maintenance, adjustments: plan.adjustments };
-  plan.adjustments = [...plan.adjustments, { date: today, pct, note, from: plan.macros.kcal, to: to.kcal }];
-  plan.macros = to;
-  if (plan.phase !== 'cut') plan.maintenance = to.kcal;
-  ctx.commit(); ctx.render();
-  ctx.toast(`Noua țintă: ${n0(to.kcal)} kcal.`, () => { Object.assign(plan, before); ctx.commit(); ctx.render(); });
-}
-
 export function bodyAction(el: HTMLElement): boolean {
   const d = el.dataset;
   if (d['weigh'] != null) { openWeigh(); return true; }
-  if (d['apply']) { applyStep(Number(d['apply']), d['note'] ?? ''); return true; }
   if (d['range']) { range = Number(d['range']); ctx.render(); return true; }
   return false;
 }

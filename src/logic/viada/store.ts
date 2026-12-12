@@ -1,5 +1,6 @@
 /* What the Viada engine keeps between visits (2026-12-11), and how an active plan becomes the app's Plan and week.
-   The Norton plan in force when the engine was switched on is kept, so "back to Norton" restores it exactly. */
+   2026-12-12, the user: "elimină vechiul sistem, mergem doar pe Alex Viada". Viada is the only engine: there is no way
+   back to the Norton plan. `engine` stays in the saved data and now means "a Viada plan has been activated". */
 import type { Plan, Profile } from '../calc.ts';
 import type { ViadaDay } from '../cycle.ts';
 import type { Demand } from '../training.ts';
@@ -39,10 +40,9 @@ export interface ViadaState {
   changes: PlanChange[];
   records: PlanRecord[];
   activeId: string | null;
-  nortonBackup: { profile: Profile; plan: Plan; cycling?: boolean; meals?: 3 | 4 | 5 } | null;
 }
 
-export const freshViada = (): ViadaState => ({ engine: 'norton', answers: {}, stage: 0, supps: [], gi: [], daily: {}, reviews: {}, adjustPct: 0, changes: [], records: [], activeId: null, nortonBackup: null });
+export const freshViada = (): ViadaState => ({ engine: 'norton', answers: {}, stage: 0, supps: [], gi: [], daily: {}, reviews: {}, adjustPct: 0, changes: [], records: [], activeId: null });
 
 export const DEMAND_OF: Record<DayClass, Demand> = { competition: 'high', long_endurance: 'high', double: 'high', hi_endurance: 'high', strength: 'moderate', li_endurance: 'moderate', recovery: 'low', rest: 'rest' };
 
@@ -72,7 +72,7 @@ export function toPlan(r: PlanRecord, startDate: string, old: Plan | null): Plan
   };
 }
 
-/** The Profile the rest of the app reads. Body fat stays the athlete's answer; when there is none, the Norton profile's
+/** The Profile the rest of the app reads. Body fat stays the athlete's answer; when there is none, the earlier profile's
  *  value is kept (or a BMI-based estimate as the last resort), only for the screens built on it, never for this engine. */
 export function toProfile(a: Answers, old: Profile | null): Profile | null {
   const kg = a['weightKg'], cm = a['heightCm'], age = a['age'], sex = a['sex'];

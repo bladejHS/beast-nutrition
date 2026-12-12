@@ -19,13 +19,12 @@ import { glp1Action, glp1Html } from './screens/glp1.ts';
 import { peptidesAction, peptidesHtml } from './screens/peptides.ts';
 import { chalAction, chalHtml } from './screens/challenge.ts';
 import { cjcAction, cjcHtml, cjcInput } from './screens/cjc.ts';
-import { pilotBind, runPilot } from './screens/pilot.ts';
 import { goalAction, goalBind, goalSync, labsAction, labsBind, stackAction } from './screens/extra.ts';
 import { back } from './screens/parts.ts';
 import { logAction, logInput } from './screens/log.ts';
 import { mineAction } from './screens/mine.ts';
 import { streakAction } from './screens/streak.ts';
-import { importBackup, importMfp, isEditing, mindHtml, planAction, planHtml, setupBind, setupHtml } from './screens/plan.ts';
+import { importBackup, importMfp, planAction, planHtml } from './screens/plan.ts';
 import { dayFuel, freshFuel, kitchen, mealSlots, syncFuel } from './screens/state.ts';
 import { dayMeals, totals } from './logic/store.ts';
 import { trendAlpha, weightTrend } from './logic/trend.ts';
@@ -98,7 +97,7 @@ const ICONS = {
 type Main = keyof typeof ICONS;
 // 2026-11-12, fewer places: Azi, the meal plan, the body, and everything else under "Mai mult" (Fuel's tools and the plan)
 const TAB_NAME: Record<Main, string> = { azi: 'Azi', mese: 'Mese', cicl: 'Carb', cook: 'Cookbook', corp: 'Corp', fuel: 'Mai mult' };
-const home = (t: Tab): Main => (t === 'post' || t === 'minte' || t === 'plan' || t === 'glp1' || t === 'pept' || t === 'cjc' || t === 'chal' || t === 'viada' ? 'fuel' : t);
+const home = (t: Tab): Main => (t === 'post' || t === 'plan' || t === 'glp1' || t === 'pept' || t === 'cjc' || t === 'chal' || t === 'viada' ? 'fuel' : t);
 
 /** The living pictures (heroBand in parts.ts), drawn by the arena engine the opening loads. */
 function mountHero(root: HTMLElement) {
@@ -163,13 +162,14 @@ let swapNext = false;
 const SWAP_F = new Set(['mday', 'mwk', 'dd', 'wk', 'wpick', 'tday', 'tgo', 'cv', 'mic', 'sub']);
 
 function render() {
-  if (!s.profile || !s.plan || isEditing()) { dock.hide(); app.innerHTML = setupHtml(); setupBind(); return; }
+  // 2026-12-12, Viada only: with no plan yet the app is the engine's questionnaire, until its plan is activated
+  if (!s.profile || !s.plan) { dock.hide(); app.innerHTML = `<main>${viadaHtml()}<section class="card"><h2>Ai deja date?</h2><p class="hint">Încarcă un backup NUTRIX și îți revin mesele, cântăririle și planul.</p><label class="ghost file wide">Încarcă backup<input type="file" id="imp" accept="application/json"></label></section></main>`; afterRender(app); return; }
   freshFuel();
   syncFuel();
   kitchen();
   if (goalSync()) commit();
   if (tab === 'cicl' && !s.fuel.cycling) tab = 'azi';
-  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, minte: mindHtml, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml, viada: viadaHtml };
+  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml, viada: viadaHtml };
   // the light of the hour on the living pictures: cold in the morning, warm in the evening, darker at night
   const hr = new Date().getHours();
   document.documentElement.dataset.tod = hr >= 5 && hr < 10 ? 'morning' : hr >= 10 && hr < 17 ? 'day' : hr >= 17 && hr < 22 ? 'evening' : 'night';
@@ -188,7 +188,7 @@ function render() {
   if (tab === 'azi') chapterCheck();
   if (tab === 'azi') todayBind();
   if (tab === 'corp') { bodyBind(); goalBind(); }
-  fuelBind(); fastBind(); labsBind(); pilotBind(); physioBind();
+  fuelBind(); fastBind(); labsBind(); physioBind();
   ctx.fresh = false;
 }
 
@@ -238,7 +238,7 @@ document.addEventListener('submit', (ev) => {
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
 
 // An app left open overnight must not keep logging on yesterday.
-const wake = () => { if (document.visibilityState === 'visible' && followToday()) { render(); runPilot(); } };
+const wake = () => { if (document.visibilityState === 'visible' && followToday()) render(); };
 document.addEventListener('visibilitychange', wake);
 addEventListener('focus', wake);
 
@@ -284,5 +284,3 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 followToday();
 if (s.profile && s.plan) trophyInit();
 render();
-// the pilot looks once a day, after the first screen is up (screens/pilot.ts)
-setTimeout(() => runPilot(), 1200);

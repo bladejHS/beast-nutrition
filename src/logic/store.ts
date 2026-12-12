@@ -108,11 +108,11 @@ export interface State {
   rx: Rx[];
   /** Provocări 0 Zahăr / Fast-food / Junk food (logic/challenge.ts). */
   challenges: Chal[];
-  /** The pilot: it changes the target by itself when `on` (logic/autopilot.ts). */
+  /** The Norton pilot's switch and log, removed 2026-12-12 (Viada only); kept so old saves and backups still load. */
   pilot?: { on: boolean; last?: string; log: PilotEntry[] };
   /** Glycogen, digestion, kidneys, electrolytes and the non-protein supplements (logic/physio.ts, 2026-12-09). */
   physio: Physio;
-  /** The Viada engine: onboarding, decisions, monitoring (logic/viada, 2026-12-11). Off ('norton') until activated. */
+  /** The Viada engine, the only one since 2026-12-12: onboarding, decisions, monitoring (logic/viada). 'norton' = no Viada plan activated yet. */
   viada: ViadaState;
 }
 

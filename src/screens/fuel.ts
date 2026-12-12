@@ -88,14 +88,13 @@ function home() {
   </div>
   ${pmSect('Plan și sănătate')}
   <div class="list">
-    ${listRow('data-tab="viada"', 'Motorul Viada', s.viada.engine === 'viada' ? 'Activ · nutriție hibridă după Alex Viada' : 'Chestionar, decizie, raport · după Alex Viada')}
-    ${listRow('data-tab="plan"', 'Planul meu', `${n0(s.plan!.macros.kcal)} kcal pe zi · profil, check-in, backup`)}
+    ${listRow('data-tab="viada"', 'Motorul Viada', s.viada.engine === 'viada' ? 'Activ · nutriție hibridă după Alex Viada' : 'De activat · completează chestionarul')}
+    ${listRow('data-tab="plan"', 'Planul meu', `${n0(s.plan!.macros.kcal)} kcal pe zi, media · MyFitnessPal, backup`)}
     ${listRow('data-tab="chal"', 'Provocări 0', (() => { const n = (s.challenges ?? []).filter((c) => !c.result).length; return n ? `${n} în desfășurare` : 'Zahăr, fast-food, junk food: 7, 14, 21 sau 28 de zile'; })())}
     ${listRow('data-tab="pept"', 'Peptide', s.glp1.on ? `Semaglutidă ${String(s.glp1.mg).replace('.', ',')} mg pe săptămână` : 'Semaglutidă și tratamentele cu medicul')}
     ${listRow('data-mine="list"', 'Alimentele mele', s.custom.length ? `${s.custom.length} salvate` : 'Adaugi tu valorile de pe etichetă')}
     ${listRow('data-f="sub" data-v="labs"', 'Analize', s.labs.length ? `${new Set(s.labs.map((r) => r.marker)).size} analize · ultima pe ${dayLong(s.labs.map((r) => r.date).sort().at(-1)!).toLowerCase()}` : 'HbA1c, feritină, vitamina D, testosteron')}
     ${listRow('data-f="sub" data-v="micro"', 'Micronutrienți', 'Vitamine și minerale din ce ai notat')}
-    ${listRow('data-tab="minte"', 'Mentalitate', 'Cele 12 principii din Fat Loss Forever')}
     ${listRow('data-dock-tilt', 'Bara de jos: lumină la înclinare', (() => { try { return localStorage.getItem('bn:tilt') === '1'; } catch { return false; } })() ? 'Pornită · atinge ca s-o oprești' : 'Oprită · lumina de pe bară urmează telefonul')}
   </div>
   ${t.linked ? '' : '<p class="hint more-note">Niciun plan publicat pe acest telefon, așa că folosesc săptămâna din HYBRID (Sistemul 2).</p>'}`;

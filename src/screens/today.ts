@@ -27,7 +27,7 @@ import { streakButton } from './streak.ts';
 import { chalTodayCard } from './challenge.ts';
 import { openEntryEdit } from './entryedit.ts';
 import { fuelStatusCard } from './physio.ts';
-import { viadaTodayCard } from './viada.ts';
+import { viadaPendingCard, viadaTodayCard } from './viada.ts';
 
 let date = '';
 let seen = '';
@@ -308,7 +308,7 @@ export function todayHtml() {
   ${numbers(d, t, sum)}
   ${quick(d, addTo)}
   ${d === today ? nextCard(d, slots, shown, idx != null && idx >= 0 ? idx : null) : ''}
-  ${d === ctx.today() ? viadaTodayCard() : ''}
+  ${d === ctx.today() ? viadaPendingCard() + viadaTodayCard() : ''}
   ${fuelStatusCard(d)}
   ${pmSect('Ziua')}
   ${dayList(d, slots, next)}

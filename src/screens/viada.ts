@@ -195,16 +195,16 @@ function homeHtml(): string {
   const started = Object.keys(s.viada.answers).length > 0;
   const e = d.energyStrategy, m = d.macroStrategy;
   const stale = rec && m && (rec.days.some((x, i) => x.kcal !== m.days[i]?.kcal || x.c !== m.days[i]?.c) || rec.phase !== e?.phase.phase);
-  const status = `<section class="card"><div class="line"><span>Motor</span><b>${on ? 'Viada, activ' : 'Norton (Viada oprit)'}</b></div>
+  const status = `<section class="card"><div class="line"><span>Planul Viada</span><b>${on ? 'Activ' : 'Neactivat încă'}</b></div>
     <div class="line"><span>Profil completat</span><b>${d.profileCompleteness}%</b></div>${bar(d.profileCompleteness / 100)}
     ${e ? `<div class="line"><span>Faza</span><b>${esc(phaseName(d))}${e.phase.ratePct ? ` · ${e.phase.ratePct > 0 ? '+' : ''}${n1(e.phase.ratePct)}%/săpt.` : ''}</b></div>` : ''}
     ${m ? `<div class="line"><span>Medie pe zi</span><b>${n0(m.avg.kcal)} kcal · P ${m.avg.p} · C ${m.avg.c} · G ${m.avg.f}</b></div>` : ''}
     ${e?.energy.provisional ? '<p class="warn">Necesarul e provizoriu: nimic nu l-a verificat încă cu datele tale.</p>' : ''}
     ${d.safetyFlags.map((f) => `<p class="warn">${esc(f)}</p>`).join('')}
-    ${d.readyForPlan ? (on ? (stale ? '<button class="primary wide" data-vapply>Actualizează planul activ</button>' : '<p class="hint">Planul activ e la zi cu răspunsurile tale.</p>') : '<button class="primary wide" data-vapply>Activează planul Viada</button>') : '<p class="hint">Planul se poate activa după ce pasul următor e rezolvat.</p>'}
-    ${on ? '<button class="ghost wide" data-vnorton>Revino la Norton</button>' : ''}</section>`;
-  return `${back()}${head('engine', 'Motorul Viada', 'Nutriția hibridă după The Ultimate Hybrid Athlete (Alex Viada, 2025), plus surse externe marcate.')}
-  ${!started ? `<section class="card vact"><h2>Începe cu chestionarul</h2><p>Opt etape scurte. Din aplicație se ia doar săptămâna de antrenament (HYBRID, Sistemul 2); restul îl spui tu. Răspunsurile se salvează pe loc.</p><button class="primary wide" data-vstage="0">Începe</button></section>` : actionCard(d)}
+    ${d.readyForPlan ? (on ? (stale ? '<button class="primary wide" data-vapply>Actualizează planul activ</button>' : '<p class="hint">Planul activ e la zi cu răspunsurile tale.</p>') : '<button class="primary wide" data-vapply>Activează planul Viada</button>') : '<p class="hint">Planul se poate activa după ce pasul următor e rezolvat.</p>'}</section>`;
+  // without a plan yet the whole app is this screen, so there is nowhere to go back to
+  return `${s.plan ? back() : ''}${head('engine', 'Motorul Viada', 'Nutriția hibridă după The Ultimate Hybrid Athlete (Alex Viada, 2025), plus surse externe marcate.')}
+  ${!started ? `<section class="card vact"><h2>Începe cu chestionarul</h2><p>NUTRIX folosește doar metoda lui Alex Viada. Opt etape scurte: din aplicație se ia doar săptămâna de antrenament (HYBRID, Sistemul 2), restul îl spui tu. Răspunsurile se salvează pe loc. ${s.plan ? 'Până activezi planul Viada, Azi arată țintele de până acum.' : 'Când activezi planul, se deschide restul aplicației.'}</p><button class="primary wide" data-vstage="0">Începe</button></section>` : actionCard(d)}
   ${started ? status : ''}
   ${weekTable(d)}
   <div class="list">
@@ -363,10 +363,20 @@ export function viadaHtml(): string {
   return homeHtml();
 }
 
-/** Azi: the next step and today's fueling around training, while the engine is on or being set up. */
+/** Azi, before the Viada plan is active: the targets shown are the old ones, and this is the way to the new. */
+export function viadaPendingCard(): string {
+  const s = ctx.get();
+  if (s.viada.engine === 'viada') return '';
+  const started = Object.keys(s.viada.answers).length > 0;
+  return `<section class="card vact vtoday"><p class="vcase">Motorul Viada · de activat</p><h2>${started ? 'Termină chestionarul și activează planul' : 'Completează chestionarul Viada'}</h2>
+    <p>NUTRIX merge acum doar pe metoda lui Alex Viada. Țintele de azi sunt încă cele vechi și rămân doar până activezi planul Viada.</p>
+    <button class="primary wide" data-tab="viada">${started ? 'Continuă' : 'Începe (8 etape)'}</button></section>`;
+}
+
+/** Azi: the next step and today's fueling around training, once the Viada plan is active. */
 export function viadaTodayCard(): string {
   const s = ctx.get();
-  if (s.viada.engine !== 'viada' && !Object.keys(s.viada.answers).length) return '';
+  if (s.viada.engine !== 'viada') return '';
   const d = currentDecision();
   const wd = weekday(ctx.today());
   const ids = new Set((d.trainingDemandMap.days[wd]?.sessions ?? []).map((x) => x.id));
@@ -394,7 +404,6 @@ function applyPlan(reason: string) {
   const profile = toProfile(s.viada.answers, s.profile);
   if (!rec || !profile) { ctx.toast('Planul nu se poate activa încă: vezi pasul următor.'); return; }
   const before = { plan: s.plan, profile: s.profile, viada: structuredClone(s.viada), cycling: s.fuel.cycling, meals: s.fuel.prefs.meals, hour: s.fuel.trainingHour };
-  if (s.viada.engine !== 'viada' && s.plan && s.profile) s.viada.nortonBackup = { plan: s.plan, profile: s.profile, cycling: s.fuel.cycling, meals: s.fuel.prefs.meals };
   const prev = activeRecord(s.viada);
   if (prev) s.viada.changes.push({ date: today, kind: 'plan', from: Math.round(prev.days.reduce((t, x) => t + x.kcal, 0) / 7), to: Math.round(rec.days.reduce((t, x) => t + x.kcal, 0) / 7), why: reason });
   s.viada.records.push(rec);
@@ -408,18 +417,10 @@ function applyPlan(reason: string) {
   const tt = s.viada.answers['trainTime'];
   if (typeof tt === 'string' && /^\d{2}:\d{2}$/.test(tt)) s.fuel.trainingHour = tt;
   s.fuel.sig = '';
+  const weighed = s.weights[today] == null;
+  if (weighed) s.weights[today] = profile.weightKg;
   freshFuel(); ctx.commit(); ctx.render();
-  ctx.toast('Planul Viada e activ: Azi, Mese și Carb folosesc țintele lui.', () => { s.plan = before.plan; s.profile = before.profile; s.viada = before.viada; s.fuel.cycling = before.cycling; s.fuel.prefs.meals = before.meals; s.fuel.trainingHour = before.hour; freshFuel(); ctx.commit(); ctx.render(); });
-}
-
-function backToNorton() {
-  const s = ctx.get();
-  const b = s.viada.nortonBackup;
-  const before = { plan: s.plan, profile: s.profile, engine: s.viada.engine, cycling: s.fuel.cycling, meals: s.fuel.prefs.meals };
-  s.viada.engine = 'norton';
-  if (b) { s.plan = b.plan; s.profile = b.profile; if (b.cycling != null) s.fuel.cycling = b.cycling; if (b.meals != null) s.fuel.prefs.meals = b.meals; }
-  freshFuel(); ctx.commit(); ctx.render();
-  ctx.toast(b ? 'Înapoi la planul Norton de dinainte.' : 'Motorul Viada e oprit; planul rămâne până îl refaci din Planul meu.', () => { s.plan = before.plan; s.profile = before.profile; s.viada.engine = before.engine; s.fuel.cycling = before.cycling; s.fuel.prefs.meals = before.meals; freshFuel(); ctx.commit(); ctx.render(); });
+  ctx.toast('Planul Viada e activ: Azi, Mese și Carb folosesc țintele lui.', () => { if (weighed) delete s.weights[today]; s.plan = before.plan; s.profile = before.profile; s.viada = before.viada; s.fuel.cycling = before.cycling; s.fuel.prefs.meals = before.meals; s.fuel.trainingHour = before.hour; freshFuel(); ctx.commit(); ctx.render(); });
 }
 
 const formNum = (f: FormData, k: string) => { const v = parseNum(f.get(k)); return Number.isFinite(v) ? v : null; };
@@ -441,7 +442,6 @@ export function viadaAction(el: HTMLElement): boolean {
     ctx.commit(); ctx.render(); ctx.toast('Sugestiile sunt acum răspunsurile tale.'); return true;
   }
   if (el.dataset['vapply'] != null) { applyPlan(s.viada.engine === 'viada' ? 'Răspunsuri sau date noi' : 'Activare'); return true; }
-  if (el.dataset['vnorton'] != null) { backToNorton(); return true; }
   if (el.dataset['vsuppDel'] != null) { const id = el.dataset['vsuppDel']; s.viada.supps = s.viada.supps.filter((x) => x.id !== id); ctx.commit(); ctx.render(); return true; }
   if (el.dataset['vgiDel'] != null) { const id = el.dataset['vgiDel']; s.viada.gi = s.viada.gi.filter((x) => x.id !== id); ctx.commit(); ctx.render(); return true; }
   if (el.dataset['vreview'] != null) {

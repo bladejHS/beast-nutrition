@@ -147,7 +147,7 @@ textarea { font-size: 16px; }
 .road-ms .ms > b { flex: 1; text-align: left; font-variant-numeric: tabular-nums; }
 .road-ms .ms > em { font-size: 13px; }
 .road-ms .ms.past { opacity: .72; }
-.road-ms .ms.now { margin: 2px -10px; padding: 11px 10px; border-radius: 10px; border-top-color: transparent; background: rgba(164, 122, 255, .12); box-shadow: inset 3px 0 0 #a47aff; }
+.road-ms .ms.now { margin: 2px -10px; padding: 11px 10px; border-radius: 10px; border-top-color: transparent; background: rgba(103, 232, 249, .12); box-shadow: inset 3px 0 0 #67e8f9; }
 .road-ms .ms.now > span, .road-ms .ms.now > b { color: var(--t1, #fff); }
 .road-ms .ms.stop > b, .road-ms .ms.by > b { color: var(--gold); }
 .road-ms em.ok { color: var(--gold); }
@@ -281,7 +281,7 @@ textarea { font-size: 16px; }
 .vconf p { margin: 4px 0; }
 .vprov { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; vertical-align: middle; white-space: nowrap; }
 .vprov.book { background: rgba(108, 192, 255, .16); color: var(--sky); }
-.vprov.derived { background: rgba(164, 122, 255, .18); color: #c3a8ff; }
+.vprov.derived { background: rgba(103, 232, 249, .18); color: #c3a8ff; }
 .vprov.ext { background: rgba(255, 196, 92, .14); color: #ffcf7a; }
 .vprov.mine { background: rgba(92, 220, 150, .14); color: #7fe3ad; }
 .vlegend { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }

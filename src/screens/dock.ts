@@ -19,8 +19,9 @@ export interface DockLive { kcal: number; perfect: boolean; trend: -1 | 0 | 1 | 
 const TOP = 14, BAR = 62, H = TOP + BAR, R = 24;
 const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 
-/** Each tab's light: [base, hot]. NUTRIX (2026-11-20): one violet for every tab, the Carb tab in the carbs amber. */
-const VIOLET: [number[], number[]] = [[135, 89, 232], [193, 168, 255]];
+/** Each tab's light: [base, hot]. NUTRIX (2026-11-20): one light for every tab, the Carb tab in the carbs amber.
+ *  2026-12-12 "Aurora": the board's cyan-blue instead of violet. */
+const VIOLET: [number[], number[]] = [[79, 141, 255], [125, 222, 252]];
 const COLOR: Record<string, [number[], number[]]> = {
   azi: VIOLET, mese: VIOLET, cook: VIOLET, corp: VIOLET, fuel: VIOLET,
   cicl: [[240, 173, 87], [255, 222, 170]],
@@ -89,7 +90,7 @@ export function makeDock(items: DockItem[]) {
     // the glass
     bar();
     const g = c.createLinearGradient(0, TOP, 0, H);
-    g.addColorStop(0, 'rgba(33, 24, 52, .97)'); g.addColorStop(1, 'rgba(8, 5, 14, .98)');
+    g.addColorStop(0, 'rgba(24, 36, 62, .97)'); g.addColorStop(1, 'rgba(7, 11, 22, .98)');
     c.fillStyle = g; c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = 26; c.shadowOffsetY = 10; c.fill();
     c.shadowBlur = 0; c.shadowOffsetY = 0;
     c.save(); bar(); c.clip();
@@ -174,7 +175,7 @@ export function makeDock(items: DockItem[]) {
           const start = W - 28, wx = start + (ax - start) * ease(wave);
           for (let j = 0; j < 22; j++) {
             const px = wx + (start > ax ? 1 : -1) * j * 4;
-            c.fillStyle = rgba([210, 190, 255], 0.9 * (1 - j / 22));
+            c.fillStyle = rgba([190, 235, 255], 0.9 * (1 - j / 22));
             c.beginPath(); c.arc(px, TOP - 1, 3 * (1 - j / 26), 0, Math.PI * 2); c.fill();
           }
         }

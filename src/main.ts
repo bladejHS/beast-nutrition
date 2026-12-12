@@ -1,5 +1,6 @@
 import './styles.css';
 import './styles-premium.css';
+import './styles-aurora.css';
 import './styles-motion.css';
 import { pageIn, sheetIn, swapIn, toastDone } from './screens/motion.ts';
 import { cycleAction, cycleTabHtml } from './screens/cycletab.ts';
@@ -108,7 +109,7 @@ function mountHero(root: HTMLElement) {
   root.querySelectorAll<HTMLCanvasElement>('canvas.hero-cv').forEach((cv) => {
     let journey: unknown = null;
     try { journey = cv.dataset['j'] ? JSON.parse(cv.dataset['j']) : null; } catch { journey = null; }
-    try { arena.hero(cv, { kind: cv.dataset['kind'], color: [135, 89, 232], hot: [164, 122, 255], still, journey }); } catch { /* the screen stands without it */ }
+    try { arena.hero(cv, { kind: cv.dataset['kind'], color: [79, 141, 255], hot: [103, 232, 249], still, journey }); } catch { /* the screen stands without it */ }
   });
 }
 

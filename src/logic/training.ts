@@ -135,12 +135,9 @@ function volume(e: LogRow): string | undefined {
 }
 
 export function readTraining(store: Store): Training {
-  let week: Session[][] | null = null;
-  try {
-    const raw = store.getItem('beast:plan:v1');
-    const parsed = raw ? JSON.parse(raw) as { week?: Session[][] } : null;
-    if (Array.isArray(parsed?.week) && parsed.week.length === 7) week = parsed.week;
-  } catch { week = null; }
+  // 2026-12-12, the user: "în chestionar nu figurează sistemul 2". `beast:plan:v1` is published by ZENITH (the old
+  // Inner Beast / Hybrid365 week), not by HYBRID, so in a shared browser it replaced Sistemul 2 everywhere.
+  // HYBRID publishes nothing, so the week is always Sistemul 2.
   const log: Training['log'] = {};
   let sleep: Training['sleep'] = {};
   try {
@@ -152,7 +149,7 @@ export function readTraining(store: Store): Training {
       (log[e.date] ??= []).push({ block: e.block, name: e.name, kind: e.kind, min: Math.round((Number(e.dur) || 0) / 60), rpe: Number.isFinite(rpe) && rpe > 0 ? rpe : undefined, detail: volume(e) });
     }
   } catch { /* unreadable log: plan only */ }
-  return { linked: !!week, week: week ?? FALLBACK_WEEK, log, sleep };
+  return { linked: false, week: SYS2_WEEK, log, sleep };
 }
 
 export type Status = 'planned' | 'done' | 'partial' | 'changed' | 'skipped' | 'cancelled';

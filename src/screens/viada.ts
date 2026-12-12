@@ -123,8 +123,7 @@ function stageHtml(): string {
 function sessionsBlock(): string {
   const a = ctx.get().viada.answers;
   const list = sessionsOfWeek();
-  const t = training();
-  return `<section class="card"><h2>Săptămâna de antrenament</h2><p class="hint">Din HYBRID, Sistemul 2${t.linked ? ', citită din aplicație' : ' (copia din NUTRIX)'}. Valorile cu ✎ sunt sugestii până le confirmi.</p>
+  return `<section class="card"><h2>Săptămâna de antrenament</h2><p class="hint">HYBRID, Sistemul 2 (16 săptămâni, blocul 1): ${list.length} sesiuni pe săptămână. Valorile cu ✎ sunt sugestii până le confirmi.</p>
   ${list.map((x) => {
     const iv = a[`ses.${x.id}.int`], im = a[`ses.${x.id}.imp`];
     const int = isIntensity(iv) ? iv : suggestIntensity(x), imp = isImportance(im) ? im : suggestImportance(x);

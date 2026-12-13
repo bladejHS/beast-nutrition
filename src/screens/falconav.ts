@@ -10,7 +10,8 @@ export function makeFalcoNav(items: NavItem[]) {
   nav.className = 'fz-nav';
   nav.setAttribute('aria-label', 'Secțiuni');
   const btn = (it: NavItem) => `<button class="fz-nb" data-tab="${it.key}" data-k="${it.key}"><svg viewBox="0 0 24 24" aria-hidden="true">${it.icon}</svg><span>${it.label}</span></button>`;
-  const half = Math.ceil(items.length / 2);
+  // with five tabs the + sits after the second, so the three on the right are the reading places
+  const half = Math.floor(items.length / 2);
   nav.innerHTML = `${items.slice(0, half).map(btn).join('')}<button class="fz-plus" data-add="0" aria-label="Adaugă mâncare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>${items.slice(half).map(btn).join('')}<i class="fz-ind" aria-hidden="true"></i>`;
   document.body.appendChild(nav);
   const ind = nav.querySelector<HTMLElement>('.fz-ind')!;

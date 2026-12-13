@@ -10,6 +10,7 @@ import { cookAction, cookHtml, cookInput } from './screens/cook.ts';
 import { chapterCheck, isPerfect, trophyInit } from './screens/show.ts';
 import { photosAction, photosInput } from './screens/photos.ts';
 import { gateAction, gateChange, gateHtml, gateOpen } from './screens/gate.ts';
+import { suplAction, suplHtml, suplInput } from './screens/supl.ts';
 import { forceUpdate } from './screens/update.ts';
 import { makeFalcoNav } from './screens/falconav.ts';
 import { afterRender, ctx, type Tab } from './app.ts';
@@ -96,12 +97,13 @@ const ICONS = {
   azi: `<path ${LINE} d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>`,
   mese: `<path ${LINE} d="M6.5 3h8l4 4v12.5A1.5 1.5 0 0 1 17 21H6.5A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3zM14 3v4.5h4.5M8.5 12h7M8.5 16h5"/>`,
   corp: `<path ${LINE} d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"/>`,
+  supl: `<path ${LINE} d="M10.2 4.9a4.6 4.6 0 0 1 6.5 6.5l-5.3 5.3a4.6 4.6 0 0 1-6.5-6.5zM7.6 7.5l6.5 6.5"/><path ${LINE} d="M17 15.5h4M19 13.5v4"/>`,
   fuel: `<circle ${LINE} cx="12" cy="8" r="4"/><path ${LINE} d="M4.5 20.5c.9-3.8 3.8-5.8 7.5-5.8s6.6 2 7.5 5.8"/>`,
 };
 type Main = keyof typeof ICONS;
 // 2026-11-12, fewer places: Azi, the meal plan, the body, and everything else under "Mai mult" (Fuel's tools and the plan)
-const TAB_NAME: Record<Main, string> = { azi: 'Acasă', mese: 'Plan alimentar', corp: 'Rapoarte', fuel: 'Setări' };
-const home = (t: Tab): Main => (t === 'azi' || t === 'mese' || t === 'corp' ? t : 'fuel');
+const TAB_NAME: Record<Main, string> = { azi: 'Acasă', mese: 'Plan alimentar', supl: 'Suplimente', corp: 'Rapoarte', fuel: 'Setări' };
+const home = (t: Tab): Main => (t === 'azi' || t === 'mese' || t === 'corp' || t === 'supl' ? t : 'fuel');
 
 /** The living pictures (heroBand in parts.ts), drawn by the arena engine the opening loads. */
 function mountHero(root: HTMLElement) {
@@ -117,7 +119,7 @@ function mountHero(root: HTMLElement) {
 }
 
 /** The bottom bar (screens/falconav.ts): built once, outside #app. Cookbook and Carb open from Setări. */
-const MAIN: Main[] = ['azi', 'mese', 'corp', 'fuel'];
+const MAIN: Main[] = ['azi', 'mese', 'supl', 'corp', 'fuel'];
 const dock = makeFalcoNav(MAIN.map((k) => ({ key: k, label: TAB_NAME[k], icon: ICONS[k] })));
 const shown = (): Main[] => MAIN;
 const tabAt = () => shown().indexOf(home(tab));
@@ -174,7 +176,7 @@ function render() {
   kitchen();
   if (goalSync()) commit();
   if (tab === 'cicl' && !s.fuel.cycling) tab = 'azi';
-  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml, viada: viadaHtml };
+  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, supl: suplHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml, viada: viadaHtml };
   // the light of the hour on the living pictures: cold in the morning, warm in the evening, darker at night
   const hr = new Date().getHours();
   document.documentElement.dataset.tod = hr >= 5 && hr < 10 ? 'morning' : hr >= 10 && hr < 17 ? 'day' : hr >= 17 && hr < 22 ? 'evening' : 'night';
@@ -213,7 +215,7 @@ document.addEventListener('click', (ev) => {
     tab = el.dataset['tab'] as Tab; ctx.fresh = true; render(); scrollTo(0, 0);
     return;
   }
-  if (gateAction(el)) return;
+  if (gateAction(el) || suplAction(el)) return;
   if (accountAction(el) || viadaAction(el) || chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || physioAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
   logAction(el);
 });
@@ -225,6 +227,7 @@ document.addEventListener('input', (ev) => {
   cookInput(t);
   if (cjcInput(t)) return;
   if (photosInput(t)) return;
+  if (suplInput(t)) return;
   if (t.type === 'range' && t.nextElementSibling && !t.closest('#ci')) t.nextElementSibling.textContent = t.value;
 });
 

@@ -2,7 +2,7 @@
 import { ctx, esc, n0, n1, nb, parseNum } from '../app.ts';
 import { byBarcode, loadFoods, search, searchBranded, searchExact, searchOffDe, searchOffEu, searchOffRo, searchOffWorld, searchUsdaBrands, type Food } from '../logic/foods.ts';
 import { dayMeals, entryFrom, MEALS, totals, type Entry } from '../logic/store.ts';
-import { dayFuel } from './state.ts';
+import { dayFuel, mealSlots } from './state.ts';
 import { openScanner } from './scanner.ts';
 import { openFoodEditor } from './mine.ts';
 import { openLabelScan } from './label.ts';
@@ -14,6 +14,8 @@ let logDate = '';
 let added: Entry[] = [];
 let searchTimer = 0;
 let searchRun = 0;
+/** What the list under the search shows before anything is typed (2026-12-14, the board's Quick add). */
+let view: 'pop' | 'rec' | 'mine' = 'pop';
 const shown = new Map<string, Food>();
 
 function foodRow(f: Food, times = 0) {
@@ -46,14 +48,18 @@ function showRecent() {
   const res = document.querySelector('#res');
   if (!res) return;
   shown.clear();
+  document.querySelectorAll<HTMLElement>('[data-lview]').forEach((b) => b.classList.toggle('on', b.dataset['lview'] === view));
   const s = ctx.get();
   const all = [...s.custom, ...s.recent.filter((r) => !s.custom.some((c) => c.id === r.id))];
+  if (view === 'mine') {
+    res.innerHTML = `<h3>Alimentele mele</h3>${s.custom.map((f) => recentRow(f)).join('') || '<p class="hint pad">Niciun aliment salvat încă. Adaugă-l manual, cu valorile de pe etichetă.</p>'}<button class="ghost wide" data-mine="list">Gestionează alimentele mele</button>`;
+    return;
+  }
   const top = frequentFoods(s.days, all, ctx.today());
-  const topIds = new Set(top.map((t) => t.food.id));
-  const list = all.filter((f) => !topIds.has(f.id)).slice(0, 15);
-  const topHtml = top.length ? `<h3>Adăugate frecvent · ultimele 90 de zile</h3>${top.map((t) => recentRow(t.food, t.n)).join('')}` : '';
-  const recHtml = list.length ? `<h3>Recente${top.length ? '' : ' · o atingere pe + adaugă porția de data trecută'}</h3>${list.map((f) => recentRow(f)).join('')}` : '';
-  res.innerHTML = top.length || list.length ? `${top.length ? '<p class="hint">O atingere pe + adaugă porția de data trecută.</p>' : ''}${topHtml}${recHtml}` : '<p class="hint pad">Peste 13.000 de alimente și 3,5 milioane de produse de marcă: rafturile din România, Germania, restul Europei și din toate celelalte țări, plus USDA. Poți căuta în română.</p>';
+  const rows = view === 'pop' && top.length
+    ? `<h3>Adăugate frecvent · ultimele 90 de zile</h3>${top.map((t) => recentRow(t.food, t.n)).join('')}`
+    : all.length ? `<h3>Alimente recente</h3>${all.slice(0, 20).map((f) => recentRow(f)).join('')}` : '';
+  res.innerHTML = rows ? `<p class="hint">O atingere pe + adaugă porția de data trecută.</p>${rows}` : '<p class="hint pad">Peste 13.000 de alimente și 3,5 milioane de produse de marcă: rafturile din România, Germania, restul Europei și din toate celelalte țări, plus USDA. Poți căuta în română.</p>';
 }
 
 /** One search for everything: foods first (instant, from the app's files), then the Romanian shelf and USDA brands,
@@ -89,15 +95,53 @@ async function runSearch(q: string) {
   res.innerHTML = local + extra || '<p class="hint pad">Nimic găsit. Încearcă și în engleză, scanează codul sau introdu valorile manual.</p>';
 }
 
+const ICO = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const QI = {
+  pop: ICO('<path fill="currentColor" d="M12.5 2c.6 3.6 5.5 6.3 5.5 11.4A6 6 0 0 1 6 13.6c0-2.6 1.2-4.4 2.7-5.8.3 1.6 1.1 2.6 2.2 3.1C10.9 8.1 11.2 4.8 12.5 2z"/>'),
+  rec: ICO('<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 7v5l3.5 2"/>'),
+  mine: ICO('<path fill="currentColor" d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/>'),
+  scan: ICO('<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10.5 8v8M13.5 8v8M17 8v8"/>'),
+  label: ICO('<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M5 3h10l4 4v14H5z"/><path stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>'),
+  ai: ICO('<path fill="currentColor" d="M10 3l1.8 4.7L16.5 9.5l-4.7 1.8L10 16l-1.8-4.7L3.5 9.5l4.7-1.8zM18 13l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>'),
+  search: ICO('<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M15.5 15.5 20 20"/>'),
+  plus: ICO('<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 5.5v13M5.5 12h13"/>'),
+};
+
+/** The day's meals as chips (the board's Breakfast / Lunch / Dinner): the slots of the day, and any slot with food. */
+function mealChips() {
+  const sl = mealSlots(logDate);
+  const journal = dayMeals(ctx.get(), logDate);
+  const last = journal.reduce((a, m, i) => (m.length ? i : a), -1);
+  const n = Math.max(sl.times.length, last + 1, meal + 1);
+  return Array.from({ length: n }, (_, i) => `<button class="${i === meal ? 'on' : ''}" data-lmeal="${i}">${esc(MEALS[i]!)}${sl.times[i] ? `<small>${esc(sl.times[i]!)}</small>` : ''}</button>`).join('');
+}
+
+/** The board's "Today's log": each meal of the day with what it holds; a tap moves the adding to it. */
+function dayLog() {
+  const journal = dayMeals(ctx.get(), logDate);
+  const sl = mealSlots(logDate);
+  const n = Math.max(sl.times.length, journal.reduce((a, m, i) => (m.length ? i + 1 : a), 0));
+  return Array.from({ length: n }, (_, i) => {
+    const list = journal[i] ?? [];
+    const k = totals([list]).kcal;
+    return `<button class="ka-day${i === meal ? ' on' : ''}" data-lmeal="${i}"><span class="ka-dn">${i + 1}</span><span><b>${esc(MEALS[i]!)}${sl.times[i] ? ` · ${esc(sl.times[i]!)}` : ''}</b><small>${list.length ? esc(list.map((e) => e.name).slice(0, 3).join(', ')) : `Adaugă la ${esc(MEALS[i]!)}`}</small></span><em>${list.length ? nb(n0(k), 'kcal') : ''}</em></button>`;
+  }).join('');
+}
+
 function searchSheet() {
-  ctx.open(`<h2>${MEALS[meal]}</h2>
+  const tile = (k: string, ic: string, label: string, attr: string) => `<button class="ka-q${k && view === k ? ' on' : ''}" ${attr}><span>${ic}</span><small>${label}</small></button>`;
+  ctx.open(`<div class="kadd"><h2>Adaugă mâncare</h2>
     ${added.length ? `<p class="added"><b>Adăugat:</b> ${added.map((e) => `${esc(e.name)}, ${nb(n0(e.g), 'g')}`).join('; ')}</p>` : ''}
+    <div class="ka-search">${QI.search}<label class="sr" for="q">Caută un aliment</label><input id="q" type="search" placeholder="Caută alimente (USDA, România, mărci)…" autocomplete="off" enterkeyhint="search"></div>
+    <div class="ka-meals" role="group" aria-label="Masa">${mealChips()}</div>
     <p class="hint" id="left">${leftLine()}</p>
-    <label class="sr" for="q">Caută un aliment</label><input id="q" type="search" placeholder="Caută alimente și produse: pui, ovăz, Pilos" autocomplete="off" enterkeyhint="search">
-    <div class="btns"><button class="ghost scanbtn" data-scan><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10.5 8v8M13.5 8v8M17 8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Scanează codul</button><button class="ghost" data-manual>Introdu manual</button><button class="ghost" data-label-new>Scanează eticheta</button></div>
-    <button class="ghost wide aibtn" data-ai><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM18.5 2.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Poză sau descriere, cu AI</button>
+    <h3 class="ka-h">Adăugare rapidă</h3>
+    <div class="ka-quick">${tile('pop', QI.pop, 'Populare', 'data-lview="pop"')}${tile('rec', QI.rec, 'Recente', 'data-lview="rec"')}${tile('mine', QI.mine, 'Ale mele', 'data-lview="mine"')}${tile('', QI.scan, 'Cod de bare', 'data-scan')}${tile('', QI.label, 'Etichetă', 'data-label-new')}${tile('', QI.ai, 'Poză cu AI', 'data-ai')}</div>
     <div id="res"></div>
-    ${added.length ? '<button class="primary wide stick" data-close>Gata</button>' : ''}`, MEALS[meal]);
+    <button class="primary wide ka-man" data-manual>${QI.plus}Adaugă manual</button>
+    <p class="ka-sep"><span>JURNALUL ZILEI</span></p>
+    <div class="ka-log">${dayLog()}</div>
+    ${added.length ? '<button class="primary wide stick" data-close>Gata</button>' : ''}</div>`, 'Adaugă mâncare');
   showRecent();
   if (matchMedia('(hover: hover)').matches) document.querySelector<HTMLInputElement>('#q')?.focus();
 }
@@ -258,6 +302,8 @@ export function logAction(el: HTMLElement): boolean {
     return true;
   }
   if (d['scan'] != null) { openBarcode(); return true; }
+  if (d['lmeal'] != null) { const q = document.querySelector<HTMLInputElement>('#q')?.value ?? ''; meal = Number(d['lmeal']); searchSheet(); const box = document.querySelector<HTMLInputElement>('#q'); if (box && q) { box.value = q; void runSearch(q); } return true; }
+  if (d['lview']) { const v = d['lview']; if (v === 'pop' || v === 'rec' || v === 'mine') view = v; const q = document.querySelector<HTMLInputElement>('#q'); if (q) q.value = ''; searchRun++; showRecent(); return true; }
   if (d['backSearch'] != null) { searchSheet(); return true; }
   return false;
 }

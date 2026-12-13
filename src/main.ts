@@ -3,6 +3,7 @@ import './styles-premium.css';
 import './styles-aurora.css';
 import './styles-motion.css';
 import './styles-falco.css';
+import './styles-kit.css';
 import { pageIn, sheetIn, swapIn, toastDone } from './screens/motion.ts';
 import { cycleAction, cycleTabHtml } from './screens/cycletab.ts';
 import { cookAction, cookHtml, cookInput } from './screens/cook.ts';
@@ -88,12 +89,13 @@ function open(html: string, label = 'Fereastră') {
 ctx.get = () => s; ctx.commit = commit; ctx.toast = toast; ctx.render = () => render(); ctx.open = open; ctx.close = close; ctx.today = () => localDate();
 ctx.go = (t) => { tab = t; render(); };
 
-// 2026-12-13, the board the user sent: four filled icons, the + sits between them (screens/falconav.ts)
+// 2026-12-14, the NutriKit board: four outlined icons (home, document, grid, person), the + sits between them
+const LINE = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
 const ICONS = {
-  azi: '<path fill="currentColor" d="M12 3l9 8h-2.6v9.5h-5v-6h-2.8v6h-5V11H3z"/>',
-  mese: '<path fill="currentColor" d="M3 11.5h18a9 9 0 0 1-6 8.3V21H9v-1.2a9 9 0 0 1-6-8.3z"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M9 9c0-1.5 1-1.8 1-3.2M12.5 9c0-1.5 1-1.8 1-3.2M16 9c0-1.5 1-1.8 1-3.2"/>',
-  corp: '<path fill="currentColor" d="M3 20h18v1.6H3zM4.5 14h3v5h-3zm5-3h3v8h-3zm5 2h3v6h-3zm4.5-5h2.5v11H19z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5l5-4 4.5 3 6.5-6.5M16.5 3h4v4"/>',
-  fuel: '<path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6 1.8.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.8 2.6.5v3.4l-2.6.5-.8 1.8 1.5 2.2-2.4 2.4-2.2-1.5-1.8.8-.5 2.6h-3.4l-.5-2.6-1.8-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.8L2 13.7v-3.4l2.6-.5.8-1.8-1.5-2.2 2.4-2.4 2.2 1.5 1.8-.8zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/>',
+  azi: `<path ${LINE} d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>`,
+  mese: `<path ${LINE} d="M6.5 3h8l4 4v12.5A1.5 1.5 0 0 1 17 21H6.5A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3zM14 3v4.5h4.5M8.5 12h7M8.5 16h5"/>`,
+  corp: `<path ${LINE} d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"/>`,
+  fuel: `<circle ${LINE} cx="12" cy="8" r="4"/><path ${LINE} d="M4.5 20.5c.9-3.8 3.8-5.8 7.5-5.8s6.6 2 7.5 5.8"/>`,
 };
 type Main = keyof typeof ICONS;
 // 2026-11-12, fewer places: Azi, the meal plan, the body, and everything else under "Mai mult" (Fuel's tools and the plan)
@@ -109,7 +111,7 @@ function mountHero(root: HTMLElement) {
   root.querySelectorAll<HTMLCanvasElement>('canvas.hero-cv').forEach((cv) => {
     let journey: unknown = null;
     try { journey = cv.dataset['j'] ? JSON.parse(cv.dataset['j']) : null; } catch { journey = null; }
-    try { arena.hero(cv, { kind: cv.dataset['kind'], color: [61, 220, 85], hot: [140, 245, 150], still, journey }); } catch { /* the screen stands without it */ }
+    try { arena.hero(cv, { kind: cv.dataset['kind'], color: [139, 92, 246], hot: [196, 178, 255], still, journey }); } catch { /* the screen stands without it */ }
   });
 }
 

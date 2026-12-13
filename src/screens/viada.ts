@@ -6,6 +6,10 @@ import { weekday } from '../logic/calc.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { dayMeals, totals, type State } from '../logic/store.ts';
 import { estimateTdee } from '../logic/tdee.ts';
+import { goalPace, stopWeeks } from '../logic/goal.ts';
+import { rateCap } from '../logic/safety.ts';
+import { trendAlpha, weightTrend } from '../logic/trend.ts';
+import { bodyOf } from '../logic/viada/profile.ts';
 import { decide, phaseName, type DecisionInput, type NutritionDecision } from '../logic/viada/decision.ts';
 import { DAY_CLASS_LABEL, DISCIPLINE_LABEL, FUEL_DISCIPLINES, isDiscipline } from '../logic/viada/demand.ts';
 import { SYMPTOMS, type GiEntry } from '../logic/viada/gi.ts';
@@ -61,13 +65,30 @@ export function decisionInput(): DecisionInput {
     sweat: s.sweat.map((t) => ({ pre: t.pre, post: t.post, fluidL: t.fluidL, urineL: t.urineL, hours: t.hours })),
     measured: measured(s, today), today, glp1: s.glp1.on, adjustPct: s.viada.adjustPct,
     signal: last ? { declining: last.declining, onTrack: last.onTrack, weeks: reviews.length } : null,
+    target: dateTarget(s, today),
   };
+}
+
+/** The pace the goal date asks for, from the scale's trend. Rounded to 0.05% a week, so one weigh-in does not rebuild the plan. */
+function dateTarget(s: State, today: string): DecisionInput['target'] {
+  const g = s.goal;
+  if (!g?.by) return null;
+  const now = weightTrend(s.weights, trendAlpha('cut')).at(-1)?.trend ?? s.profile?.weightKg;
+  if (now == null) return null;
+  const bf = bodyOf(s.viada.answers)?.bf ?? s.profile?.bf ?? 30;
+  const deadline = addDays(g.by, -stopWeeks(g) * 7);
+  const hold = { kg: g.kg, date: deadline, pct: 0, needPct: 0, capped: false, at: now };
+  if (now <= g.kg) return { ...hold, why: 'reached' };
+  if (stopWeeks(g) && today >= deadline && today <= g.by) return { ...hold, why: 'stop' };
+  const p = goalPace(g, now, today, rateCap(bf));
+  if (!p) return null;
+  return { kg: g.kg, date: p.deadline, pct: Math.round(p.pct * 20) / 20, needPct: p.needPct, capped: p.capped, at: p.at, why: 'pace' };
 }
 
 let memo: { key: string; d: NutritionDecision } | null = null;
 export function currentDecision(): NutritionDecision {
   const x = decisionInput();
-  const key = JSON.stringify([x.answers, x.supps, x.gi, x.sweat, x.measured, x.today, x.glp1, x.adjustPct, x.signal, x.week]);
+  const key = JSON.stringify([x.answers, x.supps, x.gi, x.sweat, x.measured, x.today, x.glp1, x.adjustPct, x.signal, x.week, x.target]);
   if (memo?.key === key) return memo.d;
   const d = decide(x);
   memo = { key, d };

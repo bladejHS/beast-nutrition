@@ -19,11 +19,16 @@ export interface Goal {
   hold?: number;
   /** Where the road to the date starts: the day the goal was set and the trend that day (2026-11-28). */
   line?: { date: string; kg: number };
+  /** The date is a selection: the deficit stops STOP_WEEKS before it. Missing = the older goals, which were all selections.
+   *  False (2026-12-14, the user): the weight is reached on the date itself. */
+  stopEarly?: boolean;
 }
 
 export const BAND = 1.5;
 /** Weeks before the selection when the deficit stops. */
 export const STOP_WEEKS = 3;
+/** Weeks between the end of the deficit and the date. */
+export const stopWeeks = (g: Goal) => (g.stopEarly === false ? 0 : STOP_WEEKS);
 
 export type GoalState = 'far' | 'close' | 'reached' | 'stop' | 'late' | 'band' | 'above' | 'below' | 'nodata';
 
@@ -87,8 +92,8 @@ export function goalView(g: Goal, points: TrendPoint[], phase: Phase, today: str
   const v = { ...base, left, done, eta };
 
   if (left <= 0) return { ...v, state: 'reached', to: 'reverse', title: 'Ai ajuns la țintă', text: `Trendul e ${kg(now)} kg, ținta era ${kg(g.kg)} kg. Ieși din deficit acum, fără o săptămână de sărbătoare: reverse diet urcă caloriile pas cu pas până la menținere, iar greutatea rămâne într-o bandă de ±${kg(BAND)} kg.` };
-  if (weeksToBy != null && weeksToBy <= STOP_WEEKS) return { ...v, state: 'stop', to: 'reverse', title: 'Oprește deficitul înaintea selecției', text: `Selecția e în ${Math.max(1, Math.round(weeksToBy))} ${Math.round(weeksToBy) === 1 ? 'săptămână' : 'săptămâni'}. Probele le dai la menținere, cu glicogenul plin și forța întreagă, nu din deficit. Ce a mai rămas din țintă (${kg(left)} kg) continui după.` };
-  if (weeksToBy != null && eta && gap(eta, g.by) < STOP_WEEKS * 7) return { ...v, state: 'late', title: 'Ținta trece de selecție', text: `La ritmul de acum (${kg(rate!)} kg pe săptămână) ajungi la ${kg(g.kg)} kg pe ${dateRo(eta)}. Deficitul se oprește cu ${STOP_WEEKS} săptămâni înaintea selecției, deci la probe vei avea în jur de ${kg(Math.max(g.kg, now - rate! * Math.max(0, weeksToBy - STOP_WEEKS)))} kg. Caloriile se ajustează ca să prinzi data, fără să treacă de limita sigură de slăbire.` };
+  if (weeksToBy != null && stopWeeks(g) > 0 && weeksToBy <= stopWeeks(g)) return { ...v, state: 'stop', to: 'reverse', title: 'Oprește deficitul înaintea selecției', text: `Selecția e în ${Math.max(1, Math.round(weeksToBy))} ${Math.round(weeksToBy) === 1 ? 'săptămână' : 'săptămâni'}. Probele le dai la menținere, cu glicogenul plin și forța întreagă, nu din deficit. Ce a mai rămas din țintă (${kg(left)} kg) continui după.` };
+  if (weeksToBy != null && eta && gap(eta, g.by) < stopWeeks(g) * 7) return { ...v, state: 'late', title: stopWeeks(g) ? 'Ținta trece de selecție' : 'Ținta trece de dată', text: `La ritmul de acum (${kg(rate!)} kg pe săptămână) ajungi la ${kg(g.kg)} kg pe ${dateRo(eta)}. ${stopWeeks(g) ? `Deficitul se oprește cu ${STOP_WEEKS} săptămâni înaintea selecției, deci la probe vei avea în jur de` : 'Pe data ta ai avea în jur de'} ${kg(Math.max(g.kg, now - rate! * Math.max(0, weeksToBy - stopWeeks(g))))} kg. Caloriile se ajustează ca să prinzi data, fără să treacă de limita sigură de slăbire.` };
   if (left <= 3) return { ...v, state: 'close', title: `Mai ai ${kg(left)} kg`, text: `Aproape. Când trendul trece de ${kg(g.kg)} kg, aplicația îți propune ieșirea din deficit.${eta ? ` La ritmul de acum: pe ${dateRo(eta)}.` : ''}` };
   return { ...v, state: 'far', title: `Mai ai ${kg(left)} kg`, text: eta ? `La ritmul de acum (${kg(rate!)} kg pe săptămână) ajungi pe ${dateRo(eta)}.` : 'Ritmul se vede după două săptămâni de cântăriri.' };
 }
@@ -140,7 +145,7 @@ export interface Chance {
  */
 export function chance(g: Goal, points: TrendPoint[], planPace: number, today: string): Chance {
   const now = points.at(-1)?.trend ?? g.from;
-  const deadline = g.by ? addDays(g.by, -STOP_WEEKS * 7) : null;
+  const deadline = g.by ? addDays(g.by, -stopWeeks(g) * 7) : null;
   const span = points.length ? gap(points[0]!.date, points.at(-1)!.date) : 0;
   const seen = lossRate(points);
   const w = seen == null ? 0 : Math.min(1, span / 42);
@@ -192,7 +197,7 @@ export interface GoalPace {
 /** The weekly rate that takes `now` to the goal by the deadline, compounding (each week a share of the weight then). */
 export function goalPace(g: Goal, now: number, today: string, cap: number): GoalPace | null {
   if (!g.by) return null;
-  const deadline = addDays(g.by, -STOP_WEEKS * 7);
+  const deadline = addDays(g.by, -stopWeeks(g) * 7);
   const weeks = gap(today, deadline) / 7;
   if (weeks < 1 || now <= g.kg) return null;
   const needPct = (1 - Math.pow(g.kg / now, 1 / weeks)) * 100;
@@ -219,7 +224,7 @@ const trendAt = (points: TrendPoint[], date: string) => [...points].reverse().fi
 export function milestones(g: Goal, points: TrendPoint[], today: string): Milestone[] {
   if (!g.by) return [];
   const start = g.line ?? { date: today, kg: points.at(-1)?.trend ?? g.from };
-  const deadline = addDays(g.by, -STOP_WEEKS * 7);
+  const deadline = addDays(g.by, -stopWeeks(g) * 7);
   const total = gap(start.date, deadline);
   if (total < 7 || start.kg <= g.kg) return [];
   const at = (d: string) => start.kg * Math.pow(g.kg / start.kg, Math.min(1, gap(start.date, d) / total));

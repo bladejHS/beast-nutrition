@@ -101,3 +101,10 @@ test('milestones: one weight per step, the current one marked, the passed ones w
   assert.ok(past.length >= 1 && past.every((x) => x.got != null));
   for (let i = 1; i < m.length - 1; i++) assert.ok(m[i]!.kg < m[i - 1]!.kg);
 });
+
+test('a plain date (not a selection) is the day the weight is reached', () => {
+  const g = { kg: 120, by: '2027-06-14', from: 134, stopEarly: false };
+  const p = goalPace(g, 134, '2026-12-14', 1.2)!;
+  assert.equal(p.deadline, '2027-06-14');
+  assert.equal(goalPace({ ...g, stopEarly: undefined }, 134, '2026-12-14', 1.2)!.deadline, '2027-05-24');
+});

@@ -5,7 +5,7 @@ import { ctx, n1, nb, parseNum } from '../app.ts';
 import { addDays, finishedWeeks, mondayOf, type CheckIn } from '../logic/review.ts';
 import { chartRange, trendAlpha, trendChange, weightTrend, type TrendPoint } from '../logic/trend.ts';
 import { fatMass, type Measure } from '../logic/wellness.ts';
-import { STOP_WEEKS } from '../logic/goal.ts';
+import { stopWeeks } from '../logic/goal.ts';
 import { banner, heroBand, shortDate } from './parts.ts';
 import { latestKg } from './state.ts';
 import { goalCard } from './extra.ts';
@@ -72,7 +72,7 @@ function roadFn(): ((d: string) => number) | undefined {
   const g = s.goal;
   if (!g?.by || !g.line || s.plan?.phase !== 'cut') return undefined;
   const line = g.line;
-  const end = addDays(g.by, -STOP_WEEKS * 7);
+  const end = addDays(g.by, -stopWeeks(g) * 7);
   const total = (Date.parse(end) - Date.parse(line.date)) / 864e5;
   if (!(total > 0) || line.kg <= g.kg) return undefined;
   return (d: string) => line.kg * Math.pow(g.kg / line.kg, Math.max(0, Math.min(1, (Date.parse(d) - Date.parse(line.date)) / 864e5 / total)));

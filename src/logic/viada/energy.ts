@@ -97,7 +97,10 @@ export function weeksUntil(date: string | undefined, today: string): number | nu
 }
 
 /** Decision 04. `winner` holds the athlete's answer to a conflict (fat loss vs. the endurance block). */
-export function choosePhase(b: Body, a: Answers, e: Energy, today: string, safetyHold: boolean): PhaseChoice {
+/** The weekly rate the user's goal date asks for (logic/goal.ts goalPace), already held under the body-fat cap. */
+export interface DateTarget { kg: number; date: string; pct: number; needPct: number; capped: boolean; at: number; why: 'pace' | 'reached' | 'stop' }
+
+export function choosePhase(b: Body, a: Answers, e: Energy, today: string, safetyHold: boolean, target: DateTarget | null = null): PhaseChoice {
   const traces: Trace[] = [];
   // the athlete's answer to "which wins" overrides the list order
   const picked = str(a, 'conflict.primary');
@@ -115,6 +118,21 @@ export function choosePhase(b: Body, a: Answers, e: Energy, today: string, safet
     const step = Math.round(Math.min(avg - cur, cur * 0.1));
     traces.push({ id: 'phase', text: `Reverse diet: mănânci ${cur} kcal, sub trei sferturi din necesarul estimat (${Math.round(avg)}), iar oboseala sau performanța arată costul. Caloriile cresc treptat, câte ~${step} kcal.`, data: [`aport ${cur} kcal`, `necesar ~${Math.round(avg)} kcal`, 'oboseală / energie / trend de performanță'], rule: 'aport < 75% din necesar + semne de deficit relativ', provenance: 'VIADA_DERIVED', kb: ['peri-principle', 'hyb-interference'] });
     return { phase: 'REVERSE', ratePct: 0, dailyDelta: Math.round(cur + step - avg), traces, blocked: false };
+  }
+  // 2026-12-14, the user: a weight and a date set the deficit, recalculated from the scale's trend every time
+  if (target && target.why !== 'pace') {
+    traces.push({ id: 'phase', text: target.why === 'reached' ? `Menținere: trendul a ajuns la ținta ta de ${String(target.kg).replace('.', ',')} kg.` : 'Menținere: în ultimele 3 săptămâni dinaintea selecției testele se dau la menținere, cu glicogen plin.', data: [`ținta ${target.kg} kg, ${target.date}`], rule: 'ținta atinsă sau selecția aproape = fără deficit', provenance: 'EVIDENCE_EXTENSION' });
+    return { phase: 'MAINTENANCE', ratePct: 0, dailyDelta: 0, traces, blocked: false };
+  }
+  if (target && target.pct > 0 && str(a, 'conflict.loss_vs_block') !== 'block') {
+    const why: string[] = [`${String(target.kg).replace('.', ',')} kg până pe ${target.date}`];
+    let delta = -(b.kg * (target.pct / 100) * KCAL_PER_KG_TISSUE) / 7;
+    const cap = -Math.min(avg * 0.25, 1000);
+    if (target.capped) why.push('data cere mai mult decât limita sigură pentru grăsimea ta');
+    if (delta < cap) { delta = cap; why.push('deficitul e limitat la 25% din necesar și cel mult 1000 kcal'); }
+    const rate = Math.round(((-delta * 7) / KCAL_PER_KG_TISSUE / b.kg) * 1000) / 10;
+    traces.push({ id: 'phase', text: `Slăbire după data ta: ~${rate.toString().replace('.', ',')}% pe săptămână (${Math.round(-delta)} kcal deficit mediu pe zi), recalculat la fiecare cântărire.`, data: why, rule: 'ritmul cerut de dată, sub limita pe grăsime și sub 25% / 1000 kcal', provenance: 'EVIDENCE_EXTENSION' });
+    return { phase: 'CUT', ratePct: -rate, dailyDelta: Math.round(delta), traces, blocked: false };
   }
   const wantsLoss = (has(a, 'fat_loss') || (num(a, 'weightChangeKg') ?? 0) < 0) && str(a, 'conflict.loss_vs_hypertrophy') !== 'muscle';
   const weeksToEvent = weeksUntil(str(a, 'eventDate'), today);

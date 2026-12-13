@@ -2,7 +2,7 @@
    in the order of the brief (decisions 01–12), and picks one next step. Deterministic: the same answers always give
    the same numbers, and every number carries a trace of the data, the rule and where the rule comes from. */
 import { analyzeWeek, DAY_CLASS_LABEL, type DemandMap } from './demand.ts';
-import { choosePhase, energyOf, PHASE_LABEL, weeksUntil, type Energy, type Measured, type PhaseChoice } from './energy.ts';
+import { choosePhase, energyOf, PHASE_LABEL, weeksUntil, type DateTarget, type Energy, type Measured, type PhaseChoice } from './energy.ts';
 import { giProfile, practiceProtocol, type GiEntry, type GiProfile } from './gi.ts';
 import { hydrationPlan, type HydrationPlan, type SweatTrial } from './hydration.ts';
 import type { Trace } from './kb.ts';
@@ -47,6 +47,8 @@ export interface DecisionInput {
   /** Calories moved by the weekly reviews, percent. */
   adjustPct: number;
   signal: WeekSignal | null;
+  /** The goal weight and date, when the user set them (2026-12-14). */
+  target?: DateTarget | null;
 }
 
 export interface NutritionDecision {
@@ -142,7 +144,7 @@ export function decide(x: DecisionInput): NutritionDecision {
   const safetyHold = flags.some((f) => f.id === 'pregnancy' || f.id === 'ed');
   if (body) {
     const e = energyOf(body, a, demand, x.measured);
-    const phase = choosePhase(body, a, e, x.today, safetyHold);
+    const phase = choosePhase(body, a, e, x.today, safetyHold, x.target ?? null);
     energy = { energy: e, phase };
     traces.push(...e.traces, ...phase.traces);
     traces.push({ id: 'ceiling', text: `Plafonul de aport susținut din carte (~2,5 × BMR = ${Math.round(e.bmr * 2.5)} kcal) e doar un reper pentru evenimente lungi, nu o țintă zilnică.`, data: [`BMR ${e.bmr}`], rule: 'plafon alimentar', provenance: 'BOOK_DIRECT', kb: ['sustained-ceiling'] });

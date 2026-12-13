@@ -209,3 +209,17 @@ test('completeness: unknown is an answer, a missing critical field is not', () =
   assert.equal(c.missingCritical.length, 0);
   assert.ok(completeness({ ...base, age: '' }).missingCritical.some((q) => q.key === 'age'));
 });
+
+test('a weight and a date set the deficit: the pace, capped at 25% / 1000 kcal, maintenance once reached', () => {
+  const b = bodyOf({ ...base, bfPct: 30 })!;
+  const e = energyOf(b, base, analyzeWeek(easyWeek, base, 85), null);
+  const avg = e.weeklyTdee / 7;
+  const t = { kg: 80, date: '2027-03-01', needPct: 0.5, capped: false, at: 80 };
+  const slow = choosePhase(b, base, e, TODAY, false, { ...t, pct: 0.5, why: 'pace' });
+  assert.equal(slow.phase, 'CUT');
+  assert.equal(slow.dailyDelta, Math.round(-(85 * 0.005 * 7700) / 7));
+  const fast = choosePhase(b, base, e, TODAY, false, { ...t, pct: 3, why: 'pace' });
+  assert.equal(fast.dailyDelta, Math.round(-Math.min(avg * 0.25, 1000)));
+  assert.equal(choosePhase(b, { ...base, 'obj.fat_loss': '3' }, e, TODAY, false, { ...t, pct: 0, why: 'reached' }).phase, 'MAINTENANCE');
+  assert.equal(choosePhase(b, base, e, TODAY, true, { ...t, pct: 0.5, why: 'pace' }).phase, 'MAINTENANCE');
+});

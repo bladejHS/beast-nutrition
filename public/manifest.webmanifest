@@ -1,14 +1,14 @@
 {
   "name": "NUTRIX",
   "short_name": "NUTRIX",
-  "description": "Nutriție după Layne Norton: calorii, proteine, fibre, media săptămânii și ajustări din date.",
+  "description": "Nutriție după planul Viada: calorii, proteine, mese și progres.",
   "lang": "ro",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#070c18",
-  "theme_color": "#070c18",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
   "icons": [
     {
       "src": "icon-192.png",

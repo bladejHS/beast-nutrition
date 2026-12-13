@@ -4,7 +4,7 @@ import { buildPlan, type Plan, type Profile } from './calc.ts';
 import { ALL_ROUNDER_WEEK, classify, dayPlan, readTraining, type Training } from './training.ts';
 import { OLD_WEEK as FALLBACK_WEEK } from './oldweek.testdata.ts';
 import { DEFAULT_FACTORS, mealCarbShares, reconcile, weekFuel } from './carbs.ts';
-import { activate, adherence, advice, assessmentDue, currentRatio, dayInPhase, daysLeft, decide, freshFasting, pause, PHASES, programPct, resume, status, windowFor, type Progressive } from './fasting.ts';
+import { activate, adherence, advice, assessmentDue, currentRatio, dayInPhase, daysLeft, decide, f24Status, freshF24, freshFasting, toggleF24Day, pause, PHASES, programPct, resume, status, windowFor, type Progressive } from './fasting.ts';
 import { analyseStack, fatMass, microTotals, monthly, movingAverage, sweatLoss, sweatRate, waterTarget, MICROS } from './wellness.ts';
 import { alternatives, generateDay, macros, shoppingList, substitute, type Prefs } from './mealplan.ts';
 import { buildReport } from './report.ts';
@@ -295,4 +295,21 @@ test('cyclic dextrin: the dose follows the hard minutes, about a 7 % drink', asy
   assert.equal(mid.g, 40);
   assert.equal(mid.ml, 550);
   assert.equal(dextrinFor({ level: 'small', minutes: 60, gLow: 0, gHigh: 0, total: 0, text: '' })!.needed, false);
+});
+
+test('24-hour fast: dinner to dinner, at most two days, never back to back', () => {
+  let days: number[] = [];
+  days = toggleF24Day(days, 1).days;
+  assert.deepEqual(toggleF24Day(days, 2), { days: [1], error: 'Două zile de post la rând nu sunt permise. Lasă cel puțin o zi de mâncat între ele.' });
+  assert.equal(toggleF24Day([0], 6).error !== '', true);
+  days = toggleF24Day(days, 4).days;
+  assert.deepEqual(days, [1, 4]);
+  assert.match(toggleF24Day(days, 6).error, /două zile/);
+  assert.deepEqual(toggleF24Day(days, 1).days, [4]);
+  const f = { ...freshF24('2026-12-13'), days: [1] };
+  assert.deepEqual(f24Status(f, 0, 20 * 60), { fasting: true, minutesLeft: 23 * 60, done: 60 });
+  assert.deepEqual(f24Status(f, 1, 9 * 60), { fasting: true, minutesLeft: 10 * 60, done: 14 * 60 });
+  assert.deepEqual(f24Status(f, 1, 19 * 60), { fasting: false, minutesToStart: 6 * 1440 });
+  assert.deepEqual(f24Status(f, 0, 12 * 60), { fasting: false, minutesToStart: 7 * 60 });
+  assert.equal(f24Status({ ...f, days: [] }, 0, 0), null);
 });

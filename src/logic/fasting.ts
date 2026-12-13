@@ -46,6 +46,38 @@ export interface FastState {
   /** date → ratio that applied, kept when the schedule changes. */
   ratioLog: Record<string, Fixed>;
   history: { label: string; from: string; to: string }[];
+  /** Weekly 24-hour fasts, kept next to the daily window (2026-12-13). */
+  f24?: Fast24 | null;
+}
+
+/** Dinner to dinner: a fast day starts at `breakAt` the evening before and ends at `breakAt` on the day. */
+export interface Fast24 { days: number[]; breakAt: string; since: string; log: Record<string, boolean> }
+
+export const F24_MAX = 2;
+
+export const freshF24 = (today: string): Fast24 => ({ days: [], breakAt: '19:00', since: today, log: {} });
+
+/** At most two days a week and never two in a row, Monday and Sunday included. */
+export function toggleF24Day(days: number[], day: number): { days: number[]; error: string } {
+  if (days.includes(day)) return { days: days.filter((d) => d !== day), error: '' };
+  if (days.length >= F24_MAX) return { days, error: 'Cel mult două zile de post de 24 h pe săptămână.' };
+  if (days.some((d) => (d + 1) % 7 === day || (day + 1) % 7 === d)) return { days, error: 'Două zile de post la rând nu sunt permise. Lasă cel puțin o zi de mâncat între ele.' };
+  return { days: [...days, day].sort((x, y) => x - y), error: '' };
+}
+
+export type F24Status = { fasting: true; minutesLeft: number; done: number } | { fasting: false; minutesToStart: number } | null;
+
+/** `weekdayIdx` and `now` are today's weekday (Monday = 0) and minutes after midnight. */
+export function f24Status(f: Fast24, weekdayIdx: number, now: number): F24Status {
+  if (!f.days.length) return null;
+  const at = toMin(f.breakAt);
+  if (f.days.includes(weekdayIdx) && now < at) return { fasting: true, minutesLeft: at - now, done: 1440 - (at - now) };
+  if (f.days.includes((weekdayIdx + 1) % 7) && now >= at) return { fasting: true, minutesLeft: 1440 - now + at, done: now - at };
+  for (let k = 0; k < 8; k++) {
+    const start = k * 1440 + at - now;
+    if (start > 0 && f.days.includes((weekdayIdx + k + 1) % 7)) return { fasting: false, minutesToStart: start };
+  }
+  return null;
 }
 
 export const freshFasting = (): FastState => ({ active: null, eatStart: '10:00', dayStart: {}, prog: null, log: {}, ratioLog: {}, history: [] });

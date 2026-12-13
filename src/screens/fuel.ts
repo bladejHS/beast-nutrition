@@ -72,6 +72,7 @@ function home() {
   const water = waterOn(today), waterT = waterTarget(latestKg(), s.waterMlKg);
   const taken = (s.suppLog[today] ?? []).length;
   const fast = w ? status(w, nowMinutes()) : null;
+  const long = s.fast.f24?.days.length ? s.fast.f24.days.map((d) => ['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'][d]).join(', ') : '';
   const bar = (f: number) => `<i class="fbar"><u style="transform:scaleX(${Math.max(0, Math.min(1, f)).toFixed(3)})"></u></i>`;
   const tile = (k: string, attr: string, title: string, value: string, sub: string, f?: number) =>
     `<button class="ft" ${attr}><span class="ft-ic" data-k="${k}">${icon(k)}</span><span class="ft-t">${title}</span><b class="ft-v">${value}</b><small>${sub}</small>${f == null ? '' : bar(f)}</button>`;
@@ -85,7 +86,7 @@ function home() {
     ${tile('carbs', go('carbs'), 'Carb Cycling', s.fuel.cycling ? CARB_LABEL[demand] : 'Oprit', s.fuel.cycling ? `${n0(target.c)} g carbohidrați azi` : 'Carbohidrații după antrenament')}
     ${tile('supp', go('supp'), 'Suplimente', s.supps.length ? `${taken}<small> / ${s.supps.length}</small>` : '<small>Niciunul</small>', s.supps.length ? (taken >= s.supps.length ? 'Toate luate azi' : 'luate azi') : 'Ce merită luat', s.supps.length ? taken / s.supps.length : undefined)}
     ${tile('recovery', go('recovery'), 'Recuperare', sleep == null ? '<small>Fără date</small>' : `${n1(sleep)}<small> h</small>`, sleep == null ? 'Somnul din HYBRID FORGE' : 'somn, media pe 7 nopți', sleep == null ? undefined : sleep / 8)}
-    ${tile('advanced', 'data-tab="post"', 'Post', w ? esc(w.ratio) : 'Oprit', w ? `${fast?.eating ? 'Fereastra e deschisă' : 'În post'} · ${esc(w.start)}–${esc(w.end)}` : '12:12, 14:10 sau 16:8')}
+    ${tile('advanced', 'data-tab="post"', 'Post', w ? esc(w.ratio) : long ? '24 h' : 'Oprit', long ? `Post de 24 h: ${long}` : w ? `${fast?.eating ? 'Fereastra e deschisă' : 'În post'} · ${esc(w.start)}–${esc(w.end)}` : '12:12, 14:10, 16:8 sau 24 h')}
     ${tile('analytics', go('report'), 'Raport', 'Săptămâna', 'în cifre, din ce ai notat')}
   </div>
   ${pmSect('Plan și sănătate')}

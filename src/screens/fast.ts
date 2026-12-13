@@ -1,13 +1,17 @@
 import { ctx, esc, hm, nowMinutes } from '../app.ts';
 import { back, head } from './parts.ts';
 import { weekday } from '../logic/calc.ts';
+import { addDays } from '../logic/review.ts';
 import {
-  activate, adherence, advice, assessmentDue, currentRatio, dayInPhase, daysLeft, decide, FIXED, fastHours, pause, PHASES, phaseLength,
+  activate, adherence, advice, assessmentDue, currentRatio, dayInPhase, daysLeft, decide, f24Status, FIXED, fastHours, freshF24, pause, PHASES, phaseLength, toggleF24Day,
   PROGRAM_DAYS, programPct, resume, status, windowFor, type Decision, type Fixed, type Ratings,
 } from '../logic/fasting.ts';
 import { mealSlots, timingFor, trainingTime } from './state.ts';
 
 const DAYS = ['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'];
+const DAY_NAMES = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'];
+
+const f24Now = () => { const f = ctx.get().fast.f24; return f ? f24Status(f, weekday(ctx.today()), nowMinutes()) : null; };
 /** The phases keep their names in the saved program; on screen they are Romanian. */
 const PHASE_NAME: Record<string, string> = { FOUNDATION: 'Fundație', ADAPTATION: 'Adaptare', CONSISTENCY: 'Consecvență' };
 const phaseName = (name: string) => PHASE_NAME[name] ?? name;
@@ -15,6 +19,9 @@ const QUESTIONS: [keyof Ratings, string][] = [['energy', 'Energie'], ['hunger', 
 
 export function fastChip(date: string): string {
   const s = ctx.get();
+  const long = date === ctx.today() ? f24Now() : null;
+  if (long?.fasting) return `<p class="chip-fast">Post de 24 h, mai sunt ${hm(long.minutesLeft)}. Rupi postul la ${esc(s.fast.f24?.breakAt ?? '')}.</p>`;
+  if (date !== ctx.today() && s.fast.f24?.days.includes(weekday(date))) return `<p class="chip-fast">Zi de post de 24 h, mănânci de la ${esc(s.fast.f24.breakAt)}</p>`;
   const w = windowFor(s.fast, weekday(date));
   if (!w) return '';
   if (date !== ctx.today()) return `<p class="chip-fast">Fereastră ${w.start}–${w.end}</p>`;
@@ -24,7 +31,7 @@ export function fastChip(date: string): string {
 
 function science() {
   return `<section class="card note"><h2>Ce știm și ce nu știm</h2>
-    <p>12:12, 14:10 și 16:8 au fost studiate fiecare separat. Progresia de 8 săptămâni e o strategie practică de aderență, nu un tratament metabolic dovedit superior.</p>
+    <p>12:12, 14:10 și 16:8 au fost studiate fiecare separat. Postul de 24 h o dată sau de două ori pe săptămână e la fel de eficient pentru slăbit ca o restricție zilnică cu aceleași calorii, nu mai mult. Progresia de 8 săptămâni e o strategie practică de aderență, nu un tratament metabolic dovedit superior.</p>
     <p>Un post mai lung nu e automat mai bun. Prioritare rămân caloriile, proteina, hidratarea și recuperarea. Cel mai bun program e cel pe care îl poți ține fără să-ți afecteze starea sau performanța.</p>
     <p class="hint">În sarcină, la tulburări alimentare, diabet sau tratamente, discută cu medicul înainte. Această secțiune nu vine din metoda lui Alex Viada.</p></section>`;
 }
@@ -66,6 +73,53 @@ function adherenceCard() {
   const v = s.fast.log[today];
   return `<section class="card"><h2>Aderență</h2><p class="hint">Ultimele 14 zile: ${a.kept} din ${a.known} zile notate respectate.</p>
     <div class="seg"><button data-fast="log" data-v="1" class="${v === true ? 'on' : ''}">Am respectat azi</button><button data-fast="log" data-v="0" class="${v === false ? 'on' : ''}">Nu azi</button></div></section>`;
+}
+
+/** The date of the next fast day for each chosen weekday, with how hard training is that day. */
+function f24Days() {
+  const s = ctx.get();
+  const today = ctx.today();
+  const f = s.fast.f24;
+  if (!f) return [];
+  return f.days.map((d) => {
+    const date = addDays(today, (d - weekday(today) + 7) % 7);
+    return { d, date, demand: mealSlots(date).demand };
+  });
+}
+
+function f24Card() {
+  const s = ctx.get();
+  const f = s.fast.f24;
+  if (!f) {
+    return `<section class="card f24"><h2>Post de 24 h</h2><p>De la cină la cină, o dată sau de două ori pe săptămână. Mănânci normal în celelalte zile. Merge și împreună cu un ritm zilnic de mai jos.</p>
+      <button class="primary wide" data-fast="f24on">Programează postul de 24 h</button></section>`;
+  }
+  const st = f24Now();
+  const today = ctx.today();
+  const hard = f24Days().filter((x) => x.demand === 'high' || x.demand === 'moderate');
+  const kept = Object.values(f.log).filter(Boolean).length;
+  const isDay = f.days.includes(weekday(today));
+  const logged = f.log[today];
+  const ring = st?.fasting ? Math.min(1, st.done / 1440) : 0;
+  return `<section class="card f24"><h2>Post de 24 h</h2>
+    ${st?.fasting ? `<div class="clock"><span>În post de 24 h</span><b id="f24-left">${hm(st.minutesLeft)}</b><small>Rupi postul la ${esc(f.breakAt)}. Ai făcut ${hm(st.done)} din 24 h.</small></div>
+      <div class="track big"><div data-bar="f24" data-to="${ring.toFixed(3)}"></div></div>`
+      : st ? `<p class="big">Următorul post începe în <b id="f24-left">${hm(st.minutesToStart)}</b></p><p class="hint">După cina de la ${esc(f.breakAt)}, până a doua zi la aceeași oră.</p>` : '<p class="hint">Alege ziua de post.</p>'}
+    <h3>Zilele de post</h3>
+    <div class="seg days7">${DAYS.map((d, i) => `<button data-fast="f24day" data-v="${i}" class="${f.days.includes(i) ? 'on' : ''}" aria-pressed="${f.days.includes(i)}">${d}</button>`).join('')}</div>
+    <p class="hint">Ziua aleasă e ziua fără mic dejun și prânz. Postul începe în seara dinainte. Cel mult două zile, niciodată la rând.</p>
+    <label class="field">Ora cinei care rupe postul<input id="f24-at" type="time" value="${esc(f.breakAt)}"></label>
+    ${hard.map((x) => `<p class="warn">${DAY_NAMES[x.d]!.replace(/^./, (c) => c.toUpperCase())} ai antrenament ${x.demand === 'high' ? 'greu' : 'moderat'}. Un post de 24 h îți scade forța și recuperarea. Mută postul pe o zi de odihnă.</p>`).join('')}
+    ${s.glp1.on ? '<p class="warn">Iei semaglutidă. Spune-i medicului că vrei să faci posturi de 24 h înainte să începi.</p>' : ''}
+    ${isDay ? `<div class="seg"><button data-fast="f24log" data-v="1" class="${logged === true ? 'on' : ''}">Am ținut postul</button><button data-fast="f24log" data-v="0" class="${logged === false ? 'on' : ''}">L-am întrerupt</button></div>` : ''}
+    <p class="hint">${kept ? `${kept} ${kept === 1 ? 'post ținut' : 'posturi ținute'} din ${esc(f.since)}.` : 'Niciun post notat încă.'}</p>
+    <details class="cue"><summary>Cum îl ții</summary>
+      <p>Apă din plin, cafea sau ceai fără zahăr. Pune un vârf de sare în apă dacă ai dureri de cap.</p>
+      <p>Rupe postul cu o masă normală, bogată în proteine, nu cu o masă dublă. În ziua aceea mănânci mai puțin, nu recuperezi caloriile.</p>
+      <p>Oprește postul dacă ai amețeli, palpitații sau slăbiciune. Nu e pentru sarcină, diabet tratat cu medicamente sau tulburări alimentare.</p>
+      <p>Pe zilele de post, planul de mese din aplicație arată mesele obișnuite. Sari peste cele de dinainte de cină.</p>
+    </details>
+    <button class="ghost wide danger" data-fast="f24off">Oprește postul de 24 h</button></section>`;
 }
 
 function timeline(phase: number) {
@@ -126,7 +180,7 @@ let view: 'dash' | 'pick' = 'dash';
 export function fastHtml() {
   const s = ctx.get();
   const onProg = s.fast.active?.type === 'prog' && view === 'dash';
-  return `${back('Mai mult', 'data-tab="fuel"')}${head('advanced', 'Post', 'Un singur program activ. Istoricul rămâne salvat când schimbi.')}${onProg ? `${progDash()}<button class="ghost wide" data-fast="pick">Alte protocoale</button>` : chooser()}${science()}`;
+  return `${back('Mai mult', 'data-tab="fuel"')}${head('advanced', 'Post', 'Un singur program activ. Istoricul rămâne salvat când schimbi.')}${f24Card()}${onProg ? `${progDash()}<button class="ghost wide" data-fast="pick">Alte protocoale</button>` : chooser()}${science()}`;
 }
 
 function switchTo(next: Parameters<typeof activate>[1]) {
@@ -155,6 +209,18 @@ export function fastAction(el: HTMLElement): boolean {
     ctx.toast('Post oprit. Istoricul rămâne.', () => { s.fast = before; ctx.commit(); ctx.render(); });
   }
   if (a === 'pick') view = 'pick';
+  if (a === 'f24on') s.fast.f24 = freshF24(today);
+  if (a === 'f24off' && s.fast.f24) {
+    const before = s.fast.f24;
+    s.fast.f24 = null;
+    ctx.toast('Postul de 24 h e oprit.', () => { s.fast.f24 = before; ctx.commit(); ctx.render(); });
+  }
+  if (a === 'f24day' && s.fast.f24) {
+    const out = toggleF24Day(s.fast.f24.days, Number(v));
+    if (out.error) { ctx.toast(out.error); return true; }
+    s.fast.f24.days = out.days;
+  }
+  if (a === 'f24log' && s.fast.f24) s.fast.f24.log[today] = v === '1';
   if (a === 'log') s.fast.log[today] = v === '1';
   if (a === 'pause') s.fast.prog = pause(s.fast.prog!, today);
   if (a === 'resume') s.fast.prog = resume(s.fast.prog!, today);
@@ -203,6 +269,8 @@ let ticker = 0;
 export function fastBind() {
   bindAssess();
   const s = ctx.get();
+  const breakAt = document.querySelector<HTMLInputElement>('#f24-at');
+  breakAt?.addEventListener('change', () => { if (s.fast.f24) { s.fast.f24.breakAt = breakAt.value || '19:00'; ctx.commit(); ctx.render(); } });
   const start = document.querySelector<HTMLInputElement>('#eat-start');
   start?.addEventListener('change', () => { s.fast.eatStart = start.value || '10:00'; ctx.commit(); ctx.render(); });
   document.querySelectorAll<HTMLInputElement>('[data-daystart]').forEach((i) => i.addEventListener('change', () => {
@@ -211,12 +279,15 @@ export function fastBind() {
     ctx.commit(); ctx.render();
   }));
   clearInterval(ticker);
-  if (document.querySelector('#fast-left')) {
+  if (document.querySelector('#fast-left') || document.querySelector('#f24-left')) {
     // Text only, computed from the clock, so it stays right after the phone sleeps.
     ticker = window.setInterval(() => {
       const el = document.querySelector('#fast-left');
       const w = windowFor(s.fast, weekday(ctx.today()));
       if (el && w && !document.hidden) el.textContent = hm(status(w, nowMinutes()).minutesLeft);
+      const long = document.querySelector('#f24-left');
+      const st = f24Now();
+      if (long && st && !document.hidden) long.textContent = hm(st.fasting ? st.minutesLeft : st.minutesToStart);
     }, 30000);
   }
 }

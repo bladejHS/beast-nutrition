@@ -200,7 +200,7 @@ function homeHtml(): string {
     ${m ? `<div class="line"><span>Medie pe zi</span><b>${n0(m.avg.kcal)} kcal · P ${m.avg.p} · C ${m.avg.c} · G ${m.avg.f}</b></div>` : ''}
     ${e?.energy.provisional ? '<p class="warn">Necesarul e provizoriu: nimic nu l-a verificat încă cu datele tale.</p>' : ''}
     ${d.safetyFlags.map((f) => `<p class="warn">${esc(f)}</p>`).join('')}
-    ${d.readyForPlan ? (on ? (stale ? '<button class="primary wide" data-vapply>Actualizează planul activ</button>' : '<p class="hint">Planul activ e la zi cu răspunsurile tale.</p>') : '<button class="primary wide" data-vapply>Activează planul Viada</button>') : '<p class="hint">Planul se poate activa după ce pasul următor e rezolvat.</p>'}</section>`;
+    ${d.readyForPlan ? (on ? (stale ? '<button class="primary wide" data-vapply>Actualizează planul activ</button>' : '<p class="hint">Planul activ e la zi. Se actualizează singur când se schimbă răspunsurile, programul din HYBRID sau check-in-ul de luni.</p>') : '<button class="primary wide" data-vapply>Activează planul Viada</button>') : '<p class="hint">Planul se poate activa după ce pasul următor e rezolvat.</p>'}</section>`;
   // without a plan yet the whole app is this screen, so there is nowhere to go back to
   return `${s.plan ? back() : ''}${head('engine', 'Motorul Viada', 'Nutriția hibridă după The Ultimate Hybrid Athlete (Alex Viada, 2025), plus surse externe marcate.')}
   ${!started ? `<section class="card vact"><h2>Începe cu chestionarul</h2><p>NUTRIX folosește doar metoda lui Alex Viada. Opt etape scurte: din aplicație se ia doar săptămâna de antrenament (HYBRID, All Rounder), restul îl spui tu. Răspunsurile se salvează pe loc. ${s.plan ? 'Până activezi planul Viada, Azi arată țintele de până acum.' : 'Când activezi planul, se deschide restul aplicației.'}</p><button class="primary wide" data-vstage="0">Începe</button></section>` : actionCard(d)}
@@ -395,7 +395,7 @@ function download(name: string, type: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-function applyPlan(reason: string) {
+function applyPlan(reason: string, auto = false) {
   const s = ctx.get();
   const d = currentDecision();
   const today = ctx.today();
@@ -416,10 +416,31 @@ function applyPlan(reason: string) {
   const tt = s.viada.answers['trainTime'];
   if (typeof tt === 'string' && /^\d{2}:\d{2}$/.test(tt)) s.fuel.trainingHour = tt;
   s.fuel.sig = '';
-  const weighed = s.weights[today] == null;
+  const weighed = !auto && s.weights[today] == null;
   if (weighed) s.weights[today] = profile.weightKg;
   freshFuel(); ctx.commit(); ctx.render();
-  ctx.toast('Planul Viada e activ: Azi, Mese și Carb folosesc țintele lui.', () => { if (weighed) delete s.weights[today]; s.plan = before.plan; s.profile = before.profile; s.viada = before.viada; s.fuel.cycling = before.cycling; s.fuel.prefs.meals = before.meals; s.fuel.trainingHour = before.hour; freshFuel(); ctx.commit(); ctx.render(); });
+  ctx.toast(auto ? `Planul Viada s-a actualizat singur: ${reason}.` : 'Planul Viada e activ: Azi, Mese și Carb folosesc țintele lui.', () => { if (weighed) delete s.weights[today]; s.plan = before.plan; s.profile = before.profile; s.viada = before.viada; s.fuel.cycling = before.cycling; s.fuel.prefs.meals = before.meals; s.fuel.trainingHour = before.hour; freshFuel(); ctx.commit(); ctx.render(); });
+}
+
+/** The plan follows the engine by itself: the week's check-in is applied on Monday, and a plan that no longer matches
+ *  the answers or HYBRID's week is rebuilt, so nothing waits for a button. True when the plan changed. */
+export function viadaAuto(): boolean {
+  const s = ctx.get();
+  const d = currentDecision();
+  if (!d.readyForPlan || !toProfile(s.viada.answers, s.profile)) return false;
+  const reasons: string[] = [];
+  const r = lastWeekReview();
+  if (r && !s.viada.reviews[r.monday]) {
+    s.viada.reviews[r.monday] = r;
+    if (r.adjustPct) { s.viada.adjustPct = Math.round((s.viada.adjustPct + r.adjustPct) * 10) / 10; reasons.push(`check-in ${r.monday}, ${r.reasons[0] ?? REVIEW_LABEL[r.action]}`); }
+    ctx.commit();
+  }
+  const rec = activeRecord(s.viada);
+  const m = d.macroStrategy, e = d.energyStrategy;
+  const stale = !rec || (m && (rec.days.some((x, i) => x.kcal !== m.days[i]?.kcal || x.c !== m.days[i]?.c || x.p !== m.days[i]?.p) || rec.phase !== e?.phase.phase)) || (reasons.length > 0);
+  if (!stale) return false;
+  applyPlan(reasons[0] ?? (rec ? 'programul sau datele s-au schimbat' : 'profilul e complet'), true);
+  return true;
 }
 
 const formNum = (f: FormData, k: string) => { const v = parseNum(f.get(k)); return Number.isFinite(v) ? v : null; };

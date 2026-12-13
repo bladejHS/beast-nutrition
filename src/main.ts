@@ -32,7 +32,7 @@ import { dayMeals, totals } from './logic/store.ts';
 import { trendAlpha, weightTrend } from './logic/trend.ts';
 import { addDays } from './logic/review.ts';
 import { followToday, nextAddSlot, todayAction, todayBind, todayHtml } from './screens/today.ts';
-import { viadaAction, viadaChange, viadaHome, viadaHtml, viadaInput, viadaOpen, viadaSubmit } from './screens/viada.ts';
+import { viadaAction, viadaAuto, viadaChange, viadaHome, viadaHtml, viadaInput, viadaOpen, viadaSubmit } from './screens/viada.ts';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const sheet = document.querySelector<HTMLElement>('#sheet')!;
@@ -240,7 +240,7 @@ document.addEventListener('submit', (ev) => {
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
 
 // An app left open overnight must not keep logging on yesterday.
-const wake = () => { if (document.visibilityState === 'visible' && followToday()) render(); };
+const wake = () => { if (document.visibilityState !== 'visible') return; const moved = followToday(); if (viadaAuto()) return; if (moved) render(); };
 document.addEventListener('visibilitychange', wake);
 addEventListener('focus', wake);
 
@@ -285,5 +285,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 followToday();
 if (s.profile && s.plan) trophyInit();
-render();
+if (!viadaAuto()) render();
 cloudInit((next) => { s = next; });

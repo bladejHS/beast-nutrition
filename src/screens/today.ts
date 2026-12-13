@@ -308,14 +308,14 @@ export function todayHtml() {
   ${d === today ? chalTodayCard() : ''}
   ${note ? `<p class="updated">${esc(note)}</p>` : ''}
   ${numbers(d, t, sum)}
+  ${pmSect('Ziua')}
+  ${dayList(d, slots, next)}
+  ${yesterday && d >= today && !journal.flat().length ? '<button class="ghost wide" data-az="copy">Copiază mesele de ieri</button>' : ''}
   ${quick(d, addTo)}
   ${d === today ? nextCard(d, slots, shown, idx != null && idx >= 0 ? idx : null) : ''}
   ${d === ctx.today() ? viadaPendingCard() + viadaTodayCard() : ''}
   ${fuelStatusCard(d)}
-  ${pmSect('Ziua')}
-  ${dayList(d, slots, next)}
   ${weekRow(d)}
-  ${yesterday && d >= today && !journal.flat().length ? '<button class="ghost wide" data-az="copy">Copiază mesele de ieri</button>' : ''}
   </div>
   <button class="fab" data-add="${addTo}" aria-label="Adaugă mâncare">${icon('plus')}</button>`;
 }

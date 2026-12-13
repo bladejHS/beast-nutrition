@@ -95,7 +95,7 @@ export async function syncNow() {
 function form() {
   return `<label class="field">Codul din HYBRID<input id="linkIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
     <div class="btns"><button class="primary" data-cloud="link" ${ui.busy ? 'disabled' : ''}>Leagă</button></div>
-    <p class="hint">Îl găsești în HYBRID → Profil → Legătura cu NUTRIX (Copiază codul). Îl lipești o singură dată.</p>${ui.err ? `<p class="warn">${esc(ui.err)}</p>` : ''}`;
+    <p class="hint">Îl găsești în HYBRID → Operator → Legătura cu NUTRIX (Copiază codul). Îl lipești o singură dată.</p>${ui.err ? `<p class="warn">${esc(ui.err)}</p>` : ''}`;
 }
 
 /** The card in Plan. */

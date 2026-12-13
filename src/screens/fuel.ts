@@ -36,6 +36,8 @@ let microWeek = false;
 let dk = 'Apă';
 let pending: Meal[] = [];
 const openMeals = new Set<string>();
+let justDone = '';
+let dayDir = 0;
 let shopOpen = false;
 
 /** The catalogue again, when its tab is tapped from inside a section. */
@@ -152,11 +154,14 @@ export function prepHtml(m: Meal, open = false) {
     <p class="hint">Cantitățile sunt crude, cântărite înainte de gătit. Condimentele, sarea, lămâia și oțetul nu se numără.</p></details>`;
 }
 
+const GRIP = '<svg viewBox="0 0 12 18"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>';
+
 function mealCard(m: Meal, i: number) {
   const t = macros(m.items, pantry.map);
   const past = isPast(mealDay);
   const day = ctx.get().fuel.plan[mealDay] ?? [m];
-  return `<details class="mealc ${m.done ? 'done' : ''}" data-id="${m.id}" ${openMeals.has(m.id) ? 'open' : ''}><summary><span class="mt">${esc(m.time)}</span>${foodArt(m.name, m.items.map((it) => pantry.map.get(it.foodId)?.name ?? ''), 'sm')}<span class="mb"><b>${esc(m.name)}</b>${m.work ? '<em class="work">La muncă · fără tacâmuri, rece</em>' : ''}${m.tag ? `<em>${esc(m.tag)}</em>` : ''}<small>${nb(n0(t.kcal), 'kcal')}, ${nb(n0(t.p), 'g')} proteine, ${nb(n0(t.c), 'g')} carbo, ${nb(n0(t.f), 'g')} grăsimi</small></span></summary>
+  const grip = !past && !m.done ? `<span class="mdrag" data-drag="${i}" title="Trage pe altă masă ca să le schimbi, sau pe o zi ca s-o muți" aria-hidden="true">${GRIP}</span>` : '';
+  return `<details class="mealc ${m.done ? 'done' : ''}${m.done && m.id === justDone ? ' justdone' : ''}" data-id="${m.id}" ${openMeals.has(m.id) ? 'open' : ''}><summary>${grip}<span class="mt">${esc(m.time)}</span>${foodArt(m.name, m.items.map((it) => pantry.map.get(it.foodId)?.name ?? ''), 'sm')}<span class="mb"><b>${esc(m.name)}</b>${m.work ? '<em class="work">La muncă · fără tacâmuri, rece</em>' : ''}${m.tag ? `<em>${esc(m.tag)}</em>` : ''}<small>${nb(n0(t.kcal), 'kcal')}, ${nb(n0(t.p), 'g')} proteine, ${nb(n0(t.c), 'g')} carbo, ${nb(n0(t.f), 'g')} grăsimi</small></span></summary>
     <p class="why"><b>De ce</b> ${esc(why(m, i, day, pantry.map))}</p>
     ${m.items.map((it, k) => { const f = pantry.map.get(it.foodId); return `<div class="ing"><span>${nb(n0(it.g), 'g')} ${esc(f?.name ?? '')}</span>${past ? '' : `<button class="lnk" data-f="sw" data-m="${i}" data-i="${k}">Schimbă</button>`}</div>`; }).join('')}
     ${prepHtml(m)}
@@ -246,7 +251,7 @@ function meals() {
   ${heroBand('cook')}
   <p class="hint raw-note">Toate cantitățile din plan sunt pentru alimente <b>crude</b>, cântărite înainte de gătit: carnea, peștele, orezul, pastele, cartofii și leguminoasele uscate.</p>
   <div class="wknav"><button class="ib" data-f="mwk" data-v="0" aria-label="Săptămâna curentă" ${mealWeek === 0 ? 'disabled' : ''}>‹</button><b>${mealWeek ? 'Săptămâna viitoare' : 'Săptămâna asta'}</b><button class="ib" data-f="mwk" data-v="1" aria-label="Săptămâna viitoare" ${mealWeek === 1 ? 'disabled' : ''}>›</button></div>
-  <div class="dayrow">${dates.map((d) => `<button data-f="mday" data-v="${d}" class="${d === mealDay ? 'on' : ''}" aria-pressed="${d === mealDay}"><span>${esc(dayShort(d))}</span><small>${s.fuel.shifts[d] ? SHIFT_SHORT[s.fuel.shifts[d]!] : (s.fuel.plan[d] ?? []).length || '–'}</small><i class="dot ${dem(d)}"></i></button>`).join('')}</div>
+  <div class="dayrow${dayDir ? (dayDir > 0 ? ' go-r' : ' go-l') : ''}">${dates.map((d) => `<button data-f="mday" data-v="${d}" class="${d === mealDay ? 'on' : ''}" aria-pressed="${d === mealDay}"><span>${esc(dayShort(d))}</span><small>${s.fuel.shifts[d] ? SHIFT_SHORT[s.fuel.shifts[d]!] : (s.fuel.plan[d] ?? []).length || '–'}</small><i class="dot ${dem(d)}"></i></button>`).join('')}</div>
   ${shiftCard(mealDay, past)}
   ${stale ? `<div class="updated"><p>Ținta zilei s-a schimbat față de planul de mese. Mesele deja notate rămân.</p><button class="ghost wide" data-f="gen">Actualizează mesele rămase</button></div>` : ''}
   <section class="card"><div class="ch"><h2 class="cap">${esc(dayLong(mealDay))}</h2>${demandTag(dem(mealDay))}</div>
@@ -583,7 +588,7 @@ export function fuelAction(el: HTMLElement): boolean {
   if (a === 'topt') { void openTiming(d['d']!, v as 'pre' | 'post' | 'snack'); return true; }
   if (a === 'tplace') { placeMeal(d['d']!, pending[Number(v)]!); ctx.close(); ctx.toast('Masa e în planul de mese.'); }
   if (a === 'retry') { pantry.failed = false; }
-  if (a === 'mday') mealDay = v;
+  if (a === 'mday') { dayDir = v > mealDay ? 1 : -1; mealDay = v; }
   if (a === 'dxon') { const date = d['d']!; s.fuel.dextrinDays[date] = v === '1'; replan([date]); ctx.toast(v === '1' ? 'Dextrina e pornită: mesele lasă loc carbohidraților ei.' : 'Dextrina e oprită: carbohidrații ei trec în mese.'); }
   if (a === 'shift' || a === 'shiftw') {
     const date = d['d']!;
@@ -622,7 +627,7 @@ export function fuelAction(el: HTMLElement): boolean {
     return true;
   }
   if (a === 'movego') { const [m] = plan.splice(mi, 1); (s.fuel.plan[v] ??= []).push(m!); ctx.close(); ctx.toast('Masă mutată. Vezi totalurile zilei.'); }
-  if (a === 'eat') { void eatPlanned(mealDay, mi); return true; }
+  if (a === 'eat') { justDone = meal?.id ?? ''; void eatPlanned(mealDay, mi); setTimeout(() => { justDone = ''; }, 1500); return true; }
   if (a === 'uneat') { uneatPlanned(mealDay, mi); return true; }
   if (a === 'drink') { const item = drink(Number(v)); ctx.commit(); ctx.render(); ctx.toast(`Am notat ${item.ml} ml.${kidneyToast()}`, () => { s.drinks[ctx.today()] = (s.drinks[ctx.today()] ?? []).filter((x) => x.id !== item.id); ctx.commit(); ctx.render(); }); return true; }
   if (a === 'dk') dk = v;
@@ -696,4 +701,78 @@ export function fuelBind() {
   form('#sf2', (d) => { const n = (k: string) => parseNum(d.get(k)) || 0; s.sweat.push({ id: crypto.randomUUID(), date: ctx.today(), pre: n('pre'), post: n('post'), fluidL: n('fluidL'), urineL: n('urineL'), hours: n('hours'), note: String(d.get('note') ?? '') }); });
   form('#suf', (d) => { const t = (k: string) => String(d.get(k) ?? ''); s.supps.push({ id: crypto.randomUUID(), product: t('product'), brand: t('brand'), ingredient: t('ingredient'), serving: t('serving'), mgPerDay: parseNum(d.get('mgPerDay')) || 0, time: t('time'), freq: t('freq'), start: ctx.today(), notes: t('notes') }); });
   keepReminder(s.remindMin);
+  bindMealDrag();
+  dayDir = 0;
+}
+
+/* 2026-12-13, the FALCO brief ("drag and drop" in the planner): a meal dragged by its grip onto another meal of the day
+   swaps the two (each keeps its hour, so the day's totals stay the same), or onto a day of the week moves it there,
+   like "Mută pe". Eaten meals stay where they are; meals for the shift (cold, portable) only swap with each other. */
+function bindMealDrag() {
+  const s = ctx.get();
+  const plan = s.fuel.plan[mealDay] ?? [];
+  const today = ctx.today();
+  const fits = (a: Meal, b: Meal) => !a.done && !b.done && !!a.work === !!b.work && !!a.snack === !!b.snack && a.tag === b.tag;
+  document.querySelectorAll<HTMLElement>('.mdrag').forEach((h) => {
+    h.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+    h.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const card = h.closest<HTMLElement>('details.mealc');
+      const from = Number(h.dataset['drag']);
+      const meal = plan[from];
+      if (!card || !meal) return;
+      const x0 = e.clientX, y0 = e.clientY;
+      let moved = false;
+      let target: HTMLElement | null = null;
+      try { h.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      const allowed = (t: HTMLElement) => {
+        if (t.matches('.dayrow button')) { const v = t.dataset['v'] ?? ''; return v !== mealDay && v >= today; }
+        const other = plan.find((x) => x.id === t.dataset['id']);
+        return !!other && other !== meal && fits(meal, other);
+      };
+      const move = (ev: PointerEvent) => {
+        const dx = ev.clientX - x0, dy = ev.clientY - y0;
+        if (!moved && Math.hypot(dx, dy) < 6) return;
+        if (!moved) { moved = true; card.classList.add('lift'); try { navigator.vibrate?.(15); } catch { /* iPhone */ } }
+        card.style.transform = `translate(${dx}px, ${dy}px) scale(1.02)`;
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const t = under?.closest<HTMLElement>('details.mealc, .dayrow button') ?? null;
+        const ok = t && t !== card && allowed(t) ? t : null;
+        if (ok !== target) { target?.classList.remove('drop'); target = ok; target?.classList.add('drop'); }
+      };
+      const up = () => {
+        h.removeEventListener('pointermove', move);
+        card.classList.remove('lift'); card.style.transform = '';
+        target?.classList.remove('drop');
+        if (moved && target) dropMeal(from, target);
+      };
+      h.addEventListener('pointermove', move);
+      h.addEventListener('pointerup', up, { once: true });
+      h.addEventListener('pointercancel', up, { once: true });
+    });
+  });
+}
+
+function dropMeal(from: number, target: HTMLElement) {
+  const s = ctx.get();
+  const plan = s.fuel.plan[mealDay] ?? [];
+  const before = structuredClone(s.fuel.plan);
+  const undo = () => { s.fuel.plan = before; ctx.commit(); ctx.render(); };
+  if (target.matches('.dayrow button')) {
+    const day = target.dataset['v']!;
+    const [m] = plan.splice(from, 1);
+    (s.fuel.plan[day] ??= []).push(m!);
+    ctx.commit(); ctx.render();
+    ctx.toast(`${m!.name} mutată pe ${dayShort(day)}. Vezi totalurile zilei.`, undo);
+    return;
+  }
+  const to = plan.findIndex((x) => x.id === target.dataset['id']);
+  const a = plan[from], b = plan[to];
+  if (!a || !b) return;
+  plan[from] = { ...a, name: b.name, steps: b.steps, items: b.items, base: b.base, keep: true };
+  plan[to] = { ...b, name: a.name, steps: a.steps, items: a.items, base: a.base, keep: true };
+  justDone = '';
+  ctx.commit(); ctx.render();
+  for (const id of [a.id, b.id]) document.querySelector(`details.mealc[data-id="${id}"]`)?.classList.add('swapped');
+  ctx.toast(`Am schimbat ${a.time} cu ${b.time}. Totalul zilei rămâne același.`, undo);
 }

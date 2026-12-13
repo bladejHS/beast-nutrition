@@ -10,6 +10,7 @@ import { banner, heroBand, shortDate } from './parts.ts';
 import { latestKg } from './state.ts';
 import { goalCard } from './extra.ts';
 import { pmHero, pmIn, pmSect, pmStats, ribbonArt, summit } from './premium.ts';
+import { measureAction, measureChart, winsCard } from './wins.ts';
 
 const FIELDS: [keyof Measure, string][] = [['hips', 'Șolduri, cm'], ['chest', 'Piept, cm'], ['arm', 'Braț, cm'], ['thigh', 'Coapsă, cm'], ['bf', 'Grăsime, %']];
 const FEEL: [keyof CheckIn, string][] = [['energy', 'Energie'], ['strength', 'Forță'], ['hunger', 'Foame (10 = deloc)'], ['mood', 'Dispoziție'], ['stress', 'Stres (10 = deloc)'], ['sleep', 'Somn']];
@@ -131,7 +132,8 @@ function measuresCard(points: TrendPoint[]) {
   const s = ctx.get();
   const last = [...s.measures].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
   const est = points.length && last?.bf != null ? fatMass(points.at(-1)!.trend, last.bf) : null;
-  return `<details class="card"><summary><b>Măsurători</b></summary>
+  return `<section class="card"><h2>Circumferințe</h2>${measureChart()}</section>
+  <details class="card"><summary><b>Notează măsurătorile</b></summary>
     ${est ? `<p class="hint">Estimare, nu măsurătoare: ${nb(n1(est.fat), 'kg')} grăsime și ${nb(n1(est.lean), 'kg')} masă slabă, din grăsimea de ${n1(last!.bf!)}% notată.</p>` : ''}
     <form id="mf2"><div class="grid2">${FIELDS.map(([k, l]) => `<label class="field">${l}<input name="${k}" type="text" inputmode="decimal" value="${last?.[k] != null ? n1(last[k] as number) : ''}" autocomplete="off"></label>`).join('')}</div>
     <button class="primary wide">Salvează măsurătorile</button></form></details>`;
@@ -152,6 +154,8 @@ export function bodyHtml() {
   ${pmHero({ eyebrow: points.length > 1 ? `${points.length} cântăriri din ${shortDate(points[0]!.date)}` : 'Prima zi', title: end ? `${n1(end.kg)} kg` : 'Prima cântărire', sub: end ? `${end.date === ctx.today() ? 'Cântărirea de azi' : `Ultima cântărire, ${shortDate(end.date)}`}. Tendința: ${n1(end.trend)} kg${change == null ? '' : `, ${change > 0 ? '+' : '−'}${n1(Math.abs(change))} kg în 7 zile`}.` : 'Notează-ți greutatea și începe graficul.', art: points.length > 1 ? summit(points, goal) : ribbonArt(), tall: points.length > 1 })}
   ${pmStats([[gone != null && gone > 0 ? `−${n1(gone)}` : gone != null ? n1(-gone) : '–', 'kg de la start'], [left != null ? n1(Math.max(0, left)) : '–', 'kg până la țintă'], [String(weeks), weeks === 1 ? 'săptămână' : 'săptămâni'], [String(Object.keys(s.weights).length), 'cântăriri']])}
   ${heroBand('weigh')}
+  ${pmSect('Realizări')}
+  ${winsCard()}
   ${pmSect('Ținta')}
   ${goalCard()}
   ${pmSect('Decizia săptămânii')}
@@ -171,6 +175,7 @@ export function bodyAction(el: HTMLElement): boolean {
   const d = el.dataset;
   if (d['weigh'] != null) { openWeigh(); return true; }
   if (d['range']) { range = Number(d['range']); ctx.render(); return true; }
+  if (measureAction(el)) return true;
   return false;
 }
 

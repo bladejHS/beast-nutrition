@@ -22,7 +22,7 @@ export function logStreak(): number {
 }
 
 /** The longest run of logged days ever. */
-function bestStreak(): number {
+export function bestStreak(): number {
   const days = Object.keys(ctx.get().days).filter(logged).sort();
   let best = 0, run = 0, prev = '';
   for (const d of days) { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; }

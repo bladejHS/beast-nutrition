@@ -9,6 +9,7 @@ import { cycleAction, cycleTabHtml } from './screens/cycletab.ts';
 import { cookAction, cookHtml, cookInput } from './screens/cook.ts';
 import { chapterCheck, isPerfect, trophyInit } from './screens/show.ts';
 import { photosAction, photosInput } from './screens/photos.ts';
+import { gateAction, gateChange, gateHtml, gateOpen } from './screens/gate.ts';
 import { forceUpdate } from './screens/update.ts';
 import { makeFalcoNav } from './screens/falconav.ts';
 import { afterRender, ctx, type Tab } from './app.ts';
@@ -167,6 +168,7 @@ const SWAP_F = new Set(['mday', 'mwk', 'dd', 'wk', 'wpick', 'tday', 'tgo', 'cv',
 function render() {
   // 2026-12-12, Viada only: with no plan yet the app is the engine's questionnaire, until its plan is activated
   if (!s.profile || !s.plan) { dock.hide(); app.innerHTML = `<main>${viadaHtml()}${accountLoginHtml()}<section class="card"><h2>Ai deja date?</h2><p class="hint">Încarcă un backup NUTRIX și îți revin mesele, cântăririle și planul.</p><label class="ghost file wide">Încarcă backup<input type="file" id="imp" accept="application/json"></label></section></main>`; afterRender(app); return; }
+  if (gateOpen()) { dock.hide(); app.innerHTML = gateHtml(); afterRender(app); ctx.fresh = false; return; }
   freshFuel();
   syncFuel();
   kitchen();
@@ -211,6 +213,7 @@ document.addEventListener('click', (ev) => {
     tab = el.dataset['tab'] as Tab; ctx.fresh = true; render(); scrollTo(0, 0);
     return;
   }
+  if (gateAction(el)) return;
   if (accountAction(el) || viadaAction(el) || chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || physioAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
   logAction(el);
 });
@@ -227,6 +230,7 @@ document.addEventListener('input', (ev) => {
 
 document.addEventListener('change', async (ev) => {
   const t = ev.target as HTMLInputElement;
+  if (gateChange(t)) return;
   if (viadaChange(t)) return;
   if (t.id === 'mfp' && t.files?.length) { await importMfp([...t.files]); t.value = ''; return; }
   if (t.id !== 'imp' || !t.files?.[0]) return;

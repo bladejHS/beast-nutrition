@@ -213,3 +213,7 @@ main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 input:focus, select:focus, textarea:focus { border-color: #a78bfa !important; box-shadow: 0 0 0 3px rgba(139, 92, 246, .25) !important; outline: none; }
 #sheet.on { z-index: 25; }
 .nk-wn b, .nk-ring b, .nk-m b, .nk-tile b, .nk-name { -webkit-text-fill-color: currentColor; background: none; }
+
+/* the morning gate (screens/gate.ts) */
+.gate h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; }
+.gate .gate-ok { margin: 4px 0 0; font-weight: 700; color: var(--gold-2, currentColor); }

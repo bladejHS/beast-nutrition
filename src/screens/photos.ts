@@ -30,6 +30,30 @@ async function all(): Promise<Photo[]> {
   return new Promise((res, rej) => { const r = d.transaction('p').objectStore('p').getAll(); r.onsuccess = () => res((r.result as Photo[]).sort((a, b) => a.id.localeCompare(b.id))); r.onerror = rej; });
 }
 
+/** The poses already taken on that day. */
+export async function posesOn(day: string): Promise<Set<Pose>> {
+  return new Set((await all()).filter((p) => dateOf(p) === day).map((p) => p.pose ?? 'front'));
+}
+
+/** Shrinks the picture and stores it as today's photo of that pose. */
+export function savePhoto(file: File, k: Pose): Promise<Photo> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      // 1080 px on the long side: enough to see the change, small enough for the phone's storage
+      const scale = Math.min(1, 1080 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      const p: Photo = { id: `${ctx.today()}-${Date.now()}`, url: c.toDataURL('image/jpeg', 0.82), pose: k };
+      put(p).then(() => resolve(p), () => reject(new Error('storage')));
+    };
+    img.onerror = () => reject(new Error('image'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
 let photos: Photo[] = [];
 let pose: Pose = 'front';
 let vs = '';
@@ -115,19 +139,8 @@ export function photosBind() {
     const k = input.dataset['ppFile'] as Pose;
     input.value = '';
     if (!file) return;
-    const img = new Image();
-    img.onload = () => {
-      // 1080 px on the long side: enough to see the change, small enough for the phone's storage
-      const s = Math.min(1, 1080 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
-      const p: Photo = { id: `${ctx.today()}-${Date.now()}`, url: c.toDataURL('image/jpeg', 0.82), pose: k };
-      void put(p).then(() => { photos.push(p); pose = k; vs = ''; paint(); ctx.toast(`Poza din ${POSE_NAME[k].toLowerCase()} salvată.`); }).catch(() => ctx.toast('Poza nu s-a putut salva: spațiul telefonului e plin?'));
-    };
-    img.onerror = () => ctx.toast('Fișierul nu e o poză.');
-    img.src = URL.createObjectURL(file);
+    savePhoto(file, k).then((p) => { photos.push(p); pose = k; vs = ''; paint(); ctx.toast(`Poza din ${POSE_NAME[k].toLowerCase()} salvată.`); },
+      (e: unknown) => ctx.toast(e instanceof Error && e.message === 'image' ? 'Fișierul nu e o poză.' : 'Poza nu s-a putut salva: spațiul telefonului e plin?'));
   }));
 }
 

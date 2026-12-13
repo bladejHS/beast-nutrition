@@ -76,7 +76,7 @@ function home() {
   void demandTag; void dayLong;
   // 2026-11-15, the user: the layout of Mai mult was off. Same head as the other tabs, tiles of one size in one order
   // (icon, name, value, line, bar at the foot), a word instead of a lone dash, the lists as one group under a title.
-  return `${head('nutrition', 'Mai mult', 'Uneltele din spatele zilei și planul tău.')}
+  return `${head('nutrition', 'Setări', 'Uneltele din spatele zilei, planul tău și Cookbook.')}
   ${pmSect('Azi')}
   <div class="ftiles">
     ${tile('water', go('water'), 'Hidratare', `${n1(water / 1000)}<small> / ${n1(waterT / 1000)} L</small>`, water >= waterT ? 'Ținta e atinsă' : `Mai ai ${n1(Math.max(0, waterT - water) / 1000)} L`, water / waterT)}
@@ -88,6 +88,7 @@ function home() {
   </div>
   ${pmSect('Plan și sănătate')}
   <div class="list">
+    ${listRow('data-tab="cook"', 'Cookbook', 'Rețetele tale, cu macronutrienții calculați')}
     ${listRow('data-tab="viada"', 'Motorul Viada', s.viada.engine === 'viada' ? 'Activ · nutriție hibridă după Alex Viada' : 'De activat · completează chestionarul')}
     ${listRow('data-tab="plan"', 'Planul meu', `${n0(s.plan!.macros.kcal)} kcal pe zi, media · MyFitnessPal, backup`)}
     ${listRow('data-tab="chal"', 'Provocări 0', (() => { const n = (s.challenges ?? []).filter((c) => !c.result).length; return n ? `${n} în desfășurare` : 'Zahăr, fast-food, junk food: 7, 14, 21 sau 28 de zile'; })())}
@@ -241,7 +242,7 @@ function meals() {
   const stale = !past && list.length > 0 && Math.abs(sum.kcal - mt.kcal) > mt.kcal * 0.06 && list.some((m) => !m.done);
   const { days } = fuelWeek(monday);
   const dem = (d: string) => days.find((x) => x.date === d)!.demand;
-  return `${bk}${head('meals', 'Mese', 'Pe ținta zilei, cu înlocuiri și lista de cumpărături.')}
+  return `${bk}${head('meals', 'Plan alimentar', 'Pe ținta zilei, cu înlocuiri și lista de cumpărături.')}
   ${heroBand('cook')}
   <p class="hint raw-note">Toate cantitățile din plan sunt pentru alimente <b>crude</b>, cântărite înainte de gătit: carnea, peștele, orezul, pastele, cartofii și leguminoasele uscate.</p>
   <div class="wknav"><button class="ib" data-f="mwk" data-v="0" aria-label="Săptămâna curentă" ${mealWeek === 0 ? 'disabled' : ''}>‹</button><b>${mealWeek ? 'Săptămâna viitoare' : 'Săptămâna asta'}</b><button class="ib" data-f="mwk" data-v="1" aria-label="Săptămâna viitoare" ${mealWeek === 1 ? 'disabled' : ''}>›</button></div>

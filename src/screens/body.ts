@@ -147,7 +147,7 @@ export function bodyHtml() {
   const gone = start != null && end ? start - end.trend : null;
   const left = goal != null && end ? end.trend - goal : null;
   const weeks = finishedWeeks(s.weights, ctx.today()).length;
-  return `${banner('body', 'Corp')}
+  return `${banner('body', 'Rapoarte')}
   <div class="pm${pmIn()}">
   ${pmHero({ eyebrow: points.length > 1 ? `${points.length} cântăriri din ${shortDate(points[0]!.date)}` : 'Prima zi', title: end ? `${n1(end.kg)} kg` : 'Prima cântărire', sub: end ? `${end.date === ctx.today() ? 'Cântărirea de azi' : `Ultima cântărire, ${shortDate(end.date)}`}. Tendința: ${n1(end.trend)} kg${change == null ? '' : `, ${change > 0 ? '+' : '−'}${n1(Math.abs(change))} kg în 7 zile`}.` : 'Notează-ți greutatea și începe graficul.', art: points.length > 1 ? summit(points, goal) : ribbonArt(), tall: points.length > 1 })}
   ${pmStats([[gone != null && gone > 0 ? `−${n1(gone)}` : gone != null ? n1(-gone) : '–', 'kg de la start'], [left != null ? n1(Math.max(0, left)) : '–', 'kg până la țintă'], [String(weeks), weeks === 1 ? 'săptămână' : 'săptămâni'], [String(Object.keys(s.weights).length), 'cântăriri']])}

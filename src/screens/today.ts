@@ -3,15 +3,15 @@ import { dayBase, onClock } from '../logic/shift.ts';
 import { pmSect } from './premium.ts';
 import { foodArt } from './foodart.ts';
 import { readinessLine } from './account.ts';
-import { ctx, dayLong, esc, n0, n1, nb, nowMinutes, nowTime } from '../app.ts';
+import { ctx, esc, n0, n1, nb, nowMinutes } from '../app.ts';
 import type { DayTarget } from '../logic/calc.ts';
 import type { Meal } from '../logic/mealplan.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
-import { dayMeals, entryFrom, MEALS, totals, type Entry } from '../logic/store.ts';
+import { dayMeals, entryFrom, MEALS, totals } from '../logic/store.ts';
 import { DEXTRIN } from '../logic/foods.ts';
 import { dextrinHtml } from './carbmore.ts';
 import { mealGoal } from '../logic/timing.ts';
-import { dayRows, nextMeal } from '../logic/today.ts';
+import { nextMeal } from '../logic/today.ts';
 import { CARB_LABEL, type Demand } from '../logic/training.ts';
 import { waterTarget } from '../logic/wellness.ts';
 import { fastChip } from './fast.ts';
@@ -24,11 +24,11 @@ import { glp1Card } from './glp1.ts';
 import { chance, dateRo, segments } from '../logic/goal.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { isPerfect, perfectCheck, perfectStreak, trophyShelf } from './show.ts';
-import { streakButton } from './streak.ts';
 import { chalTodayCard } from './challenge.ts';
 import { openEntryEdit } from './entryedit.ts';
 import { fuelStatusCard } from './physio.ts';
 import { viadaPendingCard, viadaTodayCard } from './viada.ts';
+import { fzAction, fzBottom, fzDaysSheet, fzHero, fzMacros, fzMeals, type FalcoSlot } from './falco.ts';
 
 let date = '';
 let seen = '';
@@ -48,12 +48,6 @@ export function followToday(): boolean {
   seen = now;
   return moved;
 }
-
-const dayTitle = (d: string) => {
-  const today = ctx.today();
-  const prefix = d === today ? 'Azi, ' : d === addDays(today, 1) ? 'Mâine, ' : d === addDays(today, -1) ? 'Ieri, ' : '';
-  return `${prefix}${esc(dayLong(d))}`;
-};
 
 const demandOn = (d: string): Demand | null => {
   const s = ctx.get();
@@ -123,34 +117,6 @@ function hero(d: string, t: DayTarget) {
   </button>${fastChip(d)}`;
 }
 
-/** The day's fuel: the calories as eaten / target with one bar split by macro, then a row per macro (2026-11-28). */
-function numbers(d: string, t: DayTarget, sum: ReturnType<typeof totals>) {
-  const left = t.kcal - sum.kcal;
-  const fill = Math.min(1, sum.kcal / (t.kcal || 1));
-  const state = left < -50 ? 'over' : Math.abs(left) <= t.kcal * 0.05 && sum.kcal > 0 ? 'hit' : '';
-  const perfect = d === ctx.today() && isPerfect(sum, t);
-  const streak = perfect ? perfectStreak() : 0;
-  // 2026-11-28, the user chose "bară unică + listă": the calories in one line with one long bar split by where
-  // they came from (protein, carbs, fat), then a short row per macro with what is left of it
-  const pk = sum.p * 4, ck = sum.c * 4, fk = sum.f * 9, all = pk + ck + fk || 1;
-  const row = (key: string, label: string, val: number, target: number) => {
-    const rest = target - val;
-    const say = rest > 0.5 ? `mai ai <b>${n0(rest)}</b> g` : rest < -Math.max(5, target * 0.05) ? `peste cu <b>${n0(-rest)}</b> g` : '<b>gata</b>';
-    return `<div class="dq-r ${key}"><i aria-hidden="true"></i><span>${label}</span><b><span data-count="az-${key}" data-to="${Math.round(val)}">${n0(val)}</span><small> / ${n0(target)} g</small></b><em>${say}</em></div>`;
-  };
-  return `<section class="dash dq ${state}${perfect ? ' perfect' : ''}">
-    ${perfect ? `<p class="perfd"><b>Macro perfect</b>${streak > 1 ? `<span>${streak} zile la rând</span>` : ''}</p>` : ''}
-    <div class="dq-top"><p class="dq-k"><b data-count="az-eat" data-to="${Math.round(sum.kcal)}">${n0(sum.kcal)}</b><small> / ${n0(t.kcal)} kcal</small></p>
-      <p class="dq-left"><b data-count="az-left" data-to="${Math.round(Math.abs(left))}">${n0(Math.abs(left))}</b> ${left < 0 ? 'peste' : 'rămase'}</p></div>
-    <div class="dq-bar" role="img" aria-label="${n0(sum.kcal)} din ${n0(t.kcal)} kcal: ${n0(pk)} din proteine, ${n0(ck)} din carbohidrați, ${n0(fk)} din grăsimi">
-      <div class="dq-fill" data-bar="az-k" data-to="${fill.toFixed(3)}"><i class="p" style="flex-grow:${(pk / all).toFixed(3)}"></i><i class="c" style="flex-grow:${(ck / all).toFixed(3)}"></i><i class="f" style="flex-grow:${(fk / all).toFixed(3)}"></i></div></div>
-    <p class="dq-leg"><span class="p">P</span><span class="c">C</span><span class="f">G</span> din ce vin caloriile mâncate</p>
-    <div class="dq-rows">${row('p', 'Proteine', sum.p, t.p)}${row('c', 'Carbo', sum.c, t.c)}${row('f', 'Grăsimi', sum.f, t.f)}</div>
-    <p class="fib">Fibre <b>${n0(sum.fiber)}</b> din ${nb(`${t.fiberMin}–${t.fiberMax}`, 'g')}</p>
-    ${left < -50 ? '<p class="coach">Nu e un eșec și nu trebuie compensat cu foame. Contează media săptămânii, continui normal de la masa următoare.</p>' : ''}
-  </section>`;
-}
-
 interface Slot { key: string; i: number; time: string; title: string; tag: string; goal: ReturnType<typeof mealGoal> | null; meal: Meal | null; mi: number }
 
 /** The day's meals: the planned ones when a plan exists, otherwise the empty slots with their targets. */
@@ -215,35 +181,6 @@ function nextCard(d: string, slots: Slot[], shown: number | null, next: number |
     <div class="btns">${acts}</div></section>`;
 }
 
-function entryRow(e: Entry, i: number) {
-  // an entry brought from MyFitnessPal has no weight, only the meal's totals
-  // 2026-11-28: a tap on the food opens it for editing (screens/entryedit.ts)
-  return `<div class="entry"><button class="ent-b" data-ent="${i}:${e.id}" aria-label="Modifică ${esc(e.name)}"><b>${esc(e.name)}</b><small>${e.g ? (e.pg ? `${(e.g / e.pg).toLocaleString('ro-RO', { maximumFractionDigits: 2 })} ${Math.abs(e.g / e.pg - 1) < 0.01 ? 'porție' : 'porții'} (${nb(n0(e.g), 'g')}), ` : `${nb(n0(e.g), 'g')}, `) : ''}${nb(n0(e.kcal), 'kcal')}, ${nb(n0(e.p), 'g')} proteine</small><i class="ent-ed" aria-hidden="true">Modifică</i></button><button class="xs" data-del="${i}:${e.id}" aria-label="Șterge ${esc(e.name)}">×</button></div>`;
-}
-
-function mealRow(x: Slot, list: Entry[], isNext: boolean) {
-  const sum = totals([list]);
-  const sub = x.tag ? `<small>${esc(x.tag)}</small>` : '';
-  if (!list.length) {
-    return `<li class="r ${isNext ? 'next' : ''}"><button class="r-b" data-add="${x.i}"><span class="sr">Adaugă la</span><span class="t">${esc(x.time)}</span><span class="b"><b>${esc(x.title)}</b>${sub}</span><span class="k">${x.goal ? `${n0(x.goal.kcal)}<small>kcal</small>` : ''}</span><i class="plus" aria-hidden="true"></i></button></li>`;
-  }
-  return `<li class="r done"><details data-row="${x.key}" ${openRows.has(x.key) ? 'open' : ''}><summary class="r-b"><span class="t">${esc(x.time)}</span><span class="b"><b>${esc(x.title)}</b>${sub}</span><span class="k">${n0(sum.kcal)}<small>kcal</small></span><span class="ok" aria-label="Mâncat">${icon('check')}</span><i class="chev" aria-hidden="true"></i></summary>
-    ${list.map((e) => entryRow(e, x.i)).join('')}<button class="ghost wide" data-add="${x.i}">Adaugă la ${esc(x.title)}</button>${x.meal?.done ? `<button class="ghost wide" data-az="uneat" data-m="${x.mi}">Scoate ${esc(x.title)} din jurnal</button>` : ''}</details></li>`;
-}
-
-function dayList(d: string, slots: Slot[], next: Slot | null) {
-  const s = ctx.get();
-  const journal = dayMeals(s, d);
-  const tm = timingFor(d);
-  const rows = dayRows(slots.map((x) => x.time), tm.hasSession ? { start: tm.start, end: tm.end } : null, d === ctx.today() ? nowTime() : null);
-  return `<ol class="daylist">${rows.map((r, k) => {
-    if (r.kind === 'now') return `<li class="r nowm"><span>acum, ${esc(r.time)}</span></li>`;
-    if (r.kind === 'train') return `<li class="r tr"><button class="r-b" data-f="dayopen" data-v="${d}"><span class="t">${esc(r.time)}</span><span class="b"><b>Antrenament</b><small>până la ${esc(r.end)}, ${tm.minutes} min</small></span><i class="chev" aria-hidden="true"></i></button>${s.fuel.intra ? dextrinHtml(tm, d, true) : ''}</li>`;
-    const x = slots[r.i]!;
-    return mealRow(x, journal[x.i] ?? [], x === next).replace('<li class="r ', `<li style="--i:${k}" class="r `);
-  }).join('')}</ol>`;
-}
-
 /** Calories of the finished days of this week against what the plan gave them. Today is never counted half done. */
 function weekBank() {
   const s = ctx.get();
@@ -297,32 +234,55 @@ export function todayHtml() {
   const addTo = next?.i ?? slots.find((x) => !journal[x.i]!.length)?.i ?? 0;
   perfectCheck(d, sum, t);
   // the entrance plays once per visit (ctx.fresh), never when an action redraws the screen
-  return `<div class="azi${ctx.fresh ? ' enter' : ''}">
-  <header class="dhead"><span class="wolf" aria-hidden="true"></span><h1>${dayTitle(d)}</h1><button class="ib" data-day="-1" aria-label="Ziua anterioară">‹</button><button class="ib" data-day="1" aria-label="Ziua următoare">›</button>${streakButton()}</header>
-  ${d === today ? road() : heroBand(DAY_KIND[(new Date(`${d}T12:00:00`).getDay() + 6) % 7]!)}
-  ${d === today ? trophyShelf() : ''}
+  const perfect = d === today && isPerfect(sum, t);
+  const streak = perfect ? perfectStreak() : 0;
+  const fz: FalcoSlot[] = slots.map((x) => ({ key: x.key, i: x.i, time: x.time, title: x.title, tag: x.tag, goal: x.goal, mealDone: !!x.meal?.done, mi: x.mi, planned: x.meal ? x.meal.items.map((it) => pantry.map.get(it.foodId)?.name ?? '').filter(Boolean) : [] }));
+  // 2026-12-13, the board the user sent ("1 la 1"): the hero, the ring and macros, the meals as photo cards, the
+  // summary, the weight, the weekly goal and the advice come first; the day's other tools follow under them
+  return `<div class="azi fz${ctx.fresh ? ' enter' : ''}">
+  ${fzHero(journal.flat().length > 0 || d !== today)}
   ${d === today ? '' : '<button class="backbtn" data-az="today">‹ Înapoi la azi</button>'}
+  ${perfect ? `<p class="perfd fz-perf"><b>Macro perfect</b>${streak > 1 ? `<span>${streak} zile la rând</span>` : ''}</p>` : ''}
+  ${fzMacros(t, sum)}
+  ${fzMeals(d, fz, openRows)}
+  <button class="fz-addm" data-add="${addTo}"><b>+</b> Adaugă masă</button>
+  ${yesterday && d >= today && !journal.flat().length ? '<button class="ghost wide" data-az="copy">Copiază mesele de ieri</button>' : ''}
+  ${fzBottom(d, t, sum)}
+  ${note ? `<p class="updated">${esc(note)}</p>` : ''}
+  ${pmSect('Detaliile zilei')}
   ${hero(d, t)}
   ${d === today ? readinessLine(today) : ''}
+  ${quick(d, addTo)}
+  ${s.fuel.intra && timingFor(d).hasSession ? `<div class="fz-intra">${dextrinHtml(timingFor(d), d, true)}</div>` : ''}
+  ${d === today ? nextCard(d, slots, shown, idx != null && idx >= 0 ? idx : null) : ''}
   ${d === today ? glp1Card(d) : ''}
   ${d === today ? chalTodayCard() : ''}
-  ${note ? `<p class="updated">${esc(note)}</p>` : ''}
-  ${numbers(d, t, sum)}
-  ${pmSect('Ziua')}
-  ${dayList(d, slots, next)}
-  ${yesterday && d >= today && !journal.flat().length ? '<button class="ghost wide" data-az="copy">Copiază mesele de ieri</button>' : ''}
-  ${quick(d, addTo)}
-  ${d === today ? nextCard(d, slots, shown, idx != null && idx >= 0 ? idx : null) : ''}
   ${d === ctx.today() ? viadaPendingCard() + viadaTodayCard() : ''}
   ${fuelStatusCard(d)}
   ${weekRow(d)}
-  </div>
-  <button class="fab" data-add="${addTo}" aria-label="Adaugă mâncare">${icon('plus')}</button>`;
+  ${d === today ? trophyShelf() : ''}
+  ${d === today ? road() : ''}
+  </div>`;
+}
+
+/** The slot the + in the bar adds to: the next meal of today, or the first empty one. */
+export function nextAddSlot(): number {
+  const s = ctx.get();
+  const d = ctx.today();
+  const t = dayFuel(d);
+  const journal = dayMeals(s, d);
+  const slots = slotsOf(d, t);
+  const logged = slots.map((x) => journal[x.i]!.length > 0 || !!x.meal?.done);
+  const idx = nextMeal(logged, slots.map((x) => x.time), nowMinutes());
+  return (idx != null && idx >= 0 ? slots[idx]?.i : undefined) ?? slots.find((x) => !journal[x.i]!.length)?.i ?? 0;
 }
 
 export function todayAction(el: HTMLElement): boolean {
   const s = ctx.get();
   const d = el.dataset;
+  if (fzAction(el)) return true;
+  if (d['fz'] === 'days') { fzDaysSheet(currentDate()); return true; }
+  if (d['fzday']) { date = d['fzday']; pick = null; ctx.close(); ctx.fresh = true; ctx.render(); return true; }
   if (d['day']) { date = addDays(currentDate(), Number(d['day'])); ctx.fresh = true; ctx.render(); return true; }
   if (d['add'] != null) { openAdd(currentDate(), Number(d['add'])); return true; }
   if (d['dx']) {

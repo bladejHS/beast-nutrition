@@ -2,13 +2,14 @@ import './styles.css';
 import './styles-premium.css';
 import './styles-aurora.css';
 import './styles-motion.css';
+import './styles-falco.css';
 import { pageIn, sheetIn, swapIn, toastDone } from './screens/motion.ts';
 import { cycleAction, cycleTabHtml } from './screens/cycletab.ts';
 import { cookAction, cookHtml, cookInput } from './screens/cook.ts';
 import { chapterCheck, isPerfect, trophyInit } from './screens/show.ts';
 import { photosAction, photosInput } from './screens/photos.ts';
 import { forceUpdate } from './screens/update.ts';
-import { makeDock } from './screens/dock.ts';
+import { makeFalcoNav } from './screens/falconav.ts';
 import { afterRender, ctx, type Tab } from './app.ts';
 import { load, save, type State } from './logic/store.ts';
 import { bodyAction, bodyBind, bodyHtml } from './screens/body.ts';
@@ -30,7 +31,7 @@ import { dayFuel, freshFuel, kitchen, mealSlots, syncFuel } from './screens/stat
 import { dayMeals, totals } from './logic/store.ts';
 import { trendAlpha, weightTrend } from './logic/trend.ts';
 import { addDays } from './logic/review.ts';
-import { followToday, todayAction, todayBind, todayHtml } from './screens/today.ts';
+import { followToday, nextAddSlot, todayAction, todayBind, todayHtml } from './screens/today.ts';
 import { viadaAction, viadaChange, viadaHome, viadaHtml, viadaInput, viadaOpen, viadaSubmit } from './screens/viada.ts';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -87,19 +88,17 @@ function open(html: string, label = 'Fereastră') {
 ctx.get = () => s; ctx.commit = commit; ctx.toast = toast; ctx.render = () => render(); ctx.open = open; ctx.close = close; ctx.today = () => localDate();
 ctx.go = (t) => { tab = t; render(); };
 
+// 2026-12-13, the board the user sent: four filled icons, the + sits between them (screens/falconav.ts)
 const ICONS = {
-  // 2026-11-16: each icon in parts, so it can act when its tab opens (styles.css, "the dock's acts")
-  azi: '<circle cx="12" cy="12" r="8.5"/><g class="hh"><path d="M12 12V8.4"/></g><g class="hm"><path d="M12 12V6.2"/></g><circle class="ctr" cx="12" cy="12" r=".6"/>',
-  mese: '<g class="fk"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5"/></g><g class="kn"><path d="M17 21V3c-2.2 1.4-3 4-3 7 0 1.6.9 2.8 3 3"/></g><circle class="clk" cx="12" cy="3.4" r="1.3"/>',
-  cicl: '<g class="arr"><path d="M20.4 9.2A8.8 8.8 0 0 0 5.4 5.6M5.2 2.6v3.2h3.2M3.6 14.8a8.8 8.8 0 0 0 15 3.6M18.8 21.4v-3.2h-3.2"/></g><path d="M9.2 10a1.9 1.9 0 0 1 .2-3.8h5.2a1.9 1.9 0 0 1 .2 3.8v4.4a.7.7 0 0 1-.7.7H9.9a.7.7 0 0 1-.7-.7Z"/>',
-  cook: '<path d="M5 4.6A1.6 1.6 0 0 1 6.6 3H19v14H6.6A1.6 1.6 0 0 0 5 18.6z"/><path d="M5 18.6A1.6 1.6 0 0 0 6.6 20.2H19v-3.2"/><g class="cvr"><path d="M10 6.5v4.2M12 6.5v4.2M11 10.7v3.3M15.4 6.5c-1 .6-1.4 1.8-1.4 3.2 0 .8.5 1.3 1.4 1.4v2.9"/></g><path class="pg" d="M6.6 3H19v14H6.6"/>',
-  corp: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M7.6 10.4a6 6 0 0 1 8.8 0"/><g class="nd"><path d="M12 13.2V8.6"/></g><circle cx="12" cy="13.4" r="1"/>',
-  fuel: '<g class="fl"><path d="M12 3c.6 3.2 5.5 5.9 5.5 11a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.3-5 .3 1.3 1 2.2 1.900 2.600C10.400 9 10.800 6 12 3Z"/></g>',
+  azi: '<path fill="currentColor" d="M12 3l9 8h-2.6v9.5h-5v-6h-2.8v6h-5V11H3z"/>',
+  mese: '<path fill="currentColor" d="M3 11.5h18a9 9 0 0 1-6 8.3V21H9v-1.2a9 9 0 0 1-6-8.3z"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M9 9c0-1.5 1-1.8 1-3.2M12.5 9c0-1.5 1-1.8 1-3.2M16 9c0-1.5 1-1.8 1-3.2"/>',
+  corp: '<path fill="currentColor" d="M3 20h18v1.6H3zM4.5 14h3v5h-3zm5-3h3v8h-3zm5 2h3v6h-3zm4.5-5h2.5v11H19z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5l5-4 4.5 3 6.5-6.5M16.5 3h4v4"/>',
+  fuel: '<path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6 1.8.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.8 2.6.5v3.4l-2.6.5-.8 1.8 1.5 2.2-2.4 2.4-2.2-1.5-1.8.8-.5 2.6h-3.4l-.5-2.6-1.8-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.8L2 13.7v-3.4l2.6-.5.8-1.8-1.5-2.2 2.4-2.4 2.2 1.5 1.8-.8zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/>',
 };
 type Main = keyof typeof ICONS;
 // 2026-11-12, fewer places: Azi, the meal plan, the body, and everything else under "Mai mult" (Fuel's tools and the plan)
-const TAB_NAME: Record<Main, string> = { azi: 'Azi', mese: 'Mese', cicl: 'Carb', cook: 'Cookbook', corp: 'Corp', fuel: 'Mai mult' };
-const home = (t: Tab): Main => (t === 'post' || t === 'plan' || t === 'glp1' || t === 'pept' || t === 'cjc' || t === 'chal' || t === 'viada' ? 'fuel' : t);
+const TAB_NAME: Record<Main, string> = { azi: 'Acasă', mese: 'Plan alimentar', corp: 'Rapoarte', fuel: 'Setări' };
+const home = (t: Tab): Main => (t === 'azi' || t === 'mese' || t === 'corp' ? t : 'fuel');
 
 /** The living pictures (heroBand in parts.ts), drawn by the arena engine the opening loads. */
 function mountHero(root: HTMLElement) {
@@ -110,14 +109,14 @@ function mountHero(root: HTMLElement) {
   root.querySelectorAll<HTMLCanvasElement>('canvas.hero-cv').forEach((cv) => {
     let journey: unknown = null;
     try { journey = cv.dataset['j'] ? JSON.parse(cv.dataset['j']) : null; } catch { journey = null; }
-    try { arena.hero(cv, { kind: cv.dataset['kind'], color: [79, 141, 255], hot: [103, 232, 249], still, journey }); } catch { /* the screen stands without it */ }
+    try { arena.hero(cv, { kind: cv.dataset['kind'], color: [61, 220, 85], hot: [140, 245, 150], still, journey }); } catch { /* the screen stands without it */ }
   });
 }
 
-/** The dock (screens/dock.ts): built once, outside #app, so the orb can leap from tab to tab. */
-const dock = makeDock((Object.keys(ICONS) as Main[]).map((k) => ({ key: k, label: TAB_NAME[k], icon: ICONS[k] })));
-/** The tabs in the bar: Carb only while carb cycling is on (2026-11-15). */
-const shown = (): Main[] => (Object.keys(ICONS) as Main[]).filter((k) => k !== 'cicl' || s.fuel.cycling);
+/** The bottom bar (screens/falconav.ts): built once, outside #app. Cookbook and Carb open from Setări. */
+const MAIN: Main[] = ['azi', 'mese', 'corp', 'fuel'];
+const dock = makeFalcoNav(MAIN.map((k) => ({ key: k, label: TAB_NAME[k], icon: ICONS[k] })));
+const shown = (): Main[] => MAIN;
 const tabAt = () => shown().indexOf(home(tab));
 
 /** The day in the dock (2026-11-16): calories round Azi, the weight's trend on Corp, a meal due on Mese. Food added
@@ -184,6 +183,7 @@ function render() {
   lastAt = at; swapNext = false;
   dock.show(shown());
   dock.set(tabAt());
+  dock.addTo(nextAddSlot());
   dockLive();
   afterRender(app);
   mountHero(app);

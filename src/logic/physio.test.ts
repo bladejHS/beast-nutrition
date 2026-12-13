@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { carbAdvice, clearanceH, dayKind, gastric, intraMix, isAnaerobic, isImpact, kidneyHour, liverAt, LIVER_CAP, muscleReady, protocol, statusOf, sugarSplit } from './physio.ts';
-import { classify, SYS2_WEEK, FALLBACK_WEEK } from './training.ts';
+import { classify, SYS2_WEEK, FALLBACK_WEEK, ALL_ROUNDER_WEEK } from './training.ts';
 
-test('the fallback week is HYBRID\'s Sistemul 2: double days Monday, Tuesday, Thursday are HIGH, Sunday rests', () => {
-  assert.equal(FALLBACK_WEEK, SYS2_WEEK);
-  assert.deepEqual(SYS2_WEEK.map((d) => classify(d).demand), ['high', 'high', 'moderate', 'high', 'high', 'moderate', 'rest']);
+test('the fallback week is HYBRID\'s All Rounder: lifting + fighting or leg days are HIGH, Sunday rests', () => {
+  assert.equal(FALLBACK_WEEK, ALL_ROUNDER_WEEK);
+  assert.deepEqual(ALL_ROUNDER_WEEK.map((d) => classify(d).demand), ['high', 'high', 'high', 'high', 'moderate', 'moderate', 'rest']);
 });
 
 test('kind of day: hybrid, strength, endurance, rest', () => {

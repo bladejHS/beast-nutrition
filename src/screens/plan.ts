@@ -9,6 +9,7 @@ import { activeRecord } from '../logic/viada/store.ts';
 import { PHASE_LABEL } from '../logic/viada/energy.ts';
 import { dayFuel } from './state.ts';
 import { banner } from './parts.ts';
+import { accountHtml } from './account.ts';
 
 declare const __BUILD__: string;
 
@@ -41,8 +42,9 @@ export function planHtml() {
     : `<section class="card vact"><h2>Planul Viada nu e activ încă</h2><p>Țintele de acum sunt cele vechi (${nb(n0(m.kcal), 'kcal')} pe zi) și rămân doar până activezi planul Viada.</p><button class="primary wide" data-tab="viada">Completează chestionarul</button></section>`;
   return `${banner('settings', 'Plan', rec ? PHASE_LABEL[rec.phase] : 'Motorul Viada, de activat')}
   ${head}
+  ${accountHtml()}
   ${mfpHtml()}
-  <section class="card"><h2>Datele tale</h2><p class="hint">Totul stă doar în acest browser, fără cont și fără server. ${backup}</p>
+  <section class="card"><h2>Datele tale</h2><p class="hint">Fără cont, totul stă doar pe acest telefon. ${backup}</p>
     ${hasDamagedSave() ? '<p class="warn">Un salvat deteriorat a fost pus deoparte. Încarcă un backup dacă lipsesc date.</p>' : ''}
     <div class="btns"><button class="${s.backedUp && daysSince(s.backedUp, today) < 14 ? 'ghost' : 'primary'}" data-export>Descarcă backup</button><label class="ghost file">Încarcă backup<input type="file" id="imp" accept="application/json"></label></div></section>
   <section class="card"><h2>Intro la pornire</h2><p class="hint">Zilnic înseamnă doar la prima deschidere din zi.</p><div class="seg small">${[['daily', 'Zilnic'], ['full', 'Mereu'], ['short', 'Scurt'], ['off', 'Oprit']].map(([v, l]) => `<button data-opening="${v}" class="${openingMode() === v ? 'on' : ''}">${l}</button>`).join('')}</div></section>

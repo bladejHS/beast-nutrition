@@ -1,19 +1,22 @@
-/* Reads the real training plan and log of HYBRID FORGE (ex Inner Beast) (same origin, so same localStorage) and rates each day.
+/* Reads the training plan and log of HYBRID (through the cloud, see hybridfeed.ts) and rates each day.
    The classes and thresholds below are this app's own rule, not Layne Norton's. */
+import { readFeed, weekOf } from './hybridfeed.ts';
 
 export type Demand = 'high' | 'moderate' | 'low' | 'rest';
 export const DEMAND_LABEL: Record<Demand, string> = { high: 'HIGH DEMAND', moderate: 'MODERATE DEMAND', low: 'LOW DEMAND', rest: 'REST' };
 export const CARB_LABEL: Record<Demand, string> = { high: 'HIGH CARB', moderate: 'MODERATE CARB', low: 'LOWER CARB', rest: 'RECOVERY' };
 
 /** `alt` marks a slot with two options: only the picked one is here, `other` is what was left out. */
-export interface Session { id: string; name: string; kind: string; min: number; focus?: string; alt?: { other: string; detail?: string } }
+export interface Session { id: string; name: string; kind: string; min: number; focus?: string; alt?: { other: string; detail?: string }; part?: 'am' | 'pm' }
 /** A session as done, kept apart from the plan. `detail`: the volume the log has, such as rounds or metres. */
 export interface Logged { block?: string; name: string; kind: string; min: number; rpe?: number; detail?: string }
 export interface Training {
-  /** True when the data really came from Inner Beast. */
+  /** True when the plan came from HYBRID through the cloud. */
   linked: boolean;
   /** Monday = 0. */
   week: Session[][];
+  /** HYBRID's plan for each date (deloads and levels change it week to week); a date missing here uses `week`. */
+  days?: Record<string, Session[]>;
   log: Record<string, Logged[]>;
   /** Hours slept, as noted in Inner Beast. */
   sleep: Record<string, number>;
@@ -45,9 +48,7 @@ export const HYBRID365_WEEK: Session[][] = [
   [{ id: 'sun-walk', name: 'Light Walk / Easy Bike', kind: 'run', min: 8 }, { id: 'sun-flow', name: 'Mobility Flow (Full Body)', kind: 'routine', min: 12 }, { id: 'sun-stretch', name: 'Stretching', kind: 'routine', min: 12 }, { id: 'sun-foam', name: 'Foam Roll / Trigger Point', kind: 'routine', min: 6 }, { id: 'sun-breath', name: 'Deep Breathing / Mindset Reset', kind: 'breath', min: 5 }],
 ];
 
-/** The week of HYBRID's "Sistemul 2" (2026-12-09, bladejHS/aquila, plan sys2, block 1), used when no plan is published
- *  in this browser — always the case for two separate home-screen apps on an iPhone. Double days (AM + PM) are one day
- *  here: Monday, Tuesday and Thursday are the keystone/double days the system gives the most carbohydrate. */
+/** The week of HYBRID's "Sistemul 2" (2026-12-09 to 2026-12-12, replaced by the All Rounder), kept for the tests. */
 export const SYS2_WEEK: Session[][] = [
   [{ id: 'mon-agil', name: 'Agility & Deceleration', kind: 'rounds', focus: 'legs', min: 15 }, { id: 'mon-lower', name: 'Lower Power (Trap Bar PAP + Hack Squat)', kind: 'workout', min: 40 }, { id: 'mon-pap', name: 'Contrast Plyometrics', kind: 'amrap', min: 10 }, { id: 'mon-z2', name: 'Zone 2 Recovery (PM)', kind: 'run', min: 35 }, { id: 'mon-core', name: 'Sit-ups', kind: 'workout', min: 8 }],
   [{ id: 'tue-fight', name: 'Fight Technique & Footwork', kind: 'rounds', focus: 'combo', min: 60 }, { id: 'tue-upper', name: 'Upper Hypertrophy 1 (PM)', kind: 'workout', min: 55 }, { id: 'tue-push', name: 'Push-up Density', kind: 'workout', min: 8 }],
@@ -58,13 +59,27 @@ export const SYS2_WEEK: Session[][] = [
   [],
 ];
 
-/** What this app uses when no plan is published in the browser: HYBRID's current plan. */
-export const FALLBACK_WEEK: Session[][] = SYS2_WEEK;
+/** A normal week of HYBRID's "All Rounder" (2026-12-12, 16 weeks, AM lifting + PM fighting or cardio), with the ids
+ *  and kinds HYBRID's cloud feed uses. Used until HYBRID's own plan arrives through the cloud. */
+const am = (id: string, name: string, kind: string, min: number, focus?: string): Session => ({ id, name, kind, min, part: 'am', ...(focus ? { focus } : {}) });
+const pm = (id: string, name: string, kind: string, min: number, focus?: string): Session => ({ id, name, kind, min, part: 'pm', ...(focus ? { focus } : {}) });
+export const ALL_ROUNDER_WEEK: Session[][] = [
+  [am('mon-am-d-speed', 'Viteză și pliometrie', 'rounds', 10, 'legs'), am('mon-am-c-sprint-thr', 'Sprinturi · AirBike', 'run', 19), am('mon-am-lower-lifts', 'Forță · jos (șold)', 'workout', 42), am('mon-am-bw', 'Greutatea corpului', 'workout', 14), pm('mon-pm-c-ana-thr', 'Intervale anaerobe · AirBike', 'run', 30)],
+  [am('tue-am-upper-lifts', 'Forță · sus (împins)', 'workout', 47), am('tue-am-bw', 'Greutatea corpului', 'workout', 8), pm('tue-pm-f-tech', 'Kickboxing · tehnică', 'rounds', 60, 'combo'), pm('tue-pm-c-mlss-thr', 'MLSS+ · Rower', 'run', 22)],
+  [am('wed-am-d-agility', 'Agilitate și pliometrie', 'rounds', 15, 'legs'), am('wed-am-bw', 'Greutatea corpului', 'workout', 13), am('wed-am-mob', 'Mobilitate', 'routine', 10), pm('wed-pm-c-nt-thr', 'Aproape de prag · Rower', 'run', 40)],
+  [am('thu-am-upper-lifts', 'Forță · sus (tras)', 'workout', 31), am('thu-am-bw', 'Greutatea corpului', 'workout', 8), pm('thu-pm-f-spar', 'Kickboxing · sparring', 'rounds', 60, 'power'), pm('thu-pm-c-z2', 'Zona 2 · Bicicletă', 'run', 30)],
+  [am('fri-am-lower-lifts', 'Forță · jos (genunchi)', 'workout', 38), am('fri-am-bw', 'Greutatea corpului', 'workout', 14)],
+  [am('sat-am-bw', 'Greutatea corpului', 'workout', 6), pm('sat-pm-c-lsd-long', 'Efort lung (LSD)', 'run', 50)],
+  [am('sun-am-rec', 'Refacere ușoară', 'routine', 30)],
+];
+
+/** What this app uses until HYBRID's plan arrives through the cloud. */
+export const FALLBACK_WEEK: Session[][] = ALL_ROUNDER_WEEK;
 
 /** Knee Armor and Kick Armor: a few minutes of isometrics and balance, prehab rather than a strength session. */
 const prehab = (s: { kind: string; id?: string; name?: string }) => s.kind === 'workout' && (/^(knee|kick)-/.test(s.id ?? '') || /\bArmor\b/.test(s.name ?? ''));
 
-/** The keys HYBRID's weeks use (Hybrid365, then Sistemul 2 with fighting and agility), in the order the settings show them. */
+/** The keys HYBRID's weeks use (Hybrid365, Sistemul 2, then the All Rounder), in the order the settings show them. */
 export const HYBRID_KEYS: WeightKey[] = ['workout', 'amrap', 'thr', 'long', 'run', 'row', 'boxTech', 'boxHard', 'legs', 'walk', 'routine'];
 
 export function weightKey(s: Pick<Session, 'kind' | 'focus'> & { id?: string; name?: string }): WeightKey | null {
@@ -134,10 +149,9 @@ function volume(e: LogRow): string | undefined {
   return undefined;
 }
 
-export function readTraining(store: Store): Training {
-  // 2026-12-12, the user: "în chestionar nu figurează sistemul 2". `beast:plan:v1` is published by ZENITH (the old
-  // Inner Beast / Hybrid365 week), not by HYBRID, so in a shared browser it replaced Sistemul 2 everywhere.
-  // HYBRID publishes nothing, so the week is always Sistemul 2.
+export function readTraining(store: Store, today = localIso()): Training {
+  // 2026-12-12: `beast:plan:v1` is published by ZENITH (the old Inner Beast / Hybrid365 week), not by HYBRID, so it is
+  // never the week. HYBRID's plan and log come through the cloud (hybridfeed.ts); ZENITH's log is still read.
   const log: Training['log'] = {};
   let sleep: Training['sleep'] = {};
   try {
@@ -149,8 +163,15 @@ export function readTraining(store: Store): Training {
       (log[e.date] ??= []).push({ block: e.block, name: e.name, kind: e.kind, min: Math.round((Number(e.dur) || 0) / 60), rpe: Number.isFinite(rpe) && rpe > 0 ? rpe : undefined, detail: volume(e) });
     }
   } catch { /* unreadable log: plan only */ }
-  return { linked: false, week: SYS2_WEEK, log, sleep };
+  const feed = readFeed(store);
+  if (!feed) return { linked: false, week: FALLBACK_WEEK, log, sleep };
+  for (const [d, list] of Object.entries(feed.log)) log[d] = [...(log[d] ?? []), ...list];
+  const days: Record<string, Session[]> = {};
+  for (const [d, day] of Object.entries(feed.days)) days[d] = day.sessions;
+  return { linked: true, week: weekOf(feed, today), days, log, sleep };
 }
+
+function localIso(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
 export type Status = 'planned' | 'done' | 'partial' | 'changed' | 'skipped' | 'cancelled';
 export const STATUS_LABEL: Record<Status, string> = { planned: '', done: 'Făcut', partial: 'Parțial', changed: 'Schimbat', skipped: 'Sărit', cancelled: 'Anulat' };
@@ -169,7 +190,7 @@ export interface DayPlan { planned: Session[]; done: Logged[]; rating: Rating; b
 
 /** Past days are rated on what was done, today and later on the plan. A manual choice always wins. Cancelled sessions never count. */
 export function dayPlan(t: Training, date: string, today: string, weekdayIdx: number, override?: Demand, rules?: Partial<Rules>, cancelled: string[] = []): DayPlan {
-  const planned = t.week[weekdayIdx] ?? [];
+  const planned = t.days?.[date] ?? t.week[weekdayIdx] ?? [];
   const live = planned.filter((p) => !cancelled.includes(p.id));
   const done = t.log[date] ?? [];
   const plannedRating = classify(live, rules);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPlan, type Plan, type Profile } from './calc.ts';
-import { classify, dayPlan, readTraining, SYS2_WEEK, type Training } from './training.ts';
+import { ALL_ROUNDER_WEEK, classify, dayPlan, readTraining, type Training } from './training.ts';
 import { OLD_WEEK as FALLBACK_WEEK } from './oldweek.testdata.ts';
 import { DEFAULT_FACTORS, mealCarbShares, reconcile, weekFuel } from './carbs.ts';
 import { activate, adherence, advice, assessmentDue, currentRatio, dayInPhase, daysLeft, decide, freshFasting, pause, PHASES, programPct, resume, status, windowFor, type Progressive } from './fasting.ts';
@@ -44,7 +44,7 @@ test('a skipped past workout counts as rest; completed work is kept apart from t
   assert.equal(dayPlan(t, '2026-11-20', '2026-11-10', 0, 'rest').rating.demand, 'rest');
 });
 
-test('the week is always HYBRID Sistemul 2, even when ZENITH published its own; the log is still read', () => {
+test('without HYBRID\'s feed the week is the All Rounder, even when ZENITH published its own; the log is still read', () => {
   assert.equal(readTraining({ getItem: () => null }).linked, false);
   const data: Record<string, string> = {
     'beast:plan:v1': JSON.stringify({ week: FALLBACK_WEEK }),
@@ -52,7 +52,7 @@ test('the week is always HYBRID Sistemul 2, even when ZENITH published its own; 
   };
   const t = readTraining({ getItem: (k) => data[k] ?? null });
   assert.equal(t.linked, false);
-  assert.deepEqual(t.week, SYS2_WEEK);
+  assert.deepEqual(t.week, ALL_ROUNDER_WEEK);
   assert.equal(t.log['2026-11-02']![0]!.min, 20);
   assert.equal(t.log['2026-11-02']![0]!.rpe, 9);
 });

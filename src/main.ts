@@ -25,6 +25,7 @@ import { logAction, logInput } from './screens/log.ts';
 import { mineAction } from './screens/mine.ts';
 import { streakAction } from './screens/streak.ts';
 import { importBackup, importMfp, planAction, planHtml } from './screens/plan.ts';
+import { accountAction, accountLoginHtml, cloudChanged, cloudInit } from './screens/account.ts';
 import { dayFuel, freshFuel, kitchen, mealSlots, syncFuel } from './screens/state.ts';
 import { dayMeals, totals } from './logic/store.ts';
 import { trendAlpha, weightTrend } from './logic/trend.ts';
@@ -59,6 +60,7 @@ function toast(msg: string, undo?: () => void, label = 'Anulează') {
 function commit() {
   freshFuel();
   if (!save(s)) toast('Browserul nu a putut salva. Fă un backup din Mai mult → Planul meu.');
+  cloudChanged();
 }
 
 let opener: HTMLElement | null = null;
@@ -163,7 +165,7 @@ const SWAP_F = new Set(['mday', 'mwk', 'dd', 'wk', 'wpick', 'tday', 'tgo', 'cv',
 
 function render() {
   // 2026-12-12, Viada only: with no plan yet the app is the engine's questionnaire, until its plan is activated
-  if (!s.profile || !s.plan) { dock.hide(); app.innerHTML = `<main>${viadaHtml()}<section class="card"><h2>Ai deja date?</h2><p class="hint">Încarcă un backup NUTRIX și îți revin mesele, cântăririle și planul.</p><label class="ghost file wide">Încarcă backup<input type="file" id="imp" accept="application/json"></label></section></main>`; afterRender(app); return; }
+  if (!s.profile || !s.plan) { dock.hide(); app.innerHTML = `<main>${viadaHtml()}${accountLoginHtml()}<section class="card"><h2>Ai deja date?</h2><p class="hint">Încarcă un backup NUTRIX și îți revin mesele, cântăririle și planul.</p><label class="ghost file wide">Încarcă backup<input type="file" id="imp" accept="application/json"></label></section></main>`; afterRender(app); return; }
   freshFuel();
   syncFuel();
   kitchen();
@@ -207,7 +209,7 @@ document.addEventListener('click', (ev) => {
     tab = el.dataset['tab'] as Tab; ctx.fresh = true; render(); scrollTo(0, 0);
     return;
   }
-  if (viadaAction(el) || chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || physioAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
+  if (accountAction(el) || viadaAction(el) || chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || physioAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
   logAction(el);
 });
 
@@ -284,3 +286,4 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 followToday();
 if (s.profile && s.plan) trophyInit();
 render();
+cloudInit((next) => { s = next; });

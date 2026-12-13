@@ -97,7 +97,7 @@ function home() {
     ${listRow('data-f="sub" data-v="micro"', 'Micronutrienți', 'Vitamine și minerale din ce ai notat')}
     ${listRow('data-dock-tilt', 'Bara de jos: lumină la înclinare', (() => { try { return localStorage.getItem('bn:tilt') === '1'; } catch { return false; } })() ? 'Pornită · atinge ca s-o oprești' : 'Oprită · lumina de pe bară urmează telefonul')}
   </div>
-  ${t.linked ? '' : '<p class="hint more-note">Niciun plan publicat pe acest telefon, așa că folosesc săptămâna din HYBRID (Sistemul 2).</p>'}`;
+  ${t.linked ? '' : '<p class="hint more-note">Planul HYBRID nu a ajuns încă prin cont, așa că folosesc o săptămână obișnuită din All Rounder.</p>'}`;
 }
 
 function recovery() {

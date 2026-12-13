@@ -1,4 +1,4 @@
-/* TrainingDemandAnalyzer (2026-12-11). Reads the week (HYBRID Sistemul 2) with the athlete's own notes on each
+/* TrainingDemandAnalyzer (2026-12-11). Reads the week (HYBRID All Rounder) with the athlete's own notes on each
    session and classifies it with the book's stressors (pp. 95–101: LIHC, HILC, energetic and fluid, psychological),
    the day classes the carb cycling needs, and the Table 7.1 category of each session (p. 305).
    Energy per session comes from METs (Compendium 2024), an outside source: the book warns that heart rate does not
@@ -34,7 +34,7 @@ export interface SessionDemand {
   /** Net kcal above resting (MET − 1), so the daily total does not count the resting part twice. */
   kcal: number;
   peri: PeriCategory;
-  /** Second session of a double day (a "(PM)" session in Sistemul 2). */
+  /** Second session of a double day (an evening session in HYBRID's feed, or a "(PM)" name). */
   pm: boolean;
 }
 
@@ -102,7 +102,7 @@ export function periCategory(d: Discipline, i: Intensity, min: number, competiti
   return 'E_MID';
 }
 
-const isPm = (s: Session) => /\(pm\)/i.test(s.name);
+const isPm = (s: Session) => s.part === 'pm' || /\(pm\)/i.test(s.name);
 
 export function analyzeWeek(week: Session[][], a: Answers, kg: number, competitionDays: number[] = []): DemandMap {
   const days: DayDemand[] = week.map((list, day) => {

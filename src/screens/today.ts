@@ -2,6 +2,7 @@
 import { dayBase, onClock } from '../logic/shift.ts';
 import { pmSect } from './premium.ts';
 import { foodArt } from './foodart.ts';
+import { readinessLine } from './account.ts';
 import { ctx, dayLong, esc, n0, n1, nb, nowMinutes, nowTime } from '../app.ts';
 import type { DayTarget } from '../logic/calc.ts';
 import type { Meal } from '../logic/mealplan.ts';
@@ -302,6 +303,7 @@ export function todayHtml() {
   ${d === today ? trophyShelf() : ''}
   ${d === today ? '' : '<button class="backbtn" data-az="today">‹ Înapoi la azi</button>'}
   ${hero(d, t)}
+  ${d === today ? readinessLine(today) : ''}
   ${d === today ? glp1Card(d) : ''}
   ${d === today ? chalTodayCard() : ''}
   ${note ? `<p class="updated">${esc(note)}</p>` : ''}

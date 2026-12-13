@@ -1,6 +1,6 @@
 /* The athlete onboarding (2026-12-11): eight stages, conditional questions, answers kept as a flat map so the screen
    can save each field the moment it changes. Nothing here guesses a value the athlete did not give: an unanswered
-   field stays missing, and "nu știu" is stored as null, which is an answer. Only the HYBRID "Sistemul 2" week is
+   field stays missing, and "nu știu" is stored as null, which is an answer. Only the HYBRID "All Rounder" week is
    taken from the app (the user's choice): every other question starts empty. */
 import type { Session } from '../training.ts';
 
@@ -78,7 +78,7 @@ export const QUESTIONS: Question[] = [
   { key: 'eventType', stage: 1, label: 'Tipul evenimentului', type: 'select', show: event, options: [['hybrid', 'Concurs hibrid'], ['ultra', 'Ultramaraton'], ['marathon', 'Maraton / semimaraton'], ['combat', 'Meci / gală'], ['strength', 'Concurs de forță'], ['tactical', 'Selecție / test fizic'], ['other', 'Altul']] },
   { key: 'enduranceBlock', stage: 1, label: 'Urmează un bloc intens de anduranță (volum mare, ultra)?', type: 'bool', show: event },
   { key: 'massCompromise', stage: 1, label: 'Cât compromis accepți la masa corporală pentru performanță?', type: 'select', options: [['none', 'Deloc'], ['some', 'Puțin'], ['large', 'Mult']] },
-  // 03 training (the week comes from Sistemul 2; per-session questions are built from it, see sessionQuestions)
+  // 03 training (the week comes from HYBRID's All Rounder; per-session questions are built from it, see sessionQuestions)
   { key: 'trainingAgeYears', stage: 2, label: 'De câți ani te antrenezi constant', type: 'num', unit: 'ani', min: 0, max: 50 },
   { key: 'ageStrength', stage: 2, label: 'Experiență la forță', type: 'num', unit: 'ani', min: 0, max: 50 },
   { key: 'ageEndurance', stage: 2, label: 'Experiență la anduranță', type: 'num', unit: 'ani', min: 0, max: 50 },

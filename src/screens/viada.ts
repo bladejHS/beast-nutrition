@@ -123,7 +123,7 @@ function stageHtml(): string {
 function sessionsBlock(): string {
   const a = ctx.get().viada.answers;
   const list = sessionsOfWeek();
-  return `<section class="card"><h2>Săptămâna de antrenament</h2><p class="hint">HYBRID, Sistemul 2 (16 săptămâni, blocul 1): ${list.length} sesiuni pe săptămână. Valorile cu ✎ sunt sugestii până le confirmi.</p>
+  return `<section class="card"><h2>Săptămâna de antrenament</h2><p class="hint">HYBRID, All Rounder (16 săptămâni${training().linked ? ', săptămâna asta, din cont' : ', o săptămână obișnuită'}): ${list.length} sesiuni pe săptămână. Valorile cu ✎ sunt sugestii până le confirmi.</p>
   ${list.map((x) => {
     const iv = a[`ses.${x.id}.int`], im = a[`ses.${x.id}.imp`];
     const int = isIntensity(iv) ? iv : suggestIntensity(x), imp = isImportance(im) ? im : suggestImportance(x);
@@ -203,7 +203,7 @@ function homeHtml(): string {
     ${d.readyForPlan ? (on ? (stale ? '<button class="primary wide" data-vapply>Actualizează planul activ</button>' : '<p class="hint">Planul activ e la zi cu răspunsurile tale.</p>') : '<button class="primary wide" data-vapply>Activează planul Viada</button>') : '<p class="hint">Planul se poate activa după ce pasul următor e rezolvat.</p>'}</section>`;
   // without a plan yet the whole app is this screen, so there is nowhere to go back to
   return `${s.plan ? back() : ''}${head('engine', 'Motorul Viada', 'Nutriția hibridă după The Ultimate Hybrid Athlete (Alex Viada, 2025), plus surse externe marcate.')}
-  ${!started ? `<section class="card vact"><h2>Începe cu chestionarul</h2><p>NUTRIX folosește doar metoda lui Alex Viada. Opt etape scurte: din aplicație se ia doar săptămâna de antrenament (HYBRID, Sistemul 2), restul îl spui tu. Răspunsurile se salvează pe loc. ${s.plan ? 'Până activezi planul Viada, Azi arată țintele de până acum.' : 'Când activezi planul, se deschide restul aplicației.'}</p><button class="primary wide" data-vstage="0">Începe</button></section>` : actionCard(d)}
+  ${!started ? `<section class="card vact"><h2>Începe cu chestionarul</h2><p>NUTRIX folosește doar metoda lui Alex Viada. Opt etape scurte: din aplicație se ia doar săptămâna de antrenament (HYBRID, All Rounder), restul îl spui tu. Răspunsurile se salvează pe loc. ${s.plan ? 'Până activezi planul Viada, Azi arată țintele de până acum.' : 'Când activezi planul, se deschide restul aplicației.'}</p><button class="primary wide" data-vstage="0">Începe</button></section>` : actionCard(d)}
   ${started ? status : ''}
   ${weekTable(d)}
   <div class="list">

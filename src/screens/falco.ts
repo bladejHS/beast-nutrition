@@ -46,7 +46,7 @@ export function fzHero(logged: boolean) {
   const name = userName();
   return `<section class="fz-hero">
     <img class="fz-hero-ph" src="${base()}ui/falco/hero.webp" alt="" width="864" height="788" decoding="async" fetchpriority="high">
-    <header class="fz-top"><div class="fz-brand"><img src="${base()}splash/eagle.png" alt="" width="248" height="236"><div><b>NUTRIX</b><small>TRACK · PLAN · PERFORM</small></div></div>
+    <header class="fz-top"><div class="fz-brand"><img src="${base()}ui/mark.svg" alt="" width="60" height="60"><div><b>NUTRIX</b><small>TRACK · PLAN · PERFORM</small></div></div>
       <button class="fz-bell${logged ? '' : ' dot'}" data-stk="open" aria-label="Calendarul zilelor">${FZ.bell}</button><button class="fz-av" data-tab="fuel" aria-label="Setări">${FZ.user}</button></header>
     <div class="fz-hi"><span>${greet()},</span><button class="fz-name" data-fz="name">${name ? `${esc(name)}!` : 'Campionule!'}</button>
       <p>„Disciplina în nutriție<br>construiește performanța.”</p></div>

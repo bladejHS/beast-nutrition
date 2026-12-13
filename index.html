@@ -15,7 +15,7 @@
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- iPhone launch images: black with the eagle dim (2026-12-13), so the app opens straight into the opening -->
+<!-- iPhone launch images: black with the green mark dim (2026-12-13), so the app opens straight into the opening -->
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/start-1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/start-1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/start-1290x2796.png">
@@ -43,7 +43,7 @@ html,body{margin:0;background:#0a0a0a;color:#ffffff}
 .sp-c{position:relative;display:grid;justify-items:center;text-align:center}
 .sp-e{position:relative;display:block;width:min(40vw,170px);overflow:hidden}
 .sp-e img{display:block;width:100%;height:auto;opacity:0}
-.sp-e i{position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(120,255,140,.55) 50%,transparent 62%);mix-blend-mode:screen;transform:translateX(-130%);-webkit-mask:url(splash/eagle.png) center/100% 100% no-repeat;mask:url(splash/eagle.png) center/100% 100% no-repeat}
+.sp-e i{position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(120,255,140,.55) 50%,transparent 62%);mix-blend-mode:screen;transform:translateX(-130%);-webkit-mask:url(ui/mark.svg) center/100% 100% no-repeat;mask:url(splash/eagle.png) center/100% 100% no-repeat}
 .sp-name{margin:18px 0 0;font-family:'Saira',system-ui,sans-serif;font-weight:700;font-stretch:125%;font-size:clamp(34px,10vw,52px);line-height:1;letter-spacing:.14em;margin-right:-.14em;opacity:0}
 .sp-tag{margin:14px 0 0;font-family:'Saira',system-ui,sans-serif;font-weight:500;font-stretch:110%;font-size:clamp(11px,3vw,13px);letter-spacing:.26em;margin-right:-.26em;color:#3ddc55;white-space:nowrap;opacity:0}
 .sp-skip{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));padding:10px 12px;border:0;background:none;color:#9a9a9a;font:600 13px/1 'Saira',system-ui,sans-serif;letter-spacing:.12em;opacity:0;transition:opacity .4s}
@@ -70,7 +70,7 @@ html,body{margin:0;background:#0a0a0a;color:#ffffff}
 <div id="splash">
   <i class="sp-fog" aria-hidden="true"></i>
   <div class="sp-c">
-    <span class="sp-e" aria-hidden="true"><img src="splash/eagle.png" alt="" width="248" height="236"><i></i></span>
+    <span class="sp-e" aria-hidden="true"><img src="ui/mark.svg" alt="" width="60" height="60"><i></i></span>
     <p class="sp-name">NUTRIX</p>
     <p class="sp-tag">TRACK · PLAN · PERFORM</p>
   </div>

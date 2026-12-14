@@ -11,6 +11,7 @@ import { latestKg } from './state.ts';
 import { waterOn } from './fuel.ts';
 import { logStreak } from './streak.ts';
 import { userName, type FalcoSlot } from './falco.ts';
+import { foodArt } from './foodart.ts';
 
 type Sum = ReturnType<typeof totals>;
 
@@ -53,7 +54,7 @@ export function nkRing(t: DayTarget, sum: Sum) {
   const f = Math.min(1, sum.kcal / (t.kcal || 1));
   const left = t.kcal - sum.kcal;
   return `<section class="nk-ring${left < 0 ? ' over' : ''}" role="img" aria-label="${n0(sum.kcal)} din ${n0(t.kcal)} kcal, ${pct}%">
-    <svg viewBox="0 0 200 200"><defs><linearGradient id="nkG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff4d6d"/></linearGradient></defs>
+    <svg viewBox="0 0 200 200"><defs><linearGradient id="nkG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2fb8a"/><stop offset="1" stop-color="#5fc23a"/></linearGradient></defs>
       <circle class="trk" cx="100" cy="100" r="84"/><circle class="arc" data-ring="nk-k" data-to="${f.toFixed(3)}" cx="100" cy="100" r="84" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
     <div><small><span data-count="nk-pct" data-to="${pct}">${pct}</span>%</small><b data-count="nk-kcal" data-to="${Math.round(sum.kcal)}">${n0(sum.kcal)}</b><span>/ ${n0(t.kcal)} kcal</span>
       <em>${left >= 0 ? `${n0(left)} kcal rămase` : `${n0(-left)} kcal peste`}</em></div>
@@ -117,6 +118,16 @@ function entryLine(e: Entry, i: number) {
   return `<div class="nk-ent"><button class="ent-b" data-ent="${i}:${e.id}" aria-label="Modifică ${esc(e.name)}"><b>${esc(e.name)}</b><small>${e.g ? `${n0(e.g)} g · ` : ''}${n0(e.kcal)} kcal · P ${n0(e.p)} · C ${n0(e.c)} · G ${n0(e.f)}</small></button><button class="xs" data-del="${i}:${e.id}" aria-label="Șterge ${esc(e.name)}">×</button></div>`;
 }
 
+/** The meal's card, as on the board's meal page: the plate big, its calories, and a bar per nutrient for its share
+ *  of the meal's calories. Planned meals show the plan's numbers, logged ones what was written down. */
+function mealCard(title: string, names: string[], m: { kcal: number; p: number; c: number; f: number } | null, planned: boolean) {
+  if (!m) return '';
+  const kcal = m.kcal || 1;
+  const bar = (k: string, label: string, g: number, kc: number) => `<li class="${k}"><span>${label}</span><b>${n0(g)} g</b><i><u style="--v:${Math.min(100, Math.round((g * kc / kcal) * 100))}%"></u></i></li>`;
+  return `<div class="nk-meal"><div class="nk-mh">${foodArt(title, names, 'nk-big')}<div><small>${planned ? 'Planificat' : 'Notat'}</small><b>${n0(m.kcal)}</b><span>kcal</span></div></div>
+    <ul class="nk-mn">${bar('p', 'Proteine', m.p, 4)}${bar('c', 'Carbohidrați', m.c, 4)}${bar('f', 'Grăsimi', m.f, 9)}</ul></div>`;
+}
+
 /** The day's journal, as the board's "Today's log": one row per meal, a tap opens its foods. */
 export function nkLog(d: string, slots: FalcoSlot[], open: Set<string>, addTo: number) {
   const s = ctx.get();
@@ -131,8 +142,8 @@ export function nkLog(d: string, slots: FalcoSlot[], open: Set<string>, addTo: n
     const sub = names.length ? names.slice(0, 3).join(' + ') : `Adaugă la ${x.title}`;
     const right = list.length ? `${n0(sum.kcal)} kcal` : x.goal ? `${n0(x.goal.kcal)} kcal` : '';
     return `<li class="nk-row${done ? ' done' : ''}" style="--i:${k}"><details data-row="${x.key}" ${open.has(x.key) ? 'open' : ''}>
-      <summary><span class="nk-ric">${done ? NK.check : mealIcon(x.time)}</span><span class="nk-rb"><b>${esc(x.title)} <em>${esc(x.time)}</em></b><small>${esc(sub)}</small></span><span class="nk-rk${list.length ? '' : ' plan'}">${right}</span>${NK.down}</summary>
-      <div class="nk-det">${list.map((e) => entryLine(e, x.i)).join('')}
+      <summary><span class="nk-ric${names.length ? ' art' : ''}">${names.length ? foodArt(x.title, names, 'nk') : mealIcon(x.time)}${done && names.length ? `<i class="nk-ok">${NK.check}</i>` : done ? NK.check : ''}</span><span class="nk-rb"><b>${esc(x.title)} <em>${esc(x.time)}</em></b><small>${esc(sub)}</small></span><span class="nk-rk${list.length ? '' : ' plan'}">${right}</span>${NK.down}</summary>
+      <div class="nk-det">${names.length ? mealCard(x.title, names, list.length ? sum : x.goal, !list.length) : ''}${list.map((e) => entryLine(e, x.i)).join('')}
         <div class="nk-dbtn">${x.mi >= 0 && !x.mealDone ? `<button class="primary" data-az="eat" data-m="${x.mi}">Am mâncat masa planificată</button>` : ''}${x.mi >= 0 && x.mealDone ? `<button class="ghost" data-az="uneat" data-m="${x.mi}">Scoate din jurnal</button>` : ''}<button class="ghost" data-add="${x.i}">Adaugă la ${esc(x.title)}</button></div></div>
     </details></li>`;
   };

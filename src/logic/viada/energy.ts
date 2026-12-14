@@ -44,6 +44,13 @@ export function fromAnswers(a: Answers): number | null {
   return Math.round(kcal - ((now - past) * KCAL_PER_KG_TISSUE) / (weeks * 7));
 }
 
+/** How far under the formula the estimate starts, and how far the scale may take it (measured ÷ modelled). */
+const SLOW: Record<string, { start: number; floor: number; label: string }> = {
+  normal: { start: 1, floor: 0.8, label: 'normal' },
+  slow: { start: 0.9, floor: 0.75, label: 'lent' },
+  very_slow: { start: 0.85, floor: 0.7, label: 'foarte lent' },
+};
+
 export function energyOf(b: Body, a: Answers, demand: DemandMap, measured: Measured | null): Energy {
   const base = bmr(b);
   const activity = str(a, 'dailyActivity') ?? 'light';
@@ -61,12 +68,18 @@ export function energyOf(b: Body, a: Answers, demand: DemandMap, measured: Measu
   }];
   let k = 1, calibrated: Energy['calibrated'] = 'none';
   const ans = fromAnswers(a);
+  // a metabolism the athlete knows is slow: the formula starts lower and the scale may take it further down than usual
+  const slow = SLOW[str(a, 'metabolism') ?? 'normal'] ?? SLOW['normal']!;
   if (measured?.usable && measured.kcal > 0) {
-    k = clamp(measured.kcal / modelAvg, 0.8, 1.2); calibrated = 'log';
+    k = clamp(measured.kcal / modelAvg, slow.floor, 1.2); calibrated = 'log';
     traces.push({ id: 'calibration', text: `Cheltuiala măsurată din jurnal și cântar: ${measured.kcal} kcal pe zi; modelul a fost ajustat cu ×${k.toFixed(2)}.`, data: [`${measured.logged} zile notate`, `${measured.span} zile de cântăriri`], rule: 'aport mediu − panta greutății × 7300', provenance: 'PERSONALIZED_RESULT' });
   } else if (ans != null && ans > 0) {
-    k = clamp(ans / modelAvg, 0.8, 1.2); calibrated = 'answers';
+    k = clamp(ans / modelAvg, slow.floor, 1.2); calibrated = 'answers';
     traces.push({ id: 'calibration', text: `Din aportul declarat și schimbarea greutății: ~${ans} kcal pe zi; modelul a fost ajustat cu ×${k.toFixed(2)}.`, data: ['calorii pe zi acum', 'greutatea de acum 2–4 săptămâni'], rule: 'aport − Δkg × 7700 ÷ zile', provenance: 'PERSONALIZED_RESULT', source: EXT.kcalKg });
+  }
+  if (calibrated === 'none' && slow.start < 1) {
+    k = slow.start;
+    traces.push({ id: 'slow-metabolism', text: `Metabolism ${slow.label}: necesarul pornește cu ${Math.round((1 - slow.start) * 100)}% sub formulă, până când jurnalul și cântarul îl măsoară.`, data: ['răspunsul tău despre metabolism'], rule: 'formula supraestimează la cine slăbește greu; cântarul corectează apoi', provenance: 'PERSONALIZED_RESULT' });
   }
   const tdee = model.map((x) => Math.round(x * k));
   const provisional = calibrated === 'none';

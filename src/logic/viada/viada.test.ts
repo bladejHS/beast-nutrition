@@ -223,3 +223,17 @@ test('a weight and a date set the deficit: the pace, capped at 25% / 1000 kcal, 
   assert.equal(choosePhase(b, { ...base, 'obj.fat_loss': '3' }, e, TODAY, false, { ...t, pct: 0, why: 'reached' }).phase, 'MAINTENANCE');
   assert.equal(choosePhase(b, base, e, TODAY, true, { ...t, pct: 0.5, why: 'pace' }).phase, 'MAINTENANCE');
 });
+
+test('a slow metabolism starts the estimate under the formula and lets the scale take it lower', () => {
+  const b = bodyOf({ ...base, bfPct: 30 })!;
+  const week = analyzeWeek(easyWeek, base, 85);
+  const normal = energyOf(b, base, week, null);
+  const slow = energyOf(b, { ...base, metabolism: 'slow' }, week, null);
+  const verySlow = energyOf(b, { ...base, metabolism: 'very_slow' }, week, null);
+  assert.equal(slow.calibration, 0.9); assert.equal(verySlow.calibration, 0.85);
+  assert.ok(verySlow.weeklyTdee < slow.weeklyTdee && slow.weeklyTdee < normal.weeklyTdee);
+  assert.ok(verySlow.traces.some((t) => t.id === 'slow-metabolism'));
+  const low = { kcal: 1000, usable: true, logged: 20, span: 20 };
+  assert.equal(energyOf(b, base, week, low).calibration, 0.8);
+  assert.equal(energyOf(b, { ...base, metabolism: 'very_slow' }, week, low).calibration, 0.7);
+});

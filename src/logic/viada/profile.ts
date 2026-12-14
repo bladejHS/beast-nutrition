@@ -60,6 +60,7 @@ export const QUESTIONS: Question[] = [
   { key: 'lbmKg', stage: 0, label: 'Masa slabă', type: 'num', unit: 'kg', min: 25, max: 150, unknown: true, show: (a) => a['bfPct'] === null },
   { key: 'bfMethod', stage: 0, label: 'Cum a fost măsurată compoziția', type: 'select', options: [['dexa', 'DEXA'], ['bia', 'Bioimpedanță (cântar, InBody)'], ['calipers', 'Pliometru'], ['tape', 'Bandă (Navy)'], ['visual', 'Estimare vizuală']], show: (a) => typeof a['bfPct'] === 'number' || typeof a['lbmKg'] === 'number' },
   { key: 'waistCm', stage: 0, label: 'Talie (la buric)', type: 'num', unit: 'cm', min: 50, max: 200, unknown: true },
+  { key: 'metabolism', stage: 0, label: 'Cum e metabolismul tău?', type: 'select', options: [['normal', 'Normal'], ['slow', 'Lent: slăbesc greu la caloriile obișnuite'], ['very_slow', 'Foarte lent: slăbesc doar cu mult sub calculul obișnuit']], hint: 'Până când cântarul și jurnalul măsoară necesarul real, calculul pornește mai jos: −10% la lent, −15% la foarte lent.' },
   { key: 'dailyActivity', stage: 0, label: 'Activitatea zilnică în afara antrenamentului', type: 'select', critical: true, options: [['sedentary', 'Mai mult la birou / așezat'], ['light', 'Ușoară: mers, în picioare uneori'], ['active', 'Activă: mult în picioare, pe teren'], ['heavy', 'Grea: muncă fizică toată ziua']] },
   { key: 'occupation', stage: 0, label: 'Ocupația', type: 'text' },
   { key: 'workSchedule', stage: 0, label: 'Programul de lucru', type: 'select', options: [['day', 'Fix, de zi'], ['shifts', 'Ture'], ['night', 'Noapte'], ['flexible', 'Flexibil']] },

@@ -73,7 +73,9 @@ export function decisionInput(): DecisionInput {
 
 /** The pace the goal date asks for, from the scale's trend. Rounded to 0.05% a week, so one weigh-in does not rebuild the plan. */
 function dateTarget(s: State, today: string): DecisionInput['target'] {
-  const g = s.goal;
+  // the goal's own date, or else the competition date (the Viada answers, or the test set in HYBRID)
+  const ev = withHybrid(s.viada.answers, readFeed(localStorage), today).answers['eventDate'];
+  const g = s.goal && !s.goal.by && typeof ev === 'string' && ev > today ? { ...s.goal, by: ev } : s.goal;
   if (!g?.by) return null;
   const now = weightTrend(s.weights, trendAlpha('cut')).at(-1)?.trend ?? s.profile?.weightKg;
   if (now == null) return null;

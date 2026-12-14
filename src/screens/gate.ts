@@ -1,5 +1,6 @@
 /* The morning gate (2026-12-14, the user: "vreau să îmi adaugi o perioadă de cântărit și de făcut poze, până nu le fac,
-   nu pot intra în aplicație"). Every day the scale, every Monday also the three photos; no way around it, by choice. */
+   nu pot intra în aplicație"). Every day the scale, every Monday also the three photos. Since 2026-12-15 it can be
+   skipped for the day ("modifică totuși să pot accesa chiar dacă n-am adăugat kg sau pozele"). */
 import { ctx, n1, parseNum } from '../app.ts';
 import { POSES, posesOn, savePhoto, type Pose } from './photos.ts';
 import { latestKg } from './state.ts';
@@ -8,6 +9,10 @@ import { viadaAuto } from './viada.ts';
 let day = '';
 let taken = new Set<Pose>();
 let ready = false;
+const SKIP_KEY = 'beast-nutrition:gate-skip';
+
+let skipped = '';
+const skippedOn = (today: string) => { if (skipped === today) return true; try { return localStorage.getItem(SKIP_KEY) === today; } catch { return false; } };
 
 export const isPhotoDay = (iso: string) => new Date(`${iso}T12:00:00`).getDay() === 1;
 
@@ -26,6 +31,7 @@ function load(today: string) {
 export function gateOpen(): boolean {
   const s = ctx.get();
   const today = ctx.today();
+  if (skippedOn(today)) return false;
   load(today);
   if (s.weights[today] == null) return true;
   return isPhotoDay(today) && (!ready || POSES.some(([k]) => !taken.has(k)));
@@ -47,8 +53,9 @@ export function gateHtml(): string {
     ${ready ? `<div class="pp-add">${POSES.map(([k, l]) => `<label class="pp-b${taken.has(k) ? ' ok' : ''}"><input type="file" accept="image/*" data-gate-photo="${k}"><b>${l}</b><span class="pp-st">${taken.has(k) ? 'Făcută' : 'Fă poza'}</span></label>`).join('')}</div>
     <p class="hint">${done} din 3 făcute.</p>` : '<p class="hint">Se verifică pozele de azi…</p>'}</section>`;
   return `<main class="gate"><section class="card"><h1>Întâi cântarul${photoDay ? ' și pozele' : ''}</h1>
-    <p>Aplicația se deschide după ce ${photoDay ? 'te cântărești și faci cele 3 poze' : 'te cântărești'}.</p></section>
-    <section class="card"><h2>Cântarul</h2>${weigh}</section>${photos}</main>`;
+    <p>${photoDay ? 'Te cântărești și faci cele 3 poze' : 'Te cântărești'} înainte de restul zilei. Dacă nu poți acum, intră fără${photoDay ? ' ele' : ''} și le adaugi mai târziu din Corp.</p></section>
+    <section class="card"><h2>Cântarul</h2>${weigh}</section>${photos}
+    <button class="ghost wide" data-gate-skip>Intră fără ${weighed ? 'poze' : photoDay ? 'cântar și poze' : 'cântar'} azi</button></main>`;
 }
 
 export function gateAction(el: HTMLElement): boolean {
@@ -56,6 +63,12 @@ export function gateAction(el: HTMLElement): boolean {
   if (step) {
     const input = document.querySelector<HTMLInputElement>('#gatekg');
     if (input) input.value = n1(Math.round(((parseNum(input.value) || 0) + Number(step)) * 10) / 10);
+    return true;
+  }
+  if (el.dataset['gateSkip'] != null) {
+    skipped = ctx.today();
+    try { localStorage.setItem(SKIP_KEY, skipped); } catch { /* private mode: skipped until the app is closed */ }
+    ctx.render();
     return true;
   }
   if (el.dataset['gateWeigh'] == null) return false;

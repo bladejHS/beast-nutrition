@@ -5,6 +5,7 @@ import type { Logged, Session } from './training.ts';
 
 export const FEED_KEY = 'nutrix:hybrid-feed';
 
+export interface HybridEvent { date: string; name: string; type: 'selection' | 'endurance' | 'other' }
 export interface FeedDay { title: string; rest: boolean; sessions: Session[] }
 export interface Readiness { date: string; cns: number; musc: number; overall: number; state: string }
 export interface HybridFeed {
@@ -14,6 +15,14 @@ export interface HybridFeed {
   log: Record<string, Logged[]>;
   readiness: Readiness | null;
   body: { date: string; kg: number }[];
+  /** A test or selection set in HYBRID (2026-12-14). type: selection | endurance | other. */
+  event: HybridEvent | null;
+  /** HYBRID's heat acclimatization, when the athlete started it. */
+  heat: { start: string; day: number; active: boolean } | null;
+  /** Threshold watts per machine. */
+  ftp: { machine: string; name: string; w: number }[];
+  /** HYBRID's deload or taper week. */
+  deload: boolean;
   /** When HYBRID saved this copy, ms. */
   savedAt: number;
 }
@@ -64,7 +73,18 @@ export function parseFeed(row: unknown): HybridFeed | null {
     ? w['body'].flatMap((b) => { if (!isRec(b)) return []; const date = str(b['date']), kg = num(b['kg']); return date && isDate(date) && kg && kg > 30 && kg < 300 ? [{ date, kg }] : []; })
     : [];
   const start = str(f['start']);
-  return { today, start: start && isDate(start) ? start : null, days, log, readiness, body, savedAt: num(row['savedAt']) ?? 0 };
+  const e = f['event'];
+  const et = isRec(e) ? str(e['type']) : null;
+  const ed = isRec(e) ? str(e['date']) : null;
+  const event: HybridEvent | null = isRec(e) && ed && isDate(ed)
+    ? { date: ed, name: str(e['name']) ?? 'Test', type: et === 'selection' || et === 'endurance' ? et : 'other' } : null;
+  const h = f['heat'];
+  const hs = isRec(h) ? str(h['start']) : null;
+  const heat = isRec(h) && hs && isDate(hs) ? { start: hs, day: num(h['day']) ?? 0, active: h['active'] === true } : null;
+  const ftp = Array.isArray(f['ftp']) ? f['ftp'].flatMap((x) => { if (!isRec(x)) return []; const m = str(x['machine']), w = num(x['w']); return m && w && w > 20 && w < 1000 ? [{ machine: m, name: str(x['name']) ?? m, w }] : []; }) : [];
+  const ph = f['phase'];
+  const deload = isRec(ph) && ph['deload'] === true;
+  return { today, start: start && isDate(start) ? start : null, days, log, readiness, body, event, heat, ftp, deload, savedAt: num(row['savedAt']) ?? 0 };
 }
 
 export function readFeed(store: { getItem(k: string): string | null }): HybridFeed | null {

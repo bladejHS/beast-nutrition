@@ -9,6 +9,8 @@ import { stopWeeks } from '../logic/goal.ts';
 import { banner, heroBand, shortDate } from './parts.ts';
 import { latestKg } from './state.ts';
 import { goalCard } from './extra.ts';
+import { readFeed } from '../logic/hybridfeed.ts';
+import { powerToWeight } from '../logic/viada/fromhybrid.ts';
 import { pmHero, pmIn, pmSect, pmStats, ribbonArt, summit } from './premium.ts';
 import { measureAction, measureChart, winsCard } from './wins.ts';
 
@@ -117,6 +119,14 @@ function checkinCard() {
     <button class="primary wide">Salvează check-in-ul</button></form></section>`;
 }
 
+function powerCard(kg: number | null) {
+  const s = ctx.get();
+  const rows = powerToWeight(readFeed(localStorage), kg, s.goal?.kg ?? null);
+  if (!rows.length) return '';
+  const two = (x: number) => x.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `<details class="card"><summary><b>Putere pe kilogram (din HYBRID)</b></summary>${rows.map((r) => `<div class="line"><span>${r.name}</span><b>${nb(two(r.wkg), 'W/kg')}</b><em>${r.w} W${r.wkgGoal != null ? ` · la țintă ${two(r.wkgGoal)}` : ''}</em></div>`).join('')}
+    <p class="hint">Viada: urmărește wații separat de wați pe kg. Dacă wații cresc, antrenamentul merge, chiar dacă greutatea îi ascunde; la greutatea țintă, aceeași putere înseamnă mai mult pe kilogram.</p></details>`;
+}
 function weeksCard() {
   const s = ctx.get();
   const weeks = finishedWeeks(s.weights, ctx.today()).slice(-6).reverse();
@@ -166,6 +176,7 @@ export function bodyHtml() {
   ${pmSect('Cum te simți')}
   ${checkinCard()}
   ${weeksCard()}
+  ${powerCard(end ? end.trend : null)}
   ${pmSect('Măsurători și poze')}
   ${measuresCard(points)}
   ${photosCard()}</div>`;

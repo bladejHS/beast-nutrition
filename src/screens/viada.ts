@@ -10,6 +10,8 @@ import { goalPace, stopWeeks } from '../logic/goal.ts';
 import { rateCap } from '../logic/safety.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { bodyOf } from '../logic/viada/profile.ts';
+import { withHybrid } from '../logic/viada/fromhybrid.ts';
+import { readFeed } from '../logic/hybridfeed.ts';
 import { decide, phaseName, type DecisionInput, type NutritionDecision } from '../logic/viada/decision.ts';
 import { DAY_CLASS_LABEL, DISCIPLINE_LABEL, FUEL_DISCIPLINES, isDiscipline } from '../logic/viada/demand.ts';
 import { SYMPTOMS, type GiEntry } from '../logic/viada/gi.ts';
@@ -61,7 +63,7 @@ export function decisionInput(): DecisionInput {
   const reviews = Object.values(s.viada.reviews).sort((a, b) => a.monday.localeCompare(b.monday));
   const last = reviews.at(-1);
   return {
-    answers: s.viada.answers, week: training().week, supps: s.viada.supps, gi: s.viada.gi,
+    answers: withHybrid(s.viada.answers, readFeed(localStorage), today).answers, week: training().week, supps: s.viada.supps, gi: s.viada.gi,
     sweat: s.sweat.map((t) => ({ pre: t.pre, post: t.post, fluidL: t.fluidL, urineL: t.urineL, hours: t.hours })),
     measured: measured(s, today), today, glp1: s.glp1.on, adjustPct: s.viada.adjustPct,
     signal: last ? { declining: last.declining, onTrack: last.onTrack, weeks: reviews.length } : null,
@@ -226,6 +228,7 @@ function homeHtml(): string {
   return `${s.plan ? back() : ''}${head('engine', 'Motorul Viada', 'Nutriția hibridă după The Ultimate Hybrid Athlete (Alex Viada, 2025), plus surse externe marcate.')}
   ${!started ? `<section class="card vact"><h2>Începe cu chestionarul</h2><p>NUTRIX folosește doar metoda lui Alex Viada. Opt etape scurte: din aplicație se ia doar săptămâna de antrenament (HYBRID, All Rounder), restul îl spui tu. Răspunsurile se salvează pe loc. ${s.plan ? 'Până activezi planul Viada, Azi arată țintele de până acum.' : 'Când activezi planul, se deschide restul aplicației.'}</p><button class="primary wide" data-vstage="0">Începe</button></section>` : actionCard(d)}
   ${started ? status : ''}
+  ${(() => { const L = withHybrid(s.viada.answers, readFeed(localStorage), ctx.today()).from; return L.length ? `<p class="hint">Preluat din HYBRID: ${L.map(esc).join('; ')}. Răspunsul tău, dacă îl dai, are prioritate.</p>` : ''; })()}
   ${weekTable(d)}
   <div class="list">
     <button class="row" data-vstage="${Math.min(s.viada.stage, STAGES.length - 1)}"><span><b>Chestionarul</b><small>8 etape · ${d.profileCompleteness}% completat · editează oricând</small></span><i class="chev"></i></button>

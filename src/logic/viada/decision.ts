@@ -132,7 +132,7 @@ export function decide(x: DecisionInput): NutritionDecision {
   const demand = analyzeWeek(x.week, a, body?.kg ?? num(a, 'weightKg') ?? 80, compDays);
   const conflicts = conflictsOf(a, body, demand);
   const gi = giProfile(a, x.gi);
-  const hydration = hydrationPlan(a, demand.days.flatMap((d) => d.sessions), x.sweat);
+  const hydration = hydrationPlan(a, demand.days.flatMap((d) => d.sessions), x.sweat, body?.kg ?? num(a, 'weightKg') ?? null);
   const fish = num(a, 'fishPerWeek') ?? null;
   const supp = supplementVerdicts(a, x.supps, demand, flags, fish);
   traces.push({ id: 'd01', text: `Profil completat ${comp.pct}%. ${comp.missingCritical.length ? `Lipsesc ${comp.missingCritical.length} răspunsuri critice.` : 'Toate răspunsurile critice există.'}`, data: comp.missingCritical.map((q) => q.label), rule: 'nimic critic nu se inventează', provenance: 'PERSONALIZED_RESULT' });

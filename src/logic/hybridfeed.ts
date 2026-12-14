@@ -21,6 +21,8 @@ export interface HybridFeed {
   heat: { start: string; day: number; active: boolean } | null;
   /** Threshold watts per machine. */
   ftp: { machine: string; name: string; w: number }[];
+  /** The 12-minute test's threshold speed, km/h. */
+  run: { thrKmh: number } | null;
   /** HYBRID's deload or taper week. */
   deload: boolean;
   /** When HYBRID saved this copy, ms. */
@@ -84,7 +86,9 @@ export function parseFeed(row: unknown): HybridFeed | null {
   const ftp = Array.isArray(f['ftp']) ? f['ftp'].flatMap((x) => { if (!isRec(x)) return []; const m = str(x['machine']), w = num(x['w']); return m && w && w > 20 && w < 1000 ? [{ machine: m, name: str(x['name']) ?? m, w }] : []; }) : [];
   const ph = f['phase'];
   const deload = isRec(ph) && ph['deload'] === true;
-  return { today, start: start && isDate(start) ? start : null, days, log, readiness, body, event, heat, ftp, deload, savedAt: num(row['savedAt']) ?? 0 };
+  const rr = f['run']; const thrKmh = isRec(rr) ? num(rr['thrKmh']) : null;
+  const run = thrKmh && thrKmh > 3 && thrKmh < 30 ? { thrKmh } : null;
+  return { today, start: start && isDate(start) ? start : null, days, log, readiness, body, event, heat, ftp, run, deload, savedAt: num(row['savedAt']) ?? 0 };
 }
 
 export function readFeed(store: { getItem(k: string): string | null }): HybridFeed | null {

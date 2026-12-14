@@ -23,3 +23,18 @@ test('HYBRID event and heat fill only empty answers; watts per kilo now and at t
   assert.ok(old);
   assert.equal(old.event, null); assert.equal(old.heat, null); assert.deepEqual(old.ftp, []);
 });
+
+import { paceAtGoal } from './fromhybrid.ts';
+import { hydrationPlan } from './hydration.ts';
+import type { SessionDemand } from './demand.ts';
+
+test('pace at the goal weight, the test-day fluids and the heat refill for a heavy athlete', () => {
+  const f = parseFeed(row({ run: { thrKmh: 10 } }));
+  assert.deepEqual(paceAtGoal(f, 134, 110), { now: '6:00', goal: '4:56' });
+  assert.equal(paceAtGoal(parseFeed(row({})), 134, 110), null);
+  const s: SessionDemand = { id: 'sat-am-evt-thr', name: 'Test Day · Selecție', min: 90, day: 5, discipline: 'run', intensity: 'max', importance: 'essential', rpe: null, suggested: false, stressor: 'HILC', energetic: true, psychological: true, kcal: 900, peri: 'E_PEAK', pm: false };
+  const H = hydrationPlan({ hotTraining: true }, [s], [], 134);
+  assert.equal(H.sessions[0]!.before90, 800); assert.equal(H.sessions[0]!.before30, 400);
+  assert.ok(H.traces.some((t) => t.id === 'water-heat-large'));
+  assert.ok(!hydrationPlan({}, [s], [], 80).traces.some((t) => t.id === 'water-heat-large'));
+});

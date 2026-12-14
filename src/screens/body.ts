@@ -10,7 +10,7 @@ import { banner, heroBand, shortDate } from './parts.ts';
 import { latestKg } from './state.ts';
 import { goalCard } from './extra.ts';
 import { readFeed } from '../logic/hybridfeed.ts';
-import { powerToWeight } from '../logic/viada/fromhybrid.ts';
+import { paceAtGoal, powerToWeight } from '../logic/viada/fromhybrid.ts';
 import { pmHero, pmIn, pmSect, pmStats, ribbonArt, summit } from './premium.ts';
 import { measureAction, measureChart, winsCard } from './wins.ts';
 
@@ -121,10 +121,12 @@ function checkinCard() {
 
 function powerCard(kg: number | null) {
   const s = ctx.get();
-  const rows = powerToWeight(readFeed(localStorage), kg, s.goal?.kg ?? null);
-  if (!rows.length) return '';
+  const feed = readFeed(localStorage);
+  const rows = powerToWeight(feed, kg, s.goal?.kg ?? null);
+  const run = paceAtGoal(feed, kg, s.goal?.kg ?? null);
+  if (!rows.length && !run) return '';
   const two = (x: number) => x.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `<details class="card"><summary><b>Putere pe kilogram (din HYBRID)</b></summary>${rows.map((r) => `<div class="line"><span>${r.name}</span><b>${nb(two(r.wkg), 'W/kg')}</b><em>${r.w} W${r.wkgGoal != null ? ` · la țintă ${two(r.wkgGoal)}` : ''}</em></div>`).join('')}
+  return `<details class="card"><summary><b>Putere și ritm pe kilogram (din HYBRID)</b></summary>${rows.map((r) => `<div class="line"><span>${r.name}</span><b>${nb(two(r.wkg), 'W/kg')}</b><em>${r.w} W${r.wkgGoal != null ? ` · la țintă ${two(r.wkgGoal)}` : ''}</em></div>`).join('')}${run ? `<div class="line"><span>Alergare, prag</span><b>${nb(run.now, 'min/km')}</b><em>${run.goal ? `la țintă ~${run.goal} (estimare)` : ''}</em></div>` : ''}
     <p class="hint">Viada: urmărește wații separat de wați pe kg. Dacă wații cresc, antrenamentul merge, chiar dacă greutatea îi ascunde; la greutatea țintă, aceeași putere înseamnă mai mult pe kilogram.</p></details>`;
 }
 function weeksCard() {

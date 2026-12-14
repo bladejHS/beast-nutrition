@@ -26,6 +26,13 @@ export function withHybrid(answers: Answers, feed: HybridFeed | null, today: str
   return { answers: out, from };
 }
 
+const pace = (kmh: number) => { const sec = Math.round(3600 / kmh); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+/** The running threshold pace now and, with the same aerobic power and less mass, at the goal weight (an estimate). */
+export function paceAtGoal(feed: HybridFeed | null, kg: number | null, goalKg: number | null): { now: string; goal: string | null } | null {
+  const v = feed?.run?.thrKmh; if (!v) return null;
+  return { now: pace(v), goal: kg && goalKg && goalKg > 0 && goalKg < kg ? pace(v * (kg / goalKg)) : null };
+}
+
 export interface PowerRow { name: string; w: number; wkg: number; wkgGoal: number | null }
 /** Watts and watts per kilo now and at the goal weight: the absolute number shows the work, the relative one the race. */
 export function powerToWeight(feed: HybridFeed | null, kg: number | null, goalKg: number | null): PowerRow[] {

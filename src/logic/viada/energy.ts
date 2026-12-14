@@ -111,7 +111,7 @@ export function weeksUntil(date: string | undefined, today: string): number | nu
 
 /** Decision 04. `winner` holds the athlete's answer to a conflict (fat loss vs. the endurance block). */
 /** The weekly rate the user's goal date asks for (logic/goal.ts goalPace), already held under the body-fat cap. */
-export interface DateTarget { kg: number; date: string; pct: number; needPct: number; capped: boolean; at: number; why: 'pace' | 'reached' | 'stop' }
+export interface DateTarget { kg: number; date: string; pct: number; needPct: number; capped: boolean; at: number; why: 'pace' | 'reached' | 'stop'; force?: boolean }
 
 export function choosePhase(b: Body, a: Answers, e: Energy, today: string, safetyHold: boolean, target: DateTarget | null = null): PhaseChoice {
   const traces: Trace[] = [];
@@ -142,9 +142,10 @@ export function choosePhase(b: Body, a: Answers, e: Energy, today: string, safet
     let delta = -(b.kg * (target.pct / 100) * KCAL_PER_KG_TISSUE) / 7;
     const cap = -Math.min(avg * 0.25, 1000);
     if (target.capped) why.push('data cere mai mult decât limita sigură pentru grăsimea ta');
-    if (delta < cap) { delta = cap; why.push('deficitul e limitat la 25% din necesar și cel mult 1000 kcal'); }
+    if (target.force) why.push('ai ales să prinzi ținta peste limitele sigure: rămâne doar pragul minim de calorii');
+    else if (delta < cap) { delta = cap; why.push('deficitul e limitat la 25% din necesar și cel mult 1000 kcal'); }
     const rate = Math.round(((-delta * 7) / KCAL_PER_KG_TISSUE / b.kg) * 1000) / 10;
-    traces.push({ id: 'phase', text: `Slăbire după data ta: ~${rate.toString().replace('.', ',')}% pe săptămână (${Math.round(-delta)} kcal deficit mediu pe zi), recalculat la fiecare cântărire.`, data: why, rule: 'ritmul cerut de dată, sub limita pe grăsime și sub 25% / 1000 kcal', provenance: 'EVIDENCE_EXTENSION' });
+    traces.push({ id: 'phase', text: `Slăbire după data ta: ~${rate.toString().replace('.', ',')}% pe săptămână (${Math.round(-delta)} kcal deficit mediu pe zi), recalculat la fiecare cântărire.`, data: why, rule: target.force ? 'ritmul cerut de dată, ales peste limitele sigure' : 'ritmul cerut de dată, sub limita pe grăsime și sub 25% / 1000 kcal', provenance: 'EVIDENCE_EXTENSION' });
     return { phase: 'CUT', ratePct: -rate, dailyDelta: Math.round(delta), traces, blocked: false };
   }
   const wantsLoss = (has(a, 'fat_loss') || (num(a, 'weightChangeKg') ?? 0) < 0) && str(a, 'conflict.loss_vs_hypertrophy') !== 'muscle';

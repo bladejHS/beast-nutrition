@@ -6,7 +6,7 @@ import { weekday } from '../logic/calc.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { dayMeals, totals, type State } from '../logic/store.ts';
 import { estimateTdee } from '../logic/tdee.ts';
-import { goalPace, stopWeeks } from '../logic/goal.ts';
+import { goalPace, paceCap, stopWeeks } from '../logic/goal.ts';
 import { rateCap } from '../logic/safety.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { bodyOf } from '../logic/viada/profile.ts';
@@ -84,9 +84,9 @@ function dateTarget(s: State, today: string): DecisionInput['target'] {
   const hold = { kg: g.kg, date: deadline, pct: 0, needPct: 0, capped: false, at: now };
   if (now <= g.kg) return { ...hold, why: 'reached' };
   if (stopWeeks(g) && today >= deadline && today <= g.by) return { ...hold, why: 'stop' };
-  const p = goalPace(g, now, today, rateCap(bf));
+  const p = goalPace(g, now, today, paceCap(g, rateCap(bf)));
   if (!p) return null;
-  return { kg: g.kg, date: p.deadline, pct: Math.round(p.pct * 20) / 20, needPct: p.needPct, capped: p.capped, at: p.at, why: 'pace' };
+  return { kg: g.kg, date: p.deadline, pct: Math.round(p.pct * 20) / 20, needPct: p.needPct, capped: p.capped, at: p.at, why: 'pace', force: g.force === true };
 }
 
 let memo: { key: string; d: NutritionDecision } | null = null;

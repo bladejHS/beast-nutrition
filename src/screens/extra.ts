@@ -1,7 +1,7 @@
 /* 2026-11-14: the end of the diet (goal card on Corp), blood tests (a section of Mai mult) and the training
    supplement stack (on Suplimente). Kept apart from body.ts and fuel.ts, which only call in here. */
 import { ctx, esc, n1, parseNum } from '../app.ts';
-import { BAND, dateRo, goalPace, goalView, milestones, STOP_WEEKS, stopWeeks, type GoalPace } from '../logic/goal.ts';
+import { BAND, dateRo, FORCE_CAP, goalPace, goalView, milestones, paceCap, STOP_WEEKS, stopWeeks, type GoalPace } from '../logic/goal.ts';
 import { rateCap } from '../logic/safety.ts';
 import { GROUP_NAME, history, homa, LABS, labDef, labStatus, type LabDef } from '../logic/labs.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
@@ -19,7 +19,7 @@ export function currentPace(): GoalPace | null {
   const s = ctx.get();
   if (!s.goal || !s.plan || !s.profile) return null;
   const now = weightTrend(s.weights, trendAlpha('cut')).at(-1)?.trend ?? s.profile.weightKg;
-  return goalPace(s.goal, now, ctx.today(), rateCap(s.profile.bf));
+  return goalPace(s.goal, now, ctx.today(), paceCap(s.goal, rateCap(s.profile.bf)));
 }
 
 export function goalCard(): string {
@@ -30,6 +30,7 @@ export function goalCard(): string {
     <label class="field">Greutatea finală, kg<input name="kg" type="text" inputmode="decimal" required value="${g ? String(g.kg).replace('.', ',') : ''}" placeholder="de ex. 105"></label>
     <label class="field">Până la ce dată<input name="by" type="date" value="${g?.by ?? ''}" min="${today}"></label>
     <label class="check"><input type="checkbox" name="early" ${g?.stopEarly !== false && g ? 'checked' : ''}> E o selecție: opresc deficitul cu ${STOP_WEEKS} săptămâni înainte, ca testele să le dau la menținere</label>
+    <label class="check"><input type="checkbox" name="force" ${g?.force ? 'checked' : ''}> Prind ținta la dată chiar peste limita sigură (până la ${FORCE_CAP}% pe săptămână; rămâne doar pragul minim de calorii)</label>
     <button class="primary wide">${label}</button></form>`;
   if (!g) return `<section class="card goal"><h2>Ținta finală</h2>
     <p class="hint">Greutatea și data la care vrei s-o atingi. Caloriile se calculează din ritmul cerut de dată și se recalculează la fiecare cântărire. Când trendul ajunge acolo, aplicația îți spune să ieși din deficit și apoi păstrează greutatea într-o bandă de ±${kg(BAND)} kg.</p>${form('Salvează ținta')}</section>`;
@@ -48,6 +49,7 @@ function paceLine(p: GoalPace | null): string {
   if (!p) return '';
   const s = ctx.get();
   const want = `Ca să ajungi la ${kg(s.goal!.kg)} kg până pe ${esc(dateRo(p.deadline))} îți trebuie ${kg(p.needKg)} kg pe săptămână (${n1(p.needPct)}% din greutate).`;
+  if (s.goal!.force) return `<p class="warn">${want} Ai ales să prinzi ținta peste limita sigură${p.capped ? `, așa că deficitul merge la maximum ${FORCE_CAP}% pe săptămână: ajungi pe ${esc(dateRo(p.deadline))} în jur de ${kg(p.at)} kg` : ''}. Pierzi mai multă forță și refacerea e mai grea: dacă performanța scade două săptămâni la rând, debifează opțiunea.</p>`;
   if (p.capped) return `<p class="warn">${want} E peste limita sigură de ${n1(p.pct)}% pe săptămână pentru grăsimea ta, așa că deficitul merge la limită: ajungi pe ${esc(dateRo(p.deadline))} în jur de ${kg(p.at)} kg. Ca să prinzi ținta, mută data mai târziu.</p>`;
   return `<p class="hint">${want} Caloriile din plan sunt calculate pentru ritmul ăsta și se reajustează singure după cântar.</p>`;
 }
@@ -109,11 +111,12 @@ export function goalBind() {
     const by = String(d.get('by') ?? '');
     if (by && (Date.parse(by) - Date.parse(ctx.today())) / 864e5 < 14) { ctx.toast('Alege o dată la cel puțin două săptămâni de azi.'); return; }
     const stopEarly = d.get('early') === 'on';
+    const force = d.get('force') === 'on';
     const before = { goal: s.goal ? { ...s.goal } : null, ratePct: s.plan!.ratePct };
     // a new weight or a new date starts a new road from today's trend
-    const fresh = !s.goal || s.goal.kg !== target || s.goal.by !== by || (s.goal.stopEarly !== false) !== stopEarly;
+    const fresh = !s.goal || s.goal.kg !== target || s.goal.by !== by || (s.goal.stopEarly !== false) !== stopEarly || (s.goal.force === true) !== force;
     const line = fresh || !s.goal?.line ? { date: ctx.today(), kg: Math.round(now * 10) / 10 } : s.goal.line;
-    s.goal = { kg: target, by, from: s.goal?.from ?? Math.round(now * 10) / 10, ...(s.goal?.hold ? { hold: s.goal.hold } : {}), ...(by ? { line } : {}), stopEarly };
+    s.goal = { kg: target, by, from: s.goal?.from ?? Math.round(now * 10) / 10, ...(s.goal?.hold ? { hold: s.goal.hold } : {}), ...(by ? { line } : {}), stopEarly, ...(force ? { force } : {}) };
     ctx.commit(); ctx.render();
     ctx.toast('Ținta e salvată.', () => { s.goal = before.goal; s.plan!.ratePct = before.ratePct; ctx.commit(); ctx.render(); });
   });

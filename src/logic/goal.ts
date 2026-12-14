@@ -22,6 +22,9 @@ export interface Goal {
   /** The date is a selection: the deficit stops STOP_WEEKS before it. Missing = the older goals, which were all selections.
    *  False (2026-12-14, the user): the weight is reached on the date itself. */
   stopEarly?: boolean;
+  /** 2026-12-14, the user: reach the weight by the date even past the safe rate and the 25% / 1000 kcal deficit cap.
+   *  Only the calorie floor still holds. */
+  force?: boolean;
 }
 
 export const BAND = 1.5;
@@ -29,6 +32,9 @@ export const BAND = 1.5;
 export const STOP_WEEKS = 3;
 /** Weeks between the end of the deficit and the date. */
 export const stopWeeks = (g: Goal) => (g.stopEarly === false ? 0 : STOP_WEEKS);
+/** The weekly rate, % of body weight, a forced goal may ask for. */
+export const FORCE_CAP = 2;
+export const paceCap = (g: Goal, cap: number) => (g.force ? Math.max(cap, FORCE_CAP) : cap);
 
 export type GoalState = 'far' | 'close' | 'reached' | 'stop' | 'late' | 'band' | 'above' | 'below' | 'nodata';
 

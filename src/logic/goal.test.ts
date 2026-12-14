@@ -69,7 +69,7 @@ test('the chance: on pace is likely, too far is unlikely, no date is no number',
 });
 
 // 2026-11-28: the pace the date asks for, and the road of weights to it
-import { goalPace, milestones, MIN_RATE } from './goal.ts';
+import { FORCE_CAP, goalPace, milestones, MIN_RATE, paceCap } from './goal.ts';
 
 test('goalPace: the date sets the rate, capped by body fat', () => {
   // 134 → 110 kg, selection 2027-11-28, deficit stops 3 weeks before
@@ -107,4 +107,13 @@ test('a plain date (not a selection) is the day the weight is reached', () => {
   const p = goalPace(g, 134, '2026-12-14', 1.2)!;
   assert.equal(p.deadline, '2027-06-14');
   assert.equal(goalPace({ ...g, stopEarly: undefined }, 134, '2026-12-14', 1.2)!.deadline, '2027-05-24');
+});
+
+test('a forced goal may ask for up to FORCE_CAP a week, never more', () => {
+  const g = { kg: 110, by: '2027-04-15', from: 134, force: true };
+  assert.equal(paceCap(g, 1.2), FORCE_CAP);
+  assert.equal(paceCap({ ...g, force: false }, 1.2), 1.2);
+  const p = goalPace(g, 134, '2026-12-14', paceCap(g, 1.2))!;
+  assert.equal(p.capped, false);
+  assert.ok(Math.abs(p.at - 110) < 0.5);
 });

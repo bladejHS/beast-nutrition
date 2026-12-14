@@ -224,6 +224,15 @@ test('a weight and a date set the deficit: the pace, capped at 25% / 1000 kcal, 
   assert.equal(choosePhase(b, base, e, TODAY, true, { ...t, pct: 0.5, why: 'pace' }).phase, 'MAINTENANCE');
 });
 
+test('a forced goal keeps the pace the date asks for past the 25% / 1000 kcal cap', () => {
+  const b = bodyOf({ ...base, bfPct: 30 })!;
+  const e = energyOf(b, base, analyzeWeek(easyWeek, base, 85), null);
+  const t = { kg: 80, date: '2027-03-01', needPct: 1.5, capped: false, at: 80 };
+  const forced = choosePhase(b, base, e, TODAY, false, { ...t, pct: 1.5, why: 'pace', force: true });
+  assert.equal(forced.dailyDelta, Math.round(-(85 * 0.015 * 7700) / 7));
+  assert.ok(forced.dailyDelta < -Math.min(e.weeklyTdee / 7 * 0.25, 1000));
+});
+
 test('a slow metabolism starts the estimate under the formula and lets the scale take it lower', () => {
   const b = bodyOf({ ...base, bfPct: 30 })!;
   const week = analyzeWeek(easyWeek, base, 85);

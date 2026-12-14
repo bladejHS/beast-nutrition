@@ -106,7 +106,7 @@ html,body{margin:0;background:#0a0a0a;color:#ffffff}
   function heal() {
     try { if (sessionStorage.getItem('bn-healed') === '1') return false; sessionStorage.setItem('bn-healed', '1'); } catch (e) { return false; }
     var jobs = [];
-    try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) { /* none */ }
+    try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { var base = new URL('./', location.href).href; return Promise.all(rs.filter(function (r) { return r.scope.indexOf(base) === 0; }).map(function (r) { return r.unregister(); })); })); } catch (e) { /* none */ }
     try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('bn-') === 0; }).map(function (k) { return caches.delete(k); })); })); } catch (e) { /* none */ }
     Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
     return true;

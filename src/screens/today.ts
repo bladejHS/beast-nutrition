@@ -28,7 +28,7 @@ import { openEntryEdit } from './entryedit.ts';
 import { fuelStatusCard } from './physio.ts';
 import { viadaPendingCard, viadaTodayCard } from './viada.ts';
 import { fzAction, fzDaysSheet, type FalcoSlot } from './falco.ts';
-import { nkAdvice, nkHead, nkLog, nkMacros, nkNext, nkRing, nkTiles, nkWater } from './kit.ts';
+import { nkActions, nkAdvice, nkDuo, nkFoodPage, nkHead, nkMeals, nkStep, nkSummary } from './kit.ts';
 
 let date = '';
 let seen = '';
@@ -233,19 +233,16 @@ export function todayHtml() {
   const perfect = d === today && isPerfect(sum, t);
   const streak = perfect ? perfectStreak() : 0;
   const fz: FalcoSlot[] = slots.map((x) => ({ key: x.key, i: x.i, time: x.time, title: x.title, tag: x.tag, goal: x.goal, mealDone: !!x.meal?.done, mi: x.mi, planned: x.meal ? x.meal.items.map((it) => pantry.map.get(it.foodId)?.name ?? '').filter(Boolean) : [] }));
-  const loggedN = logged.filter(Boolean).length;
-  // 2026-12-14, the NutriKit board ("implementează această interfață"): greeting and streak, the ring, the macros,
-  // four tiles, hydration, what to eat next and the day's journal; the day's other tools follow under them
+  // 2026-12-14, the green board, one to one ("interfața vreau să fie 1 la 1 cu poza"): greeting and avatar, the
+  // summary card, the shortcuts, the macro donut beside the water, the day's meals; the day's other tools follow
   return `<div class="azi nk${ctx.fresh ? ' enter' : ''}">
-  ${nkHead(loggedN, slots.length, sum.kcal > t.kcal * 1.05)}
+  ${nkHead(d)}
   ${d === today ? '' : '<button class="backbtn" data-az="today">‹ Înapoi la azi</button>'}
   ${perfect ? `<p class="perfd nk-perf"><b>Macro perfect</b>${streak > 1 ? `<span>${streak} zile la rând</span>` : ''}</p>` : ''}
-  ${nkRing(t, sum)}
-  ${nkMacros(t, sum)}
-  ${nkTiles(d, loggedN, slots.length)}
-  ${nkWater(d)}
-  ${d === today ? nkNext(next ? `${next.title}, ${next.time}: sugestii pe ținta ta` : 'Sugestii pe ce ți-a mai rămas din zi') : ''}
-  ${nkLog(d, fz, openRows, addTo)}
+  ${nkSummary(t, sum)}
+  ${nkActions(d, addTo)}
+  ${nkDuo(d, t, sum)}
+  ${nkMeals(d, fz, addTo)}
   ${yesterday && d >= today && !journal.flat().length ? '<button class="ghost wide" data-az="copy">Copiază mesele de ieri</button>' : ''}
   ${note ? `<p class="updated">${esc(note)}</p>` : ''}
   ${pmSect('Detaliile zilei')}
@@ -261,6 +258,14 @@ export function todayHtml() {
   ${d === today ? trophyShelf() : ''}
   ${d === today ? road() : ''}
   </div>`;
+}
+
+/** A food's page (the board's third screen), as a sheet. */
+function openFood(i: number, id: string) {
+  const day = currentDate();
+  const e = dayMeals(ctx.get(), day)[i]?.find((x) => x.id === id);
+  if (!e) { ctx.close(); return; }
+  ctx.open(nkFoodPage(day, dayFuel(day), i, e), e.name);
 }
 
 /** "Ce să mănânc acum?" (the board's "What should I eat next?"): the meal card in a sheet, with ‹ › to step through
@@ -317,6 +322,19 @@ export function todayAction(el: HTMLElement): boolean {
     s.days[day] = days;
     ctx.commit(); ctx.render();
     ctx.toast(`${g} g dextrină adăugată: ${Math.round(g * 0.95)} g carbohidrați.`, () => { if (before) s.days[day] = before; else delete s.days[day]; ctx.commit(); ctx.render(); });
+    return true;
+  }
+  if (d['nkd']) { const [i, id] = d['nkd'].split(':'); openFood(Number(i), id ?? ''); return true; }
+  if (d['nst']) {
+    const [i, id, dir] = d['nst'].split(':');
+    const day = currentDate();
+    const slot = Number(i);
+    const list = dayMeals(s, day)[slot];
+    const e = list?.find((x) => x.id === id);
+    if (!list || !e) return true;
+    s.days[day] = dayMeals(s, day).map((m, k) => (k === slot ? m.map((x) => (x.id === id ? nkStep(x, Number(dir)) : x)) : m));
+    ctx.commit(); ctx.render();
+    if (document.querySelector('#sheet .nk-page')) openFood(slot, id ?? '');
     return true;
   }
   if (d['ent']) { const [i, id] = d['ent'].split(':'); openEntryEdit(currentDate(), Number(i), id!); return true; }

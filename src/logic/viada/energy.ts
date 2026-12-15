@@ -30,7 +30,7 @@ export interface Energy {
   weeklyTdee: number;
   /** 1 without calibration; measured ÷ modelled otherwise (kept within 0.8–1.2). */
   calibration: number;
-  calibrated: 'none' | 'log' | 'answers';
+  calibrated: 'none' | 'log' | 'answers' | 'known';
   provisional: boolean;
   traces: Trace[];
 }
@@ -70,7 +70,13 @@ export function energyOf(b: Body, a: Answers, demand: DemandMap, measured: Measu
   const ans = fromAnswers(a);
   // a metabolism the athlete knows is slow: the formula starts lower and the scale may take it further down than usual
   const slow = SLOW[str(a, 'metabolism') ?? 'normal'] ?? SLOW['normal']!;
-  if (measured?.usable && measured.kcal > 0) {
+  // 2026-12-15, the user: "vreau să trec și caloriile pe care le știu eu că le am la menținere". Their number wins
+  // over the formula and the log; the days keep their shape around it.
+  const known = num(a, 'knownTdee');
+  if (known != null && known > 0) {
+    k = known / modelAvg; calibrated = 'known';
+    traces.push({ id: 'calibration', text: `Menținerea ta: ${Math.round(known)} kcal pe zi, cum ai scris-o. Zilele grele primesc mai mult și cele ușoare mai puțin, media rămâne ${Math.round(known)}.`, data: ['caloriile de menținere pe care le știi'], rule: 'valoarea ta are prioritate față de formulă și jurnal', provenance: 'PERSONALIZED_RESULT' });
+  } else if (measured?.usable && measured.kcal > 0) {
     k = clamp(measured.kcal / modelAvg, slow.floor, 1.2); calibrated = 'log';
     traces.push({ id: 'calibration', text: `Cheltuiala măsurată din jurnal și cântar: ${measured.kcal} kcal pe zi; modelul a fost ajustat cu ×${k.toFixed(2)}.`, data: [`${measured.logged} zile notate`, `${measured.span} zile de cântăriri`], rule: 'aport mediu − panta greutății × 7300', provenance: 'PERSONALIZED_RESULT' });
   } else if (ans != null && ans > 0) {

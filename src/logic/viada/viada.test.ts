@@ -246,3 +246,13 @@ test('a slow metabolism starts the estimate under the formula and lets the scale
   assert.equal(energyOf(b, base, week, low).calibration, 0.8);
   assert.equal(energyOf(b, { ...base, metabolism: 'very_slow' }, week, low).calibration, 0.7);
 });
+
+test('maintenance calories the athlete knows replace the estimate, with the days still shaped by training', () => {
+  const b = bodyOf({ ...base, bfPct: 30 })!;
+  const week = analyzeWeek(easyWeek, base, 85);
+  const e = energyOf(b, { ...base, knownTdee: 3100, metabolism: 'very_slow' }, week, { kcal: 2000, usable: true, logged: 20, span: 21 });
+  assert.equal(e.calibrated, 'known');
+  assert.equal(e.provisional, false);
+  assert.ok(Math.abs(e.weeklyTdee / 7 - 3100) < 2);
+  assert.ok(Math.max(...e.tdee) > Math.min(...e.tdee));
+});

@@ -6,12 +6,12 @@ import { addDays, finishedWeeks, mondayOf, type CheckIn } from '../logic/review.
 import { chartRange, trendAlpha, trendChange, weightTrend, type TrendPoint } from '../logic/trend.ts';
 import { fatMass, type Measure } from '../logic/wellness.ts';
 import { stopWeeks } from '../logic/goal.ts';
-import { banner, heroBand, shortDate } from './parts.ts';
+import { banner, shortDate } from './parts.ts';
 import { latestKg } from './state.ts';
 import { goalCard } from './extra.ts';
 import { readFeed } from '../logic/hybridfeed.ts';
 import { paceAtGoal, powerToWeight } from '../logic/viada/fromhybrid.ts';
-import { pmHero, pmIn, pmSect, pmStats, ribbonArt, summit } from './premium.ts';
+import { pmHero, pmIn, pmSect, ribbonArt, summit } from './premium.ts';
 import { measureAction, measureChart, winsCard } from './wins.ts';
 
 const FIELDS: [keyof Measure, string][] = [['hips', 'Șolduri, cm'], ['chest', 'Piept, cm'], ['arm', 'Braț, cm'], ['thigh', 'Coapsă, cm'], ['bf', 'Grăsime, %']];
@@ -21,13 +21,25 @@ const RANGES: [number, string][] = [[28, '4 săpt.'], [84, '12 săpt.'], [182, '
 
 let range = 84;
 
+/* 2026-12-16, the user: "pagina rapoarte ... mai bine aranjată, mai multe animații, organizată mai bine". One long
+   scroll became four views under a sticky switch; a view plays its entrance only when it is opened, never when the
+   same view re-renders after a save. */
+type View = 'sum' | 'kg' | 'body' | 'ci';
+const VIEWS: [View, string][] = [['sum', 'Rezumat'], ['kg', 'Greutate'], ['body', 'Corp'], ['ci', 'Check-in']];
+let view: View = 'sum';
+let fromIdx = 0;
+let play = false;
+let jump = false;
+const isView = (v: string | undefined): v is View => VIEWS.some(([k]) => k === v);
+const viewIdx = (v: View) => VIEWS.findIndex(([k]) => k === v);
+
 /** A check-in describes the last days: from Monday to Wednesday it still belongs to the week that just ended. */
 export const checkinWeek = (today: string) => mondayOf(addDays(today, -3));
 
 /** `rate`: the plan's expected change per week in %, drawn as a dashed target from the first visible point (0 = hold). */
 function trendChart(points: TrendPoint[], rate = 0, road?: (d: string) => number) {
   if (points.length < 2) return '<p class="hint pad">Graficul apare după câteva cântăriri.</p>';
-  const W = 358, H = 168, L = 8, R = 46, T = 10, B = 22;
+  const W = 358, H = 168, L = 8, R = 56, T = 10, B = 22;
   const first = Date.parse(points[0]!.date), last = Date.parse(points.at(-1)!.date);
   const span = Math.max(1, last - first);
   const weeks = (d: string) => (Date.parse(d) - first) / (7 * 864e5);
@@ -41,9 +53,9 @@ function trendChart(points: TrendPoint[], rate = 0, road?: (d: string) => number
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Greutatea, de la ${n1(points[0]!.trend)} la ${n1(end.trend)} kilograme">
     <line class="ax" x1="${L}" x2="${W - R}" y1="${H - B + 4}" y2="${H - B + 4}"/>
     ${points.map((p) => `<circle cx="${x(p.date).toFixed(1)}" cy="${y(p.kg).toFixed(1)}" r="2.2"/>`).join('')}
-    ${rate ? `<polyline class="goal" pathLength="1" points="${points.map((p) => `${x(p.date).toFixed(1)},${y(target(p.date)).toFixed(1)}`).join(' ')}"/><text class="goal-t" x="${W - R - 6}" y="${(y(target(end.date)) + (y(target(end.date)) > y(end.trend) ? 14 : -6)).toFixed(1)}" text-anchor="end">ținta ${n1(target(end.date))}</text>` : ''}
+    ${rate ? `<polyline class="goal" pathLength="1" points="${points.map((p) => `${x(p.date).toFixed(1)},${y(target(p.date)).toFixed(1)}`).join(' ')}"/><text class="goal-t" x="${W - R - 6}" y="${(y(target(end.date)) - 6).toFixed(1)}" text-anchor="end">ținta ${n1(target(end.date))}</text>` : ''}
     <polyline pathLength="1" points="${points.map((p) => `${x(p.date).toFixed(1)},${y(p.trend).toFixed(1)}`).join(' ')}"/>
-    <text class="end" x="${W - R + 6}" y="${(y(end.trend) + 5).toFixed(1)}">${n1(end.trend)}</text>
+    <text class="end" x="${W - 1}" y="${(y(end.trend) + 5).toFixed(1)}" text-anchor="end">${n1(end.trend)}</text>
     <text x="${L}" y="${H - 4}">${shortDate(points[0]!.date)}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${shortDate(end.date)}</text></svg>`;
 }
 
@@ -129,15 +141,79 @@ function powerCard(kg: number | null) {
   return `<details class="card"><summary><b>Putere și ritm pe kilogram (din HYBRID)</b></summary>${rows.map((r) => `<div class="line"><span>${r.name}</span><b>${nb(two(r.wkg), 'W/kg')}</b><em>${r.w} W${r.wkgGoal != null ? ` · la țintă ${two(r.wkgGoal)}` : ''}</em></div>`).join('')}${run ? `<div class="line"><span>Alergare, prag</span><b>${nb(run.now, 'min/km')}</b><em>${run.goal ? `la țintă ~${run.goal} (estimare)` : ''}</em></div>` : ''}
     <p class="hint">Viada: urmărește wații separat de wați pe kg. Dacă wații cresc, antrenamentul merge, chiar dacă greutatea îi ascunde; la greutatea țintă, aceeași putere înseamnă mai mult pe kilogram.</p></details>`;
 }
+/** The weekly averages as bars: the height is the average, the label under it is the change from the week before. */
 function weeksCard() {
   const s = ctx.get();
-  const weeks = finishedWeeks(s.weights, ctx.today()).slice(-6).reverse();
+  const weeks = finishedWeeks(s.weights, ctx.today()).slice(-8);
   if (!weeks.length) return '';
-  return `<details class="card"><summary><b>Mediile pe săptămână</b></summary>${weeks.map((w, i) => {
-    const prev = weeks[i + 1];
+  const avgs = weeks.map((w) => w.avg);
+  const lo = Math.min(...avgs), hi = Math.max(...avgs), pad = Math.max(0.4, (hi - lo) * 0.25);
+  const two = (x: number) => x.toLocaleString('ro-RO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const bars = weeks.map((w, i) => {
+    const prev = weeks[i - 1];
     const diff = prev ? w.avg - prev.avg : null;
-    return `<div class="line"><span>${shortDate(w.start)}</span><b>${nb(n1(w.avg), 'kg')}</b><em>${diff == null ? '' : `${diff > 0 ? '+' : '−'}${Math.abs(diff).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</em></div>`;
-  }).join('')}</details>`;
+    const h = 0.18 + 0.82 * ((w.avg - (lo - pad)) / (hi - lo + 2 * pad));
+    return `<span class="${diff != null && diff < 0 ? 'down' : diff != null && diff > 0 ? 'up' : ''}${i === weeks.length - 1 ? ' last' : ''}" style="--h:${h.toFixed(3)};--i:${i}"><em>${two(w.avg)}</em><i></i><small>${shortDate(w.start)}</small><u>${diff == null ? '–' : `${diff > 0 ? '+' : '−'}${two(Math.abs(diff))}`}</u></span>`;
+  }).join('');
+  return `<section class="card rp-weeks"><h2>Mediile pe săptămână</h2><p class="hint">Media fiecărei săptămâni încheiate; dedesubt, cât s-a schimbat față de săptămâna dinainte.</p><div class="rp-bars" style="--n:${weeks.length}">${bars}</div></section>`;
+}
+
+/** A number that counts up when its view opens: data-rp holds the value, data-dec the decimals, data-pre a sign. */
+const num = (v: number, dec = 1, pre = '') => `<b data-rp="${v.toFixed(dec)}" data-dec="${dec}" data-pre="${pre}">${pre}${v.toLocaleString('ro-RO', { minimumFractionDigits: dec, maximumFractionDigits: dec })}</b>`;
+
+/** The overview: how far along the road to the goal, this week, the pace of the last four weeks, what is left. */
+function overviewCard(points: TrendPoint[]) {
+  const s = ctx.get();
+  const end = points.at(-1);
+  if (!end) return `<section class="card"><h2>Rezumat</h2><p class="hint">După prima cântărire apare aici drumul tău.</p><button class="primary wide" data-weigh>Notează greutatea de azi</button></section>`;
+  const goal = s.goal?.kg ?? null;
+  const start = s.goal?.from ?? points[0]!.trend;
+  const pct = goal != null && start > goal ? Math.max(0, Math.min(1, (start - end.trend) / (start - goal))) : null;
+  const week = trendChange(points);
+  const back = points.filter((p) => p.date <= addDays(end.date, -28)).at(-1);
+  const pace = back ? (end.trend - back.trend) / ((Date.parse(end.date) - Date.parse(back.date)) / (7 * 864e5)) : null;
+  const left = goal != null ? Math.max(0, end.trend - goal) : null;
+  const sign = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '');
+  const ring = `<div class="rp-ring" role="img" aria-label="${pct == null ? 'Fără țintă' : `${Math.round(pct * 100)}% din drum`}">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100" style="--off:${pct == null ? 100 : (100 - pct * 100).toFixed(1)}"/></svg>
+    <div><p>${pct == null ? '<b>–</b>' : `${num(pct * 100, 0)}<em>%</em>`}</p><small>${pct == null ? 'fără țintă' : 'din drum'}</small></div></div>`;
+  const row = (label: string, value: string, unit: string, cls = '') => `<div class="rp-kv ${cls}"><span>${label}</span><p>${value}<em>${unit}</em></p></div>`;
+  return `<section class="card rp-over">${ring}<div class="rp-kvs">
+    ${row('Ultimele 7 zile', week == null ? '<b>–</b>' : num(Math.abs(week), 1, sign(week)), 'kg', week != null && week < 0 ? 'good' : '')}
+    ${row('Ritm, 4 săptămâni', pace == null ? '<b>–</b>' : num(Math.abs(pace), 2, sign(pace)), 'kg/săpt.', pace != null && pace < 0 ? 'good' : '')}
+    ${row(goal != null ? `Până la ${n1(goal)} kg` : 'Ținta', left == null ? '<b>–</b>' : num(left), left == null ? '' : 'kg')}
+  </div></section>`;
+}
+
+/** The switch between the four views, with a light that slides from the view that was open. */
+function viewTabs() {
+  const i = viewIdx(view);
+  return `<nav class="rp-tabs${play ? ' rp-play' : ''}" role="tablist" aria-label="Rapoarte" style="--n:${VIEWS.length};--x:${i};--from:${fromIdx}"><i class="rp-ind" aria-hidden="true"></i>${VIEWS.map(([k, l]) => `<button role="tab" aria-selected="${view === k}" data-rpv="${k}" class="${view === k ? 'on' : ''}">${l}</button>`).join('')}</nav>`;
+}
+
+function viewHtml(points: TrendPoint[]) {
+  const end = points.at(-1);
+  if (view === 'kg') return `${weighCard(points)}${weeksCard()}${goalCard()}${powerCard(end ? end.trend : null)}`;
+  if (view === 'body') return `${transformCard()}${measuresCard(points)}${photosCard()}`;
+  if (view === 'ci') return `${checkinCard()}${reviewCard()}`;
+  return `${overviewCard(points)}${pmSect('Realizări')}${winsCard()}`;
+}
+
+/** Counts the view's numbers up from zero, eased, in about 0.8 s. */
+function countIn(root: ParentNode) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll<HTMLElement>('[data-rp]').forEach((el, k) => {
+    const to = Number(el.dataset['rp']), dec = Number(el.dataset['dec'] ?? 1), pre = el.dataset['pre'] ?? '';
+    const fmt = (v: number) => `${pre}${v.toLocaleString('ro-RO', { minimumFractionDigits: dec, maximumFractionDigits: dec })}`;
+    const t0 = performance.now() + k * 70, dur = 800;
+    el.textContent = fmt(0);
+    const step = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - (1 - t) ** 3;
+      el.textContent = fmt(to * e);
+      if (t < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
 }
 
 function measuresCard(points: TrendPoint[]) {
@@ -161,39 +237,42 @@ export function bodyHtml() {
   const gone = start != null && end ? start - end.trend : null;
   const left = goal != null && end ? end.trend - goal : null;
   const weeks = finishedWeeks(s.weights, ctx.today()).length;
+  if (ctx.fresh) { play = true; fromIdx = viewIdx(view); }
+  const stat = (v: string, label: string, i: number) => `<div style="--i:${i}">${v}<small>${label}</small></div>`;
   return `${banner('body', 'Rapoarte')}
   <div class="pm${pmIn()}">
   ${pmHero({ eyebrow: points.length > 1 ? `${points.length} cântăriri din ${shortDate(points[0]!.date)}` : 'Prima zi', title: end ? `${n1(end.kg)} kg` : 'Prima cântărire', sub: end ? `${end.date === ctx.today() ? 'Cântărirea de azi' : `Ultima cântărire, ${shortDate(end.date)}`}. Tendința: ${n1(end.trend)} kg${change == null ? '' : `, ${change > 0 ? '+' : '−'}${n1(Math.abs(change))} kg în 7 zile`}.` : 'Notează-ți greutatea și începe graficul.', art: points.length > 1 ? summit(points, goal) : ribbonArt(), tall: points.length > 1 })}
-  ${pmStats([[gone != null && gone > 0 ? `−${n1(gone)}` : gone != null ? n1(-gone) : '–', 'kg de la start'], [left != null ? n1(Math.max(0, left)) : '–', 'kg până la țintă'], [String(weeks), weeks === 1 ? 'săptămână' : 'săptămâni'], [String(Object.keys(s.weights).length), 'cântăriri']])}
-  ${heroBand('weigh')}
-  ${pmSect('Realizări')}
-  ${winsCard()}
-  ${pmSect('Ținta')}
-  ${goalCard()}
-  ${pmSect('Decizia săptămânii')}
-  ${reviewCard()}
-  ${pmSect('Cântarul')}
-  ${weighCard(points)}
-  ${transformCard()}
-  ${pmSect('Cum te simți')}
-  ${checkinCard()}
-  ${weeksCard()}
-  ${powerCard(end ? end.trend : null)}
-  ${pmSect('Măsurători și poze')}
-  ${measuresCard(points)}
-  ${photosCard()}</div>`;
+  <div class="pm-st rp-st">${stat(gone == null ? '<b>–</b>' : num(Math.abs(gone), 1, gone > 0 ? '−' : gone < 0 ? '+' : ''), 'kg de la start', 0)}${stat(left == null ? '<b>–</b>' : num(Math.max(0, left)), 'kg până la țintă', 1)}${stat(num(weeks, 0), weeks === 1 ? 'săptămână' : 'săptămâni', 2)}${stat(num(Object.keys(s.weights).length, 0), 'cântăriri', 3)}</div>
+  ${viewTabs()}
+  <div class="rp-panel${play ? ' rp-play' : ''}" role="tabpanel" style="--dx:${(Math.sign(viewIdx(view) - fromIdx) * 28).toFixed(0)}px">${viewHtml(points)}</div></div>`;
 }
 
 export function bodyAction(el: HTMLElement): boolean {
   const d = el.dataset;
   if (d['weigh'] != null) { openWeigh(); return true; }
   if (d['range']) { range = Number(d['range']); ctx.render(); return true; }
+  if (isView(d['rpv'])) {
+    if (d['rpv'] === view) return true;
+    fromIdx = viewIdx(view); view = d['rpv']; play = true; jump = true;
+    ctx.render();
+    return true;
+  }
   if (measureAction(el)) return true;
   return false;
 }
 
 export function bodyBind() {
   const s = ctx.get();
+  if (play) {
+    play = false;
+    countIn(document);
+    const above = document.querySelector<HTMLElement>('.rp-st');
+    if (jump && above) {
+      const top = above.getBoundingClientRect().bottom + scrollY;
+      if (scrollY > top) scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+    jump = false;
+  }
   const week = checkinWeek(ctx.today());
   const ci = document.querySelector<HTMLFormElement>('#ci');
   ci?.addEventListener('input', (ev) => { const t = ev.target as HTMLInputElement; if (t.type === 'range') { t.dataset['touched'] = ''; t.nextElementSibling!.textContent = t.value; } });

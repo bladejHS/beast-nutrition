@@ -39,7 +39,7 @@ export function measureChart() {
   if (pts.length < 2) return `${tabs}<p class="hint pad">${raw.length ? 'Graficul apare de la a doua măsurătoare.' : 'Nicio măsurătoare încă. O notezi mai jos, iar talia și din check-in.'}</p>`;
   const vals = pts.map((p) => p[1]);
   const lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max(0.5, (hi - lo) * 0.15);
-  const W = 358, H = 150, L = 10, R = 44, T = 14, B = 22;
+  const W = 358, H = 150, L = 10, R = 54, T = 14, B = 22;
   const x = (i: number) => L + (i / (pts.length - 1)) * (W - L - R);
   const y = (v: number) => T + (1 - (v - (lo - pad)) / (hi - lo + 2 * pad)) * (H - T - B);
   const best = lowerBetter ? Math.min(...raw.map((r) => r[1])) : Math.max(...raw.map((r) => r[1]));
@@ -54,7 +54,7 @@ export function measureChart() {
       <line class="ax" x1="${L}" x2="${W - R}" y1="${H - B + 4}" y2="${H - B + 4}"/>
       <polyline pathLength="1" points="${pts.map((p, i) => `${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>
       ${pts.map((p, i) => `<circle class="${p[1] === best ? 'pr' : ''}" cx="${x(i).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="${p[1] === best ? 4.5 : 2.6}" style="--i:${i}"/>`).join('')}
-      <text class="end" x="${W - R + 6}" y="${(y(end[1]) + 5).toFixed(1)}">${n1(end[1])}</text>
+      <text class="end" x="${W - 1}" y="${(y(end[1]) + 5).toFixed(1)}" text-anchor="end">${n1(end[1])}</text>
       <text x="${L}" y="${H - 4}">${shortDate(pts[0]![0])}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${shortDate(end[0])}</text></svg>`;
 }
 

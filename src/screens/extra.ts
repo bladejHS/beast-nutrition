@@ -71,7 +71,7 @@ function roadCard(): string {
   };
   return `<section class="card road-ms"><h2>Greutatea pe date</h2>${head}
     <p class="hint">Drumul de la ${kg(g.line?.kg ?? g.from)} kg la ${kg(g.kg)} kg, cu același procent pe săptămână. ✓ = tendința a fost sub reper în ziua aceea.</p>
-    ${rows.map(row).join('')}</section>`;
+    ${rows.slice(0, 5).map(row).join('')}${rows.length > 5 ? `<details class="road-more"><summary class="hint">Toate reperele (${rows.length})</summary>${rows.slice(5).map(row).join('')}</details>` : ''}</section>`;
 }
 
 /** Keeps the plan's rate on what the date asks for, so the weekly review and the chart judge by it. Once a render. */

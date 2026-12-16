@@ -4,6 +4,7 @@ import './styles-aurora.css';
 import './styles-motion.css';
 import './styles-falco.css';
 import './styles-kit.css';
+import './styles-reports.css';
 import { pageIn, sheetIn, swapIn, toastDone } from './screens/motion.ts';
 import { cycleAction, cycleTabHtml } from './screens/cycletab.ts';
 import { cookAction, cookHtml, cookInput } from './screens/cook.ts';

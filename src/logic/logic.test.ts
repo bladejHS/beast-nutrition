@@ -137,6 +137,16 @@ test('Romanian search reaches USDA names and ranks Romanian names first', () => 
   assert.equal(search(db, 'nimic').length, 0);
 });
 
+test('joining words like "de" do not hide USDA names; organ meats have Romanian words', () => {
+  const organs = parseDb({
+    cats: ['Pasăre'], ro: [],
+    foods: [[5027, 'Chicken, liver, all classes, raw', 0, 119, 17, 1, 5, 0, 0, 2, 71, [], []], [5023, 'Chicken, gizzard, all classes, raw', 0, 94, 18, 0, 2, 0, 0, 1, 69, [], []]],
+  });
+  assert.deepEqual(search(organs, 'ficat de pui').map((f) => f.id), ['u5027']);
+  assert.deepEqual(search(organs, 'ficatei de pui').map((f) => f.id), ['u5027']);
+  assert.deepEqual(search(organs, 'pipote de pui').map((f) => f.id), ['u5023']);
+});
+
 const shards: Record<string, unknown> = {
   'w/ch.json': { chicken: '0,1,2', chips: '4' },
   'w/so.json': { soup: '1,2' },

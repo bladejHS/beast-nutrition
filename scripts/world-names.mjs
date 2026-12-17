@@ -30,7 +30,7 @@ export const WORLD = [
   [9277, 'Banane plantain, crude'], [9278, 'Plantain copt'], [11134, 'Manioc (cassava), crud'], [2709564, 'Manioc fiert'], [9144, 'Jackfruit'], [11518, 'Taro, crud'],
   // Europa și America de Nord
   [2706711, 'Paella cu fructe de mare'], [2708722, 'Gnocchi de cartofi'], [2708720, 'Pierogi'], [2708344, 'Găluște umplute, fără carne'],
-  [2710175, 'Sos pesto'], [1036, 'Ricotta integrală'], [2710028, 'Ratatouille'], [2708731, 'Quiche cu carne'], [2708341, 'Clătită (crêpe)'],
+  [2710175, 'Sos pesto'], [1036, 'Ricotta integrală (ca urda)'], [2710028, 'Ratatouille'], [2708731, 'Quiche cu carne'], [2708341, 'Clătită (crêpe)'],
   [2705702, 'Tiramisu'], [2707861, 'Cheesecake'], [18239, 'Croissant cu unt'], [43109, 'Covrig moale (pretzel)'], [18367, 'Vafe (waffles)'],
   [2706382, 'Stroganoff de vită'], [2706594, 'Plăcintă ciobănească (shepherd\'s pie)'], [21224, 'Pizza cu brânză'], [2706920, 'Hamburger'],
   [2706167, 'Hot dog de vită'], [2705860, 'Jerky de vită (carne uscată)'], [2705394, 'Kefir'],

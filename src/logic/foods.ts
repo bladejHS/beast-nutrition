@@ -42,14 +42,21 @@ export const TERMS: Record<string, string> = {
   salata: 'lettuce', ciuperci: 'mushrooms', dovlecel: 'zucchini', dovlecei: 'zucchini', dovleac: 'pumpkin', vinete: 'eggplant',
   conopida: 'cauliflower', porumb: 'corn', mar: 'apples', mere: 'apples', banana: 'bananas', banane: 'bananas',
   portocala: 'oranges', portocale: 'oranges', lamaie: 'lemon', capsuni: 'strawberries', afine: 'blueberries', zmeura: 'raspberries',
-  struguri: 'grapes', pepene: 'melons', para: 'pears', pere: 'pears', piersica: 'peaches', piersici: 'peaches', prune: 'plums',
+  struguri: 'grapes', pepene: 'melon', para: 'pears', pere: 'pears', piersica: 'peaches', piersici: 'peaches', prune: 'plums',
   cirese: 'cherries', ananas: 'pineapple', nuci: 'walnuts', migdale: 'almonds', alune: 'hazelnuts', arahide: 'peanuts',
   seminte: 'seeds', ulei: 'oil', masline: 'olives', miere: 'honey', zahar: 'sugar', ciocolata: 'chocolate', cafea: 'coffee',
   ceai: 'tea', suc: 'juice', bere: 'beer', vin: 'wine', apa: 'water', sunca: 'ham', carnat: 'sausage', carnati: 'sausage',
   fiert: 'boiled', fiarta: 'boiled', copt: 'baked', prajit: 'fried', gatit: 'cooked', crud: 'raw', piept: 'breast',
   grecesc: 'greek', proteine: 'protein', proteina: 'protein', proteic: 'protein', baton: 'bar', batoane: 'bar', cereale: 'cereal', mustar: 'mustard',
   pulpa: 'thigh', aripi: 'wing', ficat: 'liver', supa: 'soup', sos: 'sauce', faina: 'flour', biscuiti: 'cookies', tort: 'cake',
+  // 2026-12-17, the user: "n-am ficățel de pui și alte alimente": organ meats and everyday words that found nothing
+  ficatei: 'liver', ficatel: 'liver', pipota: 'gizzard', pipote: 'gizzard', inima: 'heart', inimi: 'heart', rinichi: 'kidney',
+  limba: 'tongue', creier: 'brain', burta: 'tripe', splina: 'spleen', plamani: 'lungs', picioare: 'feet', slanina: 'backfat',
+  chefir: 'kefir', urda: 'ricotta', gogoasa: 'doughnuts', gogosi: 'doughnuts', omleta: 'omelet',
+  ochiuri: 'fried', oaie: 'lamb', capra: 'goat',
 };
+/** Romanian words that join a name ("ficat de pui"): they need not appear in an English USDA name. */
+const RO_STOP = new Set(['de', 'cu', 'la', 'in', 'din', 'si', 'pe', 'fara', 'sau', 'al', 'ale', 'a']);
 
 export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
@@ -166,6 +173,7 @@ function rank(list: Food[], query: string, limit: number, fuzzy: boolean): Food[
     for (const w of words) {
       const alt = TERMS[w];
       if (ro.includes(w)) score += ro.startsWith(w) ? 6 : 4;
+      else if (RO_STOP.has(w)) continue;
       else if (en.includes(w) || (alt && en.includes(alt))) score += alt && en.startsWith(alt) ? 2 : 1;
       // a typo still finds the food, when the exact words found nothing
       else if (fuzzy && `${ro} ${en}`.split(/[^a-z0-9]+/).some((t) => t.length >= 3 && near(w, t))) score += 0.5;

@@ -139,6 +139,17 @@ export function parseMenu(rows: MenuRow[], chain = 'Splendid Chicken', prefix = 
  *  as the common labels give it: almost all carbohydrate, no fat, no protein. */
 export const DEXTRIN: Food = { id: 'x-hbcd', name: 'Dextrină ciclică (HBCD)', en: 'Highly branched cyclic dextrin', cat: 'Suplimente', kcal: 380, p: 0, c: 95, f: 0, fiber: 0, sugar: 1, sat: 0, sodium: 50, portions: [['1 măsură (25 g)', 25], ['30 g', 30], ['45 g', 45], ['60 g', 60]], source: 'fdc', noFiber: true };
 
+/** 2026-12-17, the user: "adaugă alimentele separate". Romanian foods with no USDA equivalent, per 100 g, averaged
+ *  from the labels of products sold in Romania; a scanned label is still the exact value for one brand. */
+export const RO_DISHES: Food[] = [
+  { id: 'x-jumari', name: 'Jumări de porc', en: 'Romanian pork cracklings (jumari)', cat: 'Porc', kcal: 580, p: 35, c: 0, f: 49, fiber: 0, sugar: 0, sat: 18, sodium: 600, portions: [['1 mână (30 g)', 30], ['50 g', 50]], source: 'fdc' },
+  { id: 'x-mici', name: 'Mici, la grătar', en: 'Romanian grilled minced meat rolls (mici)', cat: 'Mâncăruri gata', kcal: 270, p: 18, c: 2, f: 21, fiber: 0, sugar: 0.5, sat: 8, sodium: 800, portions: [['1 mic (45 g)', 45], ['3 mici (135 g)', 135], ['5 mici (225 g)', 225]], source: 'fdc', noFiber: true },
+  { id: 'x-mici-cruzi', name: 'Mici, cruzi', en: 'Romanian minced meat rolls (mici), raw', cat: 'Mâncăruri gata', kcal: 240, p: 15, c: 1.5, f: 19, fiber: 0, sugar: 0.5, sat: 7.5, sodium: 700, portions: [['1 mic (60 g)', 60]], source: 'fdc', noFiber: true },
+  { id: 'x-toba', name: 'Tobă de porc', en: 'Romanian pork head cheese (toba)', cat: 'Mezeluri', kcal: 230, p: 16, c: 1, f: 18, fiber: 0, sugar: 0.5, sat: 7, sodium: 900, portions: [['1 felie (30 g)', 30], ['100 g', 100]], source: 'fdc', noFiber: true },
+  { id: 'x-zacusca', name: 'Zacuscă de vinete', en: 'Romanian vegetable spread (zacusca)', cat: 'Legume', kcal: 105, p: 1.5, c: 9, f: 7, fiber: 3, sugar: 6, sat: 0.8, sodium: 500, portions: [['1 lingură (20 g)', 20], ['pe o felie de pâine (40 g)', 40]], source: 'fdc' },
+  { id: 'x-cozonac', name: 'Cozonac cu nucă și cacao', en: 'Romanian sweet bread (cozonac) with walnuts and cocoa', cat: 'Panificație', kcal: 380, p: 8, c: 52, f: 15, fiber: 2, sugar: 22, sat: 5, sodium: 250, portions: [['1 felie (70 g)', 70], ['1 felie subțire (40 g)', 40]], source: 'fdc' },
+];
+
 export async function loadFoods(): Promise<Food[]> {
   if (db) return db;
   const res = await fetch(`${import.meta.env.BASE_URL}foods.json`);
@@ -148,7 +159,7 @@ export async function loadFoods(): Promise<Food[]> {
     const r = await fetch(`${import.meta.env.BASE_URL}${m.file}`).catch(() => null);
     return r?.ok ? parseMenu(await r.json() as MenuRow[], m.chain, m.prefix) : [];
   }));
-  db = [DEXTRIN, ...menus.flat(), ...db];
+  db = [DEXTRIN, ...RO_DISHES, ...menus.flat(), ...db];
   return db;
 }
 

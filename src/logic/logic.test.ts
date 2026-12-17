@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bfClass, bmrMuller, buildPlan, cutSetup, deficitFactor, dietBlocked, macrosFor, proteinG, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Week } from './review.ts';
-import { brandRowToFood, decodeIds, fold, parseDb, search, searchUsdaBrands, usdaBarcode, type BrandRow } from './foods.ts';
+import { brandRowToFood, decodeIds, fold, parseDb, RO_DISHES, search, searchUsdaBrands, usdaBarcode, type BrandRow } from './foods.ts';
 import { entryFrom, parseBackup, totals } from './store.ts';
 
 const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.55, lifts: true };
@@ -145,6 +145,11 @@ test('joining words like "de" do not hide USDA names; organ meats have Romanian 
   assert.deepEqual(search(organs, 'ficat de pui').map((f) => f.id), ['u5027']);
   assert.deepEqual(search(organs, 'ficatei de pui').map((f) => f.id), ['u5027']);
   assert.deepEqual(search(organs, 'pipote de pui').map((f) => f.id), ['u5023']);
+});
+
+test('Romanian foods without a USDA match are found by their Romanian names', () => {
+  for (const q of ['jumari', 'mici', 'toba', 'zacusca', 'cozonac']) assert.ok(search(RO_DISHES, q).length > 0, q);
+  for (const f of RO_DISHES) assert.ok(Math.abs(f.p * 4 + f.c * 4 + f.f * 9 - f.kcal) / f.kcal < 0.1, f.name);
 });
 
 const shards: Record<string, unknown> = {

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bfClass, bmrMuller, buildPlan, cutSetup, deficitFactor, dietBlocked, macrosFor, proteinG, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
+import { bfClass, bmrMuller, buildPlan, cutSetup, deficitFactor, dietBlocked, dietLength, fatTooLow, macrosFor, proteinG, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Week } from './review.ts';
 import { brandRowToFood, decodeIds, fold, parseDb, RO_DISHES, search, searchUsdaBrands, usdaBarcode, type BrandRow } from './foods.ts';
-import { entryFrom, parseBackup, totals } from './store.ts';
+import { entryFrom, parseBackup, rebuildOnBook, totals } from './store.ts';
 
 const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.55, lifts: true };
 const woman: Profile = { sex: 'f', age: 45, heightCm: 165, weightKg: 90, bf: 36, activity: 1.375, lifts: true };
@@ -110,9 +110,64 @@ test('a failed 15% step points to a reverse diet', () => {
   assert.ok(review(p, weeks(100, 99.9, 99.8), {}).suggestReverse);
 });
 
-test('on pace there is nothing to change; over 1% slows down', () => {
+test('on pace there is nothing to change; over 1% two weeks in a row slows down', () => {
   assert.equal(review(plan(), weeks(100, 99.5), {}).level, 'good');
-  assert.equal(review(plan(), weeks(100, 98.5), {}).pct, 5);
+  // ch. 10: one fast week is mostly water, so the first one only warns
+  assert.equal(review(plan(), weeks(100, 98.5), {}).pct, undefined);
+  assert.equal(review(plan(), weeks(100, 98.8, 97.5), {}).pct, 5);
+});
+
+test('a stall with a period, bad sleep or high stress is a possible false plateau', () => {
+  const w = weeks(100, 99.9, 99.8);
+  for (const c of [{ period: true }, { sleep: 3 }, { stress: 2 }]) {
+    const r = review(plan(), w, { [w[2]!.start]: c });
+    assert.equal(r.title, 'Poate fi un platou fals');
+    assert.equal(r.pct, undefined);
+  }
+});
+
+test('hips going down hold the cut like the waist does', () => {
+  const w = weeks(100, 99.9, 99.8);
+  const r = review(plan(), w, { [w[1]!.start]: { hips: 110 }, [w[2]!.start]: { hips: 109 } });
+  assert.equal(r.pct, undefined);
+});
+
+test('a reverse past the predicted maintenance by 10% suggests ending it', () => {
+  const p = plan({ phase: 'reverse', maintenance: 3100 });
+  const r = review(p, weeks(80, 80.05), {}, 2800);
+  assert.ok(r.suggestMaintain);
+  assert.equal(r.pct, undefined);
+});
+
+test('diet length follows the book: fat to lose over the share of the loss that is fat', () => {
+  const p: Profile = { ...man, weightKg: 100, bf: 30, lifts: true };
+  const len = dietLength(p, 20, 1)!;
+  assert.equal(Math.round(len.fatKg), 10);
+  // obese man who lifts: ~92% of the loss is fat (Table 1, ch. 6)
+  assert.equal(len.weeks, Math.ceil(10 / 0.92));
+  assert.equal(dietLength(p, 35, 1), null);
+});
+
+test('fat under 20% of the calories is flagged', () => {
+  assert.ok(fatTooLow({ kcal: 2000, p: 200, c: 300, f: 40 }));
+  assert.ok(!fatTooLow({ kcal: 2000, p: 200, c: 200, f: 60 }));
+});
+
+test('a save from the old engine is rebuilt on the book', () => {
+  const d: Parameters<typeof rebuildOnBook>[0] = {
+    v: 1, profile: { ...man, activity: 1.6 }, plan: { ...plan(), carbShare: 0.83, ratePct: 1.4 },
+    viada: { engine: 'viada', answers: { knownTdee: 3100 } }, physio: {}, pilot: { on: false, log: [] },
+  };
+  rebuildOnBook(d, '2026-12-20');
+  assert.ok(!('viada' in d) && !('physio' in d) && !('pilot' in d));
+  assert.equal(d.profile!.activity, 1.55);
+  assert.equal(d.plan!.maintenance, 3100);
+  assert.equal(d.plan!.carbShare, 0.6);
+  assert.equal(d.plan!.ratePct, 1);
+  assert.equal(d.rebuilt, '2026-12-20');
+  const fresh: Parameters<typeof rebuildOnBook>[0] = { v: 1, profile: man, plan: plan() };
+  rebuildOnBook(fresh, '2026-12-20');
+  assert.equal(fresh.rebuilt, undefined);
 });
 
 test('reverse adds calories inside the range and holds above it', () => {

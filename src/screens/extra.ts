@@ -2,7 +2,6 @@
    supplement stack (on Suplimente). Kept apart from body.ts and fuel.ts, which only call in here. */
 import { ctx, esc, n1, parseNum } from '../app.ts';
 import { BAND, dateRo, FORCE_CAP, goalPace, goalView, milestones, paceCap, STOP_WEEKS, stopWeeks, type GoalPace } from '../logic/goal.ts';
-import { rateCap } from '../logic/safety.ts';
 import { GROUP_NAME, history, homa, LABS, labDef, labStatus, type LabDef } from '../logic/labs.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import type { Supp } from '../logic/wellness.ts';
@@ -14,12 +13,15 @@ const minus = (time: string, min: number) => { const [h, m] = time.split(':').ma
 
 // ---- Goal -----------------------------------------------------------------------------------------------------
 
+/** Ch. 6: no more than 1% of the body weight a week. */
+const BOOK_MAX_RATE = 1;
+
 /** What the goal's date asks for today, from the trend (null without a goal, a date, or outside a cut). */
 export function currentPace(): GoalPace | null {
   const s = ctx.get();
   if (!s.goal || !s.plan || !s.profile) return null;
   const now = weightTrend(s.weights, trendAlpha('cut')).at(-1)?.trend ?? s.profile.weightKg;
-  return goalPace(s.goal, now, ctx.today(), paceCap(s.goal, rateCap(s.profile.bf)));
+  return goalPace(s.goal, now, ctx.today(), paceCap(s.goal, BOOK_MAX_RATE));
 }
 
 export function goalCard(): string {
@@ -37,7 +39,7 @@ export function goalCard(): string {
   const v = goalView(g, weightTrend(s.weights, trendAlpha(s.plan!.phase)), s.plan!.phase, today);
   const cls = v.state === 'reached' || v.state === 'stop' || v.state === 'above' ? 'act' : v.state === 'late' ? 'warn' : 'ok';
   const bar = s.plan!.phase === 'cut' && v.now != null ? `<div class="gbar"><i class="fbar"><u style="transform:scaleX(${v.done.toFixed(3)})"></u></i><p class="gends"><span>${kg(g.from)} kg</span><b>${kg(v.now)} kg acum</b><span>${kg(g.kg)} kg</span></p></div>` : '';
-  const go = v.to && s.plan!.phase === 'cut' ? '<button class="primary wide" data-tab="viada">Ieși din deficit: schimbă faza în Motorul Viada</button>' : '';
+  const go = v.to && s.plan!.phase === 'cut' ? '<button class="primary wide" data-phase="maintain">Ieși din deficit: treci la menținere</button>' : '';
   const sel = g.by ? `<p class="hint">${stopWeeks(g) ? 'Selecția' : 'Data'}: ${esc(dateRo(g.by))}${v.weeksToBy != null ? `, peste ${Math.max(0, Math.round(v.weeksToBy))} săptămâni` : ''}. ${stopWeeks(g) ? `Deficitul se oprește cu ${STOP_WEEKS} săptămâni înainte.` : 'Greutatea e ținta pentru ziua asta.'}</p>` : '';
   return `<section class="card goal review ${cls}"><h2>${esc(v.title)}</h2>${bar}<p>${esc(v.text)}</p>${paceLine(currentPace())}${go}${sel}
     <details><summary class="hint">Schimbă ținta</summary>${form('Salvează')}<button class="ghost wide" data-goal="off">Șterge ținta</button></details></section>
@@ -50,8 +52,8 @@ function paceLine(p: GoalPace | null): string {
   const s = ctx.get();
   const want = `Ca să ajungi la ${kg(s.goal!.kg)} kg până pe ${esc(dateRo(p.deadline))} îți trebuie ${kg(p.needKg)} kg pe săptămână (${n1(p.needPct)}% din greutate).`;
   if (s.goal!.force) return `<p class="warn">${want} Ai ales să prinzi ținta peste limita sigură${p.capped ? `, așa că deficitul merge la maximum ${FORCE_CAP}% pe săptămână: ajungi pe ${esc(dateRo(p.deadline))} în jur de ${kg(p.at)} kg` : ''}. Pierzi mai multă forță și refacerea e mai grea: dacă performanța scade două săptămâni la rând, debifează opțiunea.</p>`;
-  if (p.capped) return `<p class="warn">${want} E peste limita sigură de ${n1(p.pct)}% pe săptămână pentru grăsimea ta, așa că deficitul merge la limită: ajungi pe ${esc(dateRo(p.deadline))} în jur de ${kg(p.at)} kg. Ca să prinzi ținta, mută data mai târziu.</p>`;
-  return `<p class="hint">${want} Caloriile din plan sunt calculate pentru ritmul ăsta și se reajustează singure după cântar.</p>`;
+  if (p.capped) return `<p class="warn">${want} E peste limita din carte de ${n1(p.pct)}% pe săptămână, așa că deficitul merge la limită: ajungi pe ${esc(dateRo(p.deadline))} în jur de ${kg(p.at)} kg. Ca să prinzi ținta, mută data mai târziu.</p>`;
+  return `<p class="hint">${want} Check-in-ul săptămânal judecă după ritmul ăsta. Ca să-l ia și caloriile, alege în Plan → Schimbă datele ritmul „După ținta finală”.</p>`;
 }
 
 /** The weight the road asks for on each date, and the trend on the dates already passed. */

@@ -1,7 +1,7 @@
 /* The link with HYBRID (2026-12-13): no account, no e-mail. HYBRID's link code is pasted here once; from then on NUTRIX
    keeps its whole state in the cloud next to HYBRID's row and reads HYBRID's feed: the plan around today, what was done,
    readiness and weigh-ins. */
-import { viadaAuto } from './viada.ts';
+import { planAuto } from './weekly.ts';
 import { ctx, esc } from '../app.ts';
 import { linkCode, normalizeCode, pull, push, setLinkCode, setSyncInfo, syncInfo, type Row } from '../logic/cloud.ts';
 import { FEED_KEY, parseFeed, readFeed } from '../logic/hybridfeed.ts';
@@ -89,7 +89,7 @@ export async function syncNow() {
     else setSyncInfo({ at: Date.now() });
     ui.err = '';
   } catch (e) { ui.err = errorText(e); }
-  if (changed) { freshFuel(); if (viadaAuto()) return; }
+  if (changed) { freshFuel(); if (planAuto(true)) return; }
   if (changed || ui.err !== errBefore) ctx.render();
 }
 

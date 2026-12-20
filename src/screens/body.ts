@@ -2,20 +2,19 @@
 import { photosBind, photosCard } from './photos.ts';
 import { audioOn, transformCard, trendNow, trophyCheck, trophyInit, weighReveal } from './show.ts';
 import { ctx, n1, nb, parseNum } from '../app.ts';
-import { addDays, finishedWeeks, mondayOf, type CheckIn } from '../logic/review.ts';
+import { addDays, finishedWeeks, mondayOf, type CheckIn, type ScoreKey } from '../logic/review.ts';
 import { chartRange, trendAlpha, trendChange, weightTrend, type TrendPoint } from '../logic/trend.ts';
 import { fatMass, type Measure } from '../logic/wellness.ts';
 import { stopWeeks } from '../logic/goal.ts';
 import { banner, shortDate } from './parts.ts';
 import { latestKg } from './state.ts';
 import { goalCard } from './extra.ts';
-import { readFeed } from '../logic/hybridfeed.ts';
-import { paceAtGoal, powerToWeight } from '../logic/viada/fromhybrid.ts';
+import { planAuto, weeklyCard } from './weekly.ts';
 import { pmHero, pmIn, pmSect, ribbonArt, summit } from './premium.ts';
 import { measureAction, measureChart, winsCard } from './wins.ts';
 
 const FIELDS: [keyof Measure, string][] = [['hips', 'Șolduri, cm'], ['chest', 'Piept, cm'], ['arm', 'Braț, cm'], ['thigh', 'Coapsă, cm'], ['bf', 'Grăsime, %']];
-const FEEL: [keyof CheckIn, string][] = [['energy', 'Energie'], ['strength', 'Forță'], ['hunger', 'Foame (10 = deloc)'], ['mood', 'Dispoziție'], ['stress', 'Stres (10 = deloc)'], ['sleep', 'Somn']];
+const FEEL: [ScoreKey, string][] = [['energy', 'Energie'], ['strength', 'Forță'], ['hunger', 'Foame (10 = deloc)'], ['mood', 'Dispoziție'], ['stress', 'Stres (10 = deloc)'], ['sleep', 'Somn']];
 const FOLLOW: [number, string][] = [[10, 'Tot'], [9, 'Aproape tot'], [8, 'Majoritar'], [7, 'Pe jumătate'], [5, 'Puțin']];
 const RANGES: [number, string][] = [[28, '4 săpt.'], [84, '12 săpt.'], [182, '6 luni']];
 
@@ -57,13 +56,6 @@ function trendChart(points: TrendPoint[], rate = 0, road?: (d: string) => number
     <polyline pathLength="1" points="${points.map((p) => `${x(p.date).toFixed(1)},${y(p.trend).toFixed(1)}`).join(' ')}"/>
     <text class="end" x="${W - 1}" y="${(y(end.trend) + 5).toFixed(1)}" text-anchor="end">${n1(end.trend)}</text>
     <text x="${L}" y="${H - 4}">${shortDate(points[0]!.date)}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${shortDate(end.date)}</text></svg>`;
-}
-
-/** 2026-12-12, Viada only: the week's decision lives in the engine's weekly review, never here. */
-function reviewCard() {
-  const s = ctx.get();
-  const on = s.viada.engine === 'viada';
-  return `<section class="card"><h2>Decizia săptămânii</h2><p class="hint">${on ? 'Ajustările le face Motorul Viada, la check-in-ul de pe săptămâni întregi: ritmul, foamea, energia și antrenamentul, nu doar cântarul.' : 'Activează planul Viada ca să primești decizia săptămânală.'}</p><button class="ghost wide" data-tab="viada">${on ? 'Deschide motorul' : 'Completează chestionarul'}</button></section>`;
 }
 
 function weighCard(points: TrendPoint[]) {
@@ -126,21 +118,14 @@ function checkinCard() {
   const c = s.checkins[week] ?? {};
   return `<section class="card"><h2>Check-in săptămânal</h2><p class="hint">Pentru săptămâna din ${shortDate(week)}. Totul e opțional, ce lași gol nu contează.</p><form id="ci">
     <fieldset class="pick5"><legend>Cât din plan ai respectat?</legend><div>${FOLLOW.map(([v, l]) => `<label><input type="radio" name="adherence" value="${v}" ${c.adherence === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
-    <label class="field">Talie, cm<input name="waist" type="text" inputmode="decimal" value="${c.waist != null ? n1(c.waist) : ''}" autocomplete="off"></label>
+    <div class="grid2"><label class="field">Talie, cm<input name="waist" type="text" inputmode="decimal" value="${c.waist != null ? n1(c.waist) : ''}" autocomplete="off"></label>
+    <label class="field">Șolduri, cm<input name="hips" type="text" inputmode="decimal" value="${c.hips != null ? n1(c.hips) : ''}" autocomplete="off"></label></div>
+    <p class="hint">Talia la nivelul buricului, șoldurile în punctul cel mai lat. Măsoară de 3 ori și scrie media.</p>
+    ${s.profile?.sex === 'f' ? `<label class="check"><input type="checkbox" name="period" ${c.period ? 'checked' : ''}> Am avut menstruația săptămâna asta</label>` : ''}
     <details class="sub"><summary>Cum te-ai simțit</summary>${FEEL.map(([k, l]) => `<label class="range"><span>${l}</span><input type="range" name="${k}" min="1" max="10" value="${c[k] ?? 5}" ${c[k] != null ? 'data-touched' : ''}><output>${c[k] ?? '–'}</output></label>`).join('')}</details>
     <button class="primary wide">Salvează check-in-ul</button></form></section>`;
 }
 
-function powerCard(kg: number | null) {
-  const s = ctx.get();
-  const feed = readFeed(localStorage);
-  const rows = powerToWeight(feed, kg, s.goal?.kg ?? null);
-  const run = paceAtGoal(feed, kg, s.goal?.kg ?? null);
-  if (!rows.length && !run) return '';
-  const two = (x: number) => x.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `<details class="card"><summary><b>Putere și ritm pe kilogram (din HYBRID)</b></summary>${rows.map((r) => `<div class="line"><span>${r.name}</span><b>${nb(two(r.wkg), 'W/kg')}</b><em>${r.w} W${r.wkgGoal != null ? ` · la țintă ${two(r.wkgGoal)}` : ''}</em></div>`).join('')}${run ? `<div class="line"><span>Alergare, prag</span><b>${nb(run.now, 'min/km')}</b><em>${run.goal ? `la țintă ~${run.goal} (estimare)` : ''}</em></div>` : ''}
-    <p class="hint">Viada: urmărește wații separat de wați pe kg. Dacă wații cresc, antrenamentul merge, chiar dacă greutatea îi ascunde; la greutatea țintă, aceeași putere înseamnă mai mult pe kilogram.</p></details>`;
-}
 /** The weekly averages as bars: the height is the average, the label under it is the change from the week before. */
 function weeksCard() {
   const s = ctx.get();
@@ -192,10 +177,9 @@ function viewTabs() {
 }
 
 function viewHtml(points: TrendPoint[]) {
-  const end = points.at(-1);
-  if (view === 'kg') return `${weighCard(points)}${weeksCard()}${goalCard()}${powerCard(end ? end.trend : null)}`;
+  if (view === 'kg') return `${weighCard(points)}${weeksCard()}${goalCard()}`;
   if (view === 'body') return `${transformCard()}${measuresCard(points)}${photosCard()}`;
-  if (view === 'ci') return `${checkinCard()}${reviewCard()}`;
+  if (view === 'ci') return `${checkinCard()}${weeklyCard(false)}`;
   return `${overviewCard(points)}${pmSect('Realizări')}${winsCard()}`;
 }
 
@@ -280,12 +264,16 @@ export function bodyBind() {
     ev.preventDefault();
     const d = new FormData(ci);
     const c: CheckIn = { ...s.checkins[week] };
-    const adherence = parseNum(d.get('adherence')), waist = parseNum(d.get('waist'));
+    const adherence = parseNum(d.get('adherence')), waist = parseNum(d.get('waist')), hips = parseNum(d.get('hips'));
     if (adherence > 0) c.adherence = adherence;
     if (waist > 0) c.waist = waist; else delete c.waist;
+    if (hips > 0) c.hips = hips; else delete c.hips;
+    if (d.get('period') === 'on') c.period = true; else delete c.period;
     for (const [k] of FEEL) { const el = ci.elements.namedItem(k) as HTMLInputElement; if (el.dataset['touched'] != null) c[k] = Number(el.value); }
     s.checkins[week] = c;
-    ctx.commit(); ctx.render(); ctx.toast('Check-in salvat.');
+    ctx.commit();
+    // the check-in can be what turns a stall into a decision, or a cut into a wait
+    if (!planAuto(true)) { ctx.render(); ctx.toast('Check-in salvat.'); }
   });
   const form = document.querySelector<HTMLFormElement>('#mf2');
   form?.addEventListener('submit', (ev) => {

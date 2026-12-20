@@ -156,5 +156,5 @@ export function configView() {
     <div class="line"><span>Carbohidrați, plan și distribuție</span><b>${n0(r.carbsPlan)} și ${nb(n0(r.carbsFuel), 'g')}</b></div>
     <div class="line"><span>Proteină și grăsimi</span><b>${r.proteinSame && r.fatSame ? 'neschimbate' : 'diferă'}</b></div></section>
   <button class="ghost wide" data-f="crst">Revino la regulile inițiale</button>
-  <p class="hint pad">Regulile de aici sunt ale aplicației. Caloriile și proteinele le stabilește Motorul Viada (Alex Viada). Implicit: HIGH de la ${DEFAULT_RULES.limits.high}, MODERATE de la ${DEFAULT_RULES.limits.moderate}.</p>`;
+  <p class="hint pad">Regulile de aici sunt ale aplicației. Caloriile și proteinele le stabilește planul din Fat Loss Forever (Norton și Baker). Implicit: HIGH de la ${DEFAULT_RULES.limits.high}, MODERATE de la ${DEFAULT_RULES.limits.moderate}.</p>`;
 }

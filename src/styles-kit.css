@@ -107,7 +107,7 @@ input:focus, select:focus, textarea:focus { border-color: #c3ef82 !important; bo
 .sp-head { padding: 10px 2px 4px; }
 .sp-head h1 { margin: 0; font: 760 32px/1.05 var(--font); letter-spacing: -.02em; }
 .sp-head p { margin: 6px 0 0; color: var(--t3); font-size: 15px; }
-.sp-tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 14px -16px 4px; padding: 8px 16px; background: linear-gradient(var(--bg) 70%, transparent); }
+.sp-tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; margin: 14px -16px 4px; padding: 8px 16px; background: linear-gradient(var(--bg) 70%, transparent); }
 .sp-tabs::-webkit-scrollbar { display: none; }
 .sp-tabs button { height: 38px; padding: 0 4px; white-space: nowrap; border-radius: 999px; background: var(--s2); color: var(--t2); font: 650 14px/1 var(--font); box-shadow: inset 0 0 0 1px var(--line); }
 .sp-tabs button.on { background: var(--violet-bg); color: var(--t1); box-shadow: inset 0 0 0 1px rgba(195, 239, 130, .45); }
@@ -131,6 +131,7 @@ input:focus, select:focus, textarea:focus { border-color: #c3ef82 !important; bo
 .sp-note p { line-height: 1.5; }
 
 .sp-list { display: grid; gap: 12px; }
+.sp-group { margin: 14px 2px 0; font: 700 15px/1.3 var(--font); color: var(--t2); text-transform: none; letter-spacing: 0; }
 .sp-item { --c: var(--sky); padding: 16px; border-radius: 18px; background: var(--s1); border: 1px solid var(--line); }
 .sp-item.study { --c: var(--gold); }
 .sp-item header { display: grid; grid-template-columns: 10px 1fr; gap: 12px; align-items: start; }

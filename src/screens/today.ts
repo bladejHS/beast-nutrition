@@ -25,8 +25,7 @@ import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { isPerfect, perfectCheck, perfectStreak, trophyShelf } from './show.ts';
 import { chalTodayCard } from './challenge.ts';
 import { openEntryEdit } from './entryedit.ts';
-import { fuelStatusCard } from './physio.ts';
-import { viadaPendingCard, viadaTodayCard } from './viada.ts';
+import { weeklyCard } from './weekly.ts';
 import { fzAction, fzDaysSheet, type FalcoSlot } from './falco.ts';
 import { nkActions, nkAdvice, nkDuo, nkFoodPage, nkHead, nkMeals, nkStep, nkSummary } from './kit.ts';
 
@@ -252,8 +251,7 @@ export function todayHtml() {
   ${s.fuel.intra && timingFor(d).hasSession ? `<div class="fz-intra">${dextrinHtml(timingFor(d), d, true)}</div>` : ''}
   ${d === today ? glp1Card(d) : ''}
   ${d === today ? chalTodayCard() : ''}
-  ${d === ctx.today() ? viadaPendingCard() + viadaTodayCard() : ''}
-  ${fuelStatusCard(d)}
+  ${d === ctx.today() ? weeklyCard() : ''}
   ${weekRow(d)}
   ${d === today ? trophyShelf() : ''}
   ${d === today ? road() : ''}

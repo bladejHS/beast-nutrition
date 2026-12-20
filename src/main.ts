@@ -11,7 +11,7 @@ import { cookAction, cookHtml, cookInput } from './screens/cook.ts';
 import { chapterCheck, isPerfect, trophyInit } from './screens/show.ts';
 import { photosAction, photosInput } from './screens/photos.ts';
 import { gateAction, gateChange, gateHtml, gateOpen } from './screens/gate.ts';
-import { suplAction, suplHtml, suplInput } from './screens/supl.ts';
+import { suplAction, suplHtml } from './screens/supl.ts';
 import { forceUpdate } from './screens/update.ts';
 import { makeFalcoNav } from './screens/falconav.ts';
 import { afterRender, ctx, type Tab } from './app.ts';
@@ -19,7 +19,6 @@ import { load, save, type State } from './logic/store.ts';
 import { bodyAction, bodyBind, bodyHtml } from './screens/body.ts';
 import { fastAction, fastBind, fastHtml } from './screens/fast.ts';
 import { fuelAction, fuelBind, fuelHome, fuelSub, fuelHtml, mealsTab } from './screens/fuel.ts';
-import { physioAction, physioBind } from './screens/physio.ts';
 import { glp1Action, glp1Html } from './screens/glp1.ts';
 import { peptidesAction, peptidesHtml } from './screens/peptides.ts';
 import { chalAction, chalHtml } from './screens/challenge.ts';
@@ -29,14 +28,14 @@ import { back } from './screens/parts.ts';
 import { logAction, logInput } from './screens/log.ts';
 import { mineAction } from './screens/mine.ts';
 import { streakAction } from './screens/streak.ts';
-import { importBackup, importMfp, planAction, planHtml } from './screens/plan.ts';
+import { importBackup, importMfp, isEditing, planAction, planHtml, setupBind, setupHtml } from './screens/plan.ts';
+import { planAuto } from './screens/weekly.ts';
 import { accountAction, accountLoginHtml, cloudChanged, cloudInit } from './screens/account.ts';
 import { dayFuel, freshFuel, kitchen, mealSlots, syncFuel } from './screens/state.ts';
 import { dayMeals, totals } from './logic/store.ts';
 import { trendAlpha, weightTrend } from './logic/trend.ts';
 import { addDays } from './logic/review.ts';
 import { followToday, nextAddSlot, todayAction, todayBind, todayHtml } from './screens/today.ts';
-import { viadaAction, viadaAuto, viadaChange, viadaHome, viadaHtml, viadaInput, viadaOpen, viadaSubmit } from './screens/viada.ts';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const sheet = document.querySelector<HTMLElement>('#sheet')!;
@@ -169,15 +168,15 @@ let swapNext = false;
 const SWAP_F = new Set(['mday', 'mwk', 'dd', 'wk', 'wpick', 'tday', 'tgo', 'cv', 'mic', 'sub']);
 
 function render() {
-  // 2026-12-12, Viada only: with no plan yet the app is the engine's questionnaire, until its plan is activated
-  if (!s.profile || !s.plan) { dock.hide(); app.innerHTML = `<main>${viadaHtml()}${accountLoginHtml()}<section class="card"><h2>Ai deja date?</h2><p class="hint">Încarcă un backup NUTRIX și îți revin mesele, cântăririle și planul.</p><label class="ghost file wide">Încarcă backup<input type="file" id="imp" accept="application/json"></label></section></main>`; afterRender(app); return; }
+  // with no plan yet, or while it is being changed, the app is the book's setup form
+  if (!s.profile || !s.plan || isEditing()) { dock.hide(); app.innerHTML = `<main>${setupHtml()}${s.plan ? '' : `${accountLoginHtml()}<section class="card"><h2>Ai deja date?</h2><p class="hint">Încarcă un backup NUTRIX și îți revin mesele, cântăririle și planul.</p><label class="ghost file wide">Încarcă backup<input type="file" id="imp" accept="application/json"></label></section>`}</main>`; afterRender(app); setupBind(); return; }
   if (gateOpen()) { dock.hide(); app.innerHTML = gateHtml(); afterRender(app); ctx.fresh = false; return; }
   freshFuel();
   syncFuel();
   kitchen();
   if (goalSync()) commit();
   if (tab === 'cicl' && !s.fuel.cycling) tab = 'azi';
-  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, supl: suplHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml, viada: viadaHtml };
+  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, supl: suplHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml };
   // the light of the hour on the living pictures: cold in the morning, warm in the evening, darker at night
   const hr = new Date().getHours();
   document.documentElement.dataset.tod = hr >= 5 && hr < 10 ? 'morning' : hr >= 10 && hr < 17 ? 'day' : hr >= 17 && hr < 22 ? 'evening' : 'night';
@@ -197,7 +196,7 @@ function render() {
   if (tab === 'azi') chapterCheck();
   if (tab === 'azi') todayBind();
   if (tab === 'corp') { bodyBind(); goalBind(); }
-  fuelBind(); fastBind(); labsBind(); physioBind();
+  fuelBind(); fastBind(); labsBind();
   ctx.fresh = false;
 }
 
@@ -212,45 +211,35 @@ document.addEventListener('click', (ev) => {
   if (el.dataset['tab']) {
     // A tab always leads to its first screen, also from deep inside it.
     if (el.dataset['tab'] === 'fuel') { fuelHome(); if (el.dataset['sub']) fuelSub(el.dataset['sub']); }
-    if (el.dataset['tab'] === 'viada') { viadaHome(); viadaOpen(el.dataset['vgo']); }
     tab = el.dataset['tab'] as Tab; ctx.fresh = true; render(); scrollTo(0, 0);
     return;
   }
   if (gateAction(el) || suplAction(el)) return;
-  if (accountAction(el) || viadaAction(el) || chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || physioAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
+  if (accountAction(el) || chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
   logAction(el);
 });
 
 document.addEventListener('input', (ev) => {
   const t = ev.target as HTMLInputElement;
-  if (viadaInput(t)) return;
   logInput(t);
   cookInput(t);
   if (cjcInput(t)) return;
   if (photosInput(t)) return;
-  if (suplInput(t)) return;
   if (t.type === 'range' && t.nextElementSibling && !t.closest('#ci')) t.nextElementSibling.textContent = t.value;
 });
 
 document.addEventListener('change', async (ev) => {
   const t = ev.target as HTMLInputElement;
   if (gateChange(t)) return;
-  if (viadaChange(t)) return;
   if (t.id === 'mfp' && t.files?.length) { await importMfp([...t.files]); t.value = ''; return; }
   if (t.id !== 'imp' || !t.files?.[0]) return;
   importBackup(await t.files[0].text(), (next) => { s = next; });
 });
 
-// the engine's forms (screens/viada.ts) are handled here, so a redraw never leaves one without its listener
-document.addEventListener('submit', (ev) => {
-  const f = ev.target;
-  if (f instanceof HTMLFormElement && /^v(suppf|gif|dayf)$/.test(f.id)) { ev.preventDefault(); viadaSubmit(f); }
-});
-
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
 
 // An app left open overnight must not keep logging on yesterday.
-const wake = () => { if (document.visibilityState !== 'visible') return; const moved = followToday(); if (viadaAuto()) return; if (moved) render(); };
+const wake = () => { if (document.visibilityState !== 'visible') return; const moved = followToday(); if (planAuto()) return; if (moved) render(); };
 document.addEventListener('visibilitychange', wake);
 addEventListener('focus', wake);
 
@@ -295,5 +284,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 followToday();
 if (s.profile && s.plan) trophyInit();
-if (!viadaAuto()) render();
+if (!planAuto()) render();
 cloudInit((next) => { s = next; });

@@ -11,7 +11,6 @@ import { atWork, dayBase, DEFAULT_SHIFTS, firstMealAt, onClock, type Shift, type
 import { aroundSession, dextrinFor, mealTimes, timing, type Dextrin, type Timing } from '../logic/timing.ts';
 import { readTraining, weight, type DayPlan, type Demand, type Rules, type Session, type Training } from '../logic/training.ts';
 import { trainingFluid } from '../logic/wellness.ts';
-import { activeRecord, viadaDays } from '../logic/viada/store.ts';
 
 /** One reading per render: a long training log takes real time to parse, and the screens ask for it many times. */
 const cache = { training: null as Training | null, weeks: new Map<string, { days: FuelDay[]; plans: Record<string, DayPlan> }>(), targets: new Map<string, DayTarget>() };
@@ -34,8 +33,7 @@ export function rules(): Rules {
 
 export function cycleIn(t = training()): CycleIn {
   const s = ctx.get();
-  const rec = activeRecord(s.viada);
-  return { plan: s.plan!, sex: s.profile!.sex, cycling: s.fuel.cycling, factors: s.fuel.factors, rules: rules(), overrides: s.fuel.overrides, snap: s.fuel.snap, today: ctx.today(), training: t, cancelled: s.fuel.cancelled, manual: s.fuel.mode === 'manual', pattern: s.fuel.pattern, prefuel: s.fuel.mode === 'manual' ? false : s.fuel.prefuel, ...(rec ? { viada: viadaDays(rec) } : {}) };
+  return { plan: s.plan!, sex: s.profile!.sex, cycling: s.fuel.cycling, factors: s.fuel.factors, rules: rules(), overrides: s.fuel.overrides, snap: s.fuel.snap, today: ctx.today(), training: t, cancelled: s.fuel.cancelled, manual: s.fuel.mode === 'manual', pattern: s.fuel.pattern, prefuel: s.fuel.mode === 'manual' ? false : s.fuel.prefuel };
 }
 
 export function fuelWeek(monday: string, t = training()): { days: FuelDay[]; plans: Record<string, DayPlan> } {

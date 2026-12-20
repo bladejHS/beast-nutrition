@@ -57,7 +57,19 @@ export function bmrMuller(p: Profile): number {
   return Math.round(13.587 * lbm + 9.613 * fm + (p.sex === 'm' ? 198 : 0) - 3.351 * p.age + 674);
 }
 
+/** Roza and Shizgal's revision of Harris-Benedict, the book's other equation (ch. 6). */
+export function bmrRoza(p: Profile): number {
+  return Math.round(p.sex === 'm'
+    ? 88.362 + 13.397 * p.weightKg + 4.799 * p.heightCm - 5.677 * p.age
+    : 447.593 + 9.247 * p.weightKg + 3.098 * p.heightCm - 4.33 * p.age);
+}
+
 export const predictedMaintenance = (p: Profile) => Math.round(bmrMuller(p) * p.activity);
+
+/** The book's activity factors (ch. 6), the value the setup form offers. */
+export const ACTIVITY: [number, string][] = [[1.2, 'Sedentar: birou, fără sport'], [1.375, 'Ușor: birou și puțin sport'], [1.55, 'Moderat: birou și antrenament serios'], [1.725, 'Foarte activ: antrenament și mers mult'], [1.9, 'Extrem: muncă fizică și sală']];
+/** The nearest of the book's factors, for an activity saved by an older version. */
+export const nearestActivity = (v: number) => ACTIVITY.reduce((a, b) => (Math.abs(b[0] - v) < Math.abs(a[0] - v) ? b : a))[0];
 
 export type BfClass = 'obese' | 'over' | 'normal' | 'lean';
 
@@ -80,6 +92,28 @@ export function deficitFactor(p: Profile): number {
   const row = DEFICIT[bfClass(p.sex, p.bf)];
   return p.lifts ? row.rt : row.noRt;
 }
+
+/** Table 1, ch. 6, for a high-protein diet: the share of the weight lost that is fat, with and without lifting. Its
+ *  categories are a little wider than those of Table 2 (men 11–22% normal, women 23–35%). */
+export function fatShareOfLoss(p: Profile): number {
+  const [lean, over, obese] = p.sex === 'm' ? [11, 22, 27] : [23, 35, 40];
+  const row = p.bf > obese ? [0.9, 0.92] : p.bf > over ? [0.8, 0.9] : p.bf >= lean ? [0.7, 0.8] : [0.6, 0.7];
+  return p.lifts ? row[1]! : row[0]!;
+}
+
+export interface DietLength { fatKg: number; totalKg: number; weeks: number }
+
+/** Ch. 6: how long the diet should take to reach a body fat, at a weekly rate (% of the weight). The rate is taken on the
+ *  weight at the start, as the book's worked examples do; real weeks are more, because life gets in the way. */
+export function dietLength(p: Profile, targetBf: number, ratePct: number): DietLength | null {
+  if (!(targetBf > 0 && targetBf < p.bf && ratePct > 0)) return null;
+  const fatKg = p.weightKg * ((p.bf - targetBf) / 100);
+  const totalKg = fatKg / fatShareOfLoss(p);
+  return { fatKg, totalKg, weeks: Math.ceil(totalKg / ((p.weightKg * ratePct) / 100)) };
+}
+
+/** Ch. 7: fat under 20% of the calories may lower testosterone. */
+export const fatTooLow = (m: Macros) => m.kcal > 0 && (m.f * 9) / m.kcal < 0.2;
 
 /** Table 1, ch. 8: g of protein per kg of lean mass. */
 const PROTEIN: { upTo: number; fed: [number, number]; deficit: [number, number] }[] = [

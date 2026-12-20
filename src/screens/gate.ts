@@ -4,7 +4,7 @@
 import { ctx, n1, parseNum } from '../app.ts';
 import { POSES, posesOn, savePhoto, type Pose } from './photos.ts';
 import { latestKg } from './state.ts';
-import { viadaAuto } from './viada.ts';
+import { planAuto } from './weekly.ts';
 
 let day = '';
 let taken = new Set<Pose>();
@@ -78,8 +78,8 @@ export function gateAction(el: HTMLElement): boolean {
   s.weights[ctx.today()] = kg;
   if (s.profile) s.profile.weightKg = kg;
   ctx.commit();
-  ctx.toast(`Greutate salvată: ${n1(kg)} kg.`);
-  if (!viadaAuto()) ctx.render();
+  // a weigh-in can close the week the check-in needs; the check-in's own toast then says what changed
+  if (!planAuto(true)) { ctx.toast(`Greutate salvată: ${n1(kg)} kg.`); ctx.render(); }
   return true;
 }
 

@@ -33,7 +33,7 @@ function science() {
   return `<section class="card note"><h2>Ce știm și ce nu știm</h2>
     <p>12:12, 14:10 și 16:8 au fost studiate fiecare separat. Postul de 24 h o dată sau de două ori pe săptămână e la fel de eficient pentru slăbit ca o restricție zilnică cu aceleași calorii, nu mai mult. Progresia de 8 săptămâni e o strategie practică de aderență, nu un tratament metabolic dovedit superior.</p>
     <p>Un post mai lung nu e automat mai bun. Prioritare rămân caloriile, proteina, hidratarea și recuperarea. Cel mai bun program e cel pe care îl poți ține fără să-ți afecteze starea sau performanța.</p>
-    <p class="hint">În sarcină, la tulburări alimentare, diabet sau tratamente, discută cu medicul înainte. Această secțiune nu vine din metoda lui Alex Viada.</p></section>`;
+    <p class="hint">În sarcină, la tulburări alimentare, diabet sau tratamente, discută cu medicul înainte. Fat Loss Forever: postul nu e nici mai bun, nici mai rău decât dieta obișnuită la aceleași calorii. E util doar dacă te ajută să ții planul; notează în continuare ce mănânci, iar proteina zilei trebuie să rămână întreagă.</p></section>`;
 }
 
 /** Training has to fit the window, and so does the meal after it. */

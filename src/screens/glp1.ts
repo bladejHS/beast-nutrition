@@ -209,7 +209,7 @@ function protoPhases(): { id: PhaseId; items: ProtoItem[] }[] {
   const lifts = strengthDays(today);
   const micro = s.supps.some((x) => /multivitamin|omega|vitamina d|d3/i.test(`${x.ingredient} ${x.product}`));
   const protein = plan?.macros.p ?? 0;
-  const reverse = plan?.phase === 'reverse' || plan?.phase === 'maintain';
+  const reverse = plan?.phase === 'maintain';
 
   return [
     { id: 'before', items: [
@@ -259,7 +259,7 @@ function protoPhases(): { id: PhaseId; items: ProtoItem[] }[] {
     ] },
     { id: 'exit', items: [
       { ok: reverse ? true : null, title: 'Caloriile urcă ÎNAINTE să coboare doza',
-        body: `Ordinea contează și e contraintuitivă. Reverse diet până la mențineri, apoi se scade doza. Invers — doza jos peste un deficit — înseamnă apetit revenit peste calorii mici: exact rețeta de rebound.${reverse ? ' Ești deja în faza asta.' : ''}`,
+        body: `Ordinea contează și e contraintuitivă. Întâi caloriile urcă la mențineri, apoi se scade doza. Invers — doza jos peste un deficit — înseamnă apetit revenit peste calorii mici: exact rețeta de rebound.${reverse ? ' Ești deja în faza asta.' : ''}`,
         act: reverse ? undefined : 'plan' },
       { ok: null, title: 'Coborârea, în trepte de luni',
         body: 'Nu se întrerupe brusc. Trepte lungi, cu greutatea și apetitul urmărite la fiecare pas. Peste 2 săptămâni fără doză, medicul decide de la ce treaptă se repornește.' },

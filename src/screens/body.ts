@@ -145,7 +145,7 @@ function waistCard() {
     <p class="${r.level === 'ok' ? 'coach' : 'hint'}">${r.text}</p></section>`;
 }
 
-/** The week's sleep and steps, read as advice next to the book's decision. */
+/** The week's sleep and steps, read as advice next to the weekly decision. */
 function habitCard() {
   const notes = habitNotes(ctx.get().checkins[checkinWeek(ctx.today())]);
   return notes.length ? `<section class="card"><h2>Somn și mișcare</h2>${notes.map((t) => `<p>${t}</p>`).join('')}</section>` : '';

@@ -168,7 +168,7 @@ let swapNext = false;
 const SWAP_F = new Set(['mday', 'mwk', 'dd', 'wk', 'wpick', 'tday', 'tgo', 'cv', 'mic', 'sub']);
 
 function render() {
-  // with no plan yet, or while it is being changed, the app is the book's setup form
+  // with no plan yet, or while the body data are being changed, the app is the setup form
   if (!s.profile || !s.plan || isEditing()) { dock.hide(); app.innerHTML = `<main>${setupHtml()}${s.plan ? '' : `${accountLoginHtml()}<section class="card"><h2>Ai deja date?</h2><p class="hint">Încarcă un backup NUTRIX și îți revin mesele, cântăririle și planul.</p><label class="ghost file wide">Încarcă backup<input type="file" id="imp" accept="application/json"></label></section>`}</main>`; afterRender(app); setupBind(); return; }
   if (gateOpen()) { dock.hide(); app.innerHTML = gateHtml(); afterRender(app); ctx.fresh = false; return; }
   freshFuel();

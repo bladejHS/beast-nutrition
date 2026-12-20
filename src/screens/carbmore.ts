@@ -76,7 +76,7 @@ export function timingView() {
   const dem = (d: string) => days.find((x) => x.date === d)!.demand;
   const sl = mealSlots(date);
   return `<div class="dayrow">${dates.map((d) => `<button data-f="tday" data-v="${d}" class="${d === date ? 'on' : ''}" aria-pressed="${d === date}"><span>${esc(dayShort(d))}</span><small>${Number(d.slice(8))}</small><i class="dot ${dem(d)}"></i></button>`).join('')}</div>
-  <p class="hint cap">${esc(longDay(date))}</p><p class="hint">Sfaturi generale ale aplicației, nu din carte. Gramele ies din ținta zilei.</p>
+  <p class="hint cap">${esc(longDay(date))}</p><p class="hint">Sfaturi generale ale aplicației. Gramele ies din ținta zilei.</p>
   ${t.hasSession && sl.trainingMeal != null ? `<ol class="tline">${preCard(t, date)}${s.fuel.intra ? intraCard(t, date) : ''}${postCard(t, date)}</ol>`
     : `<section class="card"><h2>Fără masă specială</h2><p>${dem(date) === 'rest' ? 'Zi de recuperare' : 'Efort ușor'}: nu ai nevoie de o masă specială. Proteina rămâne ca în plan, iar carbohidrații se împart egal pe mese.</p>${t.hasSession ? `<p class="hint">${esc(t.intra.text)}</p>` : ''}</section>`}
   <button class="ghost wide" data-f="sub" data-v="meals">Deschide planul de mese</button>`;
@@ -131,7 +131,7 @@ export function configView() {
   const band = dayBand(f.factors);
   const active = Object.entries(f.overrides).filter(([d]) => d >= today).sort();
   const sw = (id: string, on: boolean, label: string, hint = '') => `<label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><i></i><span>${label}</span></label>${hint ? `<p class="hint">${hint}</p>` : ''}`;
-  return `<section class="card">${sw('cyc', f.cycling, 'Folosește distribuția în ținta zilnică', `Pornit, caloriile săptămânii rămân ${n0(r.kcalPlan)} kcal și se mută doar carbohidrații. Slăbitul vine din caloriile săptămânii: o meta-analiză pe 9 studii nu a găsit niciun avantaj al ciclării pentru compoziția corporală. Ce câștigi e calitatea antrenamentelor grele și o zi mai ușor de dus.`)}</section>
+  return `<section class="card"><p>Carb cycling-ul e mereu pornit: caloriile săptămânii rămân ${n0(r.kcalPlan)} kcal și se mută doar carbohidrații. Slăbitul vine din caloriile săptămânii: o meta-analiză pe 9 studii nu a găsit niciun avantaj al ciclării pentru compoziția corporală. Ce câștigi e calitatea antrenamentelor grele și o zi mai ușor de dus.</p></section>
   <section class="card"><h2>Clasificare</h2><div class="seg"><button data-f="cmode" data-v="auto" class="${f.mode === 'auto' ? 'on' : ''}">Automată</button><button data-f="cmode" data-v="manual" class="${f.mode === 'manual' ? 'on' : ''}">Manuală</button></div>
     <p class="hint">${f.mode === 'auto' ? 'Din antrenamentele reale. O zi o poți schimba oricând din detaliile ei.' : 'Doar clasele alese de tine. O zi neclasificată rămâne pe MODERATE.'}</p>
     <div class="gap">${sw('csync', f.sync, 'Sincronizare automată cu antrenamentele', 'Oprită, rămâne ultimul plan citit din HYBRID FORGE.')}</div>
@@ -156,5 +156,5 @@ export function configView() {
     <div class="line"><span>Carbohidrați, plan și distribuție</span><b>${n0(r.carbsPlan)} și ${nb(n0(r.carbsFuel), 'g')}</b></div>
     <div class="line"><span>Proteină și grăsimi</span><b>${r.proteinSame && r.fatSame ? 'neschimbate' : 'diferă'}</b></div></section>
   <button class="ghost wide" data-f="crst">Revino la regulile inițiale</button>
-  <p class="hint pad">Regulile de aici sunt ale aplicației. Caloriile și proteinele le stabilește planul din Fat Loss Forever (Norton și Baker). Implicit: HIGH de la ${DEFAULT_RULES.limits.high}, MODERATE de la ${DEFAULT_RULES.limits.moderate}.</p>`;
+  <p class="hint pad">Regulile de aici sunt ale aplicației. Caloriile și proteinele le stabilește planul. Implicit: HIGH de la ${DEFAULT_RULES.limits.high}, MODERATE de la ${DEFAULT_RULES.limits.moderate}.</p>`;
 }

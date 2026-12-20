@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPlan, type Profile } from './calc.ts';
 import { DEFAULT_FACTORS, weekFuel } from './carbs.ts';
-import { glp1WaterL, habitNotes, waistRisk } from './evidence.ts';
-import { caffeineMg } from './supl-guide.ts';
+import { caffeineMg, glp1WaterL, habitNotes, waistRisk } from './evidence.ts';
 import type { Demand } from './training.ts';
 
 const man: Profile = { sex: 'm', age: 23, heightCm: 200, weightKg: 134, bf: 32, activity: 1.55, lifts: true };
@@ -38,7 +37,7 @@ test('GLP-1 water: 35 ml per kg', () => {
 
 test('carb cycling in a cut: no day goes over maintenance', () => {
   // a small deficit leaves little room above the plan, so the HIGH factor alone would cross maintenance
-  const plan = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct: 0.4, carbShare: 0.6, maintenance: 3200, highDays: [], breaks: null, pace: 'c' });
+  const plan = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct: 0.4, maintenance: 3200, breaks: null });
   const demand = (d: string): Demand => (d.endsWith('02') || d.endsWith('05') ? 'high' : 'rest');
   const days = weekFuel(plan, '2026-11-02', demand, { ...DEFAULT_FACTORS, high: 3 }, 'm');
   assert.ok(days.every((d) => d.kcal <= plan.maintenance), days.map((d) => d.kcal).join(','));

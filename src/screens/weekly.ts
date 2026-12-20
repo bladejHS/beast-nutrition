@@ -1,19 +1,24 @@
-/* The weekly check-in of "Fat Loss Forever" (ch. 9–11), run by the app (2026-12-20). The user asked for the plan to
-   follow by itself, so a decision the book would act on is applied once a week, logged in the plan's adjustments and
-   offered back with an undo. Everything that is a judgement call (going to reverse, ending a reverse) stays a button.
-
-   What it does on its own:
-   - a step of the ladder (−5, −10, −15% of carbs and fat; protein never moves), a +5% when the loss runs over 1% two
-     weeks in a row, the reverse and maintenance steps of review.ts;
-   - on the first day of a diet break, maintenance measured again from the user's data (ch. 9), when there is enough. */
+/* The weekly check-in, run by the app (2026-12-20, the user: everything automatic except protein). Each change is
+   logged in the plan's adjustments and offered back with an undo. The rules are in logic/review.ts and logic/auto.ts:
+   - the weekly decision: ±5% of carbs and fat, never protein;
+   - the rate: picked from the body fat (or the goal's date), and the calories follow it;
+   - maintenance measured again from the user's own data every 4 weeks and at the start of a break;
+   - the breaks: every 6 weeks, or earlier when the check-in shows the diet wearing the user down;
+   - the phase: out of the deficit at the goal or before the selection, a 4-week stop at maintenance when the deficit
+     reaches the floor, and back into it after. */
 import { ctx, esc, n0 } from '../app.ts';
-import { deficitFactor, isBreakWeek, kcalFloor, predictedMaintenance, shiftCarbsFat, type Plan } from '../logic/calc.ts';
+import { buildPlan, isBreakWeek, kcalFloor, MAX_RATE, shiftCarbsFat, type Phase, type Plan } from '../logic/calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Review } from '../logic/review.ts';
+import { AUTO_BREAKS, autoRate, earlyBreak, estimateBf, HOLD_WEEKS, leanEnough, wornDown } from '../logic/auto.ts';
+import { goalView, paceCap } from '../logic/goal.ts';
+import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { dayMeals, totals } from '../logic/store.ts';
 import { dayFuel, freshFuel, latestKg } from './state.ts';
 import { FREE_MEAL_KCAL } from '../logic/evidence.ts';
+import { checkinWeek } from './body.ts';
+import { currentPace } from './extra.ts';
 
-/** Ch. 11: maintenance from what was eaten and what the scale did, over the last finished weeks (≥3 weeks, ≥14 logged days). */
+/** Maintenance from what was eaten and what the scale did, over the last finished weeks (≥3 weeks, ≥14 logged days). */
 export function dataMaintenance(): number | null {
   const s = ctx.get();
   if (!s.profile) return null;
@@ -28,21 +33,29 @@ export function dataMaintenance(): number | null {
     if (k > 0) { sum += k; n++; }
   }
   if (n < 14) return null;
-  return maintenanceFromData(sum / n, (first.avg - last.avg) / span, deficitFactor({ ...s.profile, weightKg: latestKg() }));
+  return maintenanceFromData(sum / n, (first.avg - last.avg) / span);
 }
 
-/** The decision the book gives for the weeks behind us. */
+/** The decision for the weeks behind us. */
 export function weeklyReview(): Review | null {
   const s = ctx.get();
   if (!s.plan || !s.profile) return null;
-  const predicted = predictedMaintenance({ ...s.profile, weightKg: latestKg() });
   // only whole weeks lived on this plan judge it: the weeks before belong to another target
   const from = mondayOf(addDays(s.plan.startDate, 6));
   const weeks = finishedWeeks(s.weights, ctx.today()).filter((w) => w.start >= from);
-  return review(s.plan, weeks, s.checkins, predicted);
+  return review(s.plan, weeks, s.checkins);
 }
 
 const appliedThisWeek = (plan: Plan, today: string) => plan.adjustments.some((a) => a.date >= mondayOf(today) && a.pct !== 0);
+
+/** The rate the app wants now: the goal's date if it asks for one, otherwise one from the body fat. */
+function wantedRate(plan: Plan, kg: number): number {
+  const s = ctx.get();
+  const p = currentPace();
+  if (p) return p.pct;
+  const bf = plan.origin ? estimateBf(plan.origin, kg) : s.profile!.bf;
+  return Math.min(paceCap(s.goal ?? { kg: 0, by: '', from: 0 }, MAX_RATE), autoRate(s.profile!.sex, bf));
+}
 
 let ranFor = '';
 
@@ -52,44 +65,102 @@ export function planAuto(force = false): boolean {
   const today = ctx.today();
   if (!s.plan || !s.profile || (!force && ranFor === today)) return false;
   ranFor = today;
-  const plan = s.plan;
-  const before = { macros: plan.macros, maintenance: plan.maintenance, adjustments: plan.adjustments };
+  const before = { plan: structuredClone(s.plan), goal: s.goal ? { ...s.goal } : null };
+  const kg = latestKg();
+  const profile = { ...s.profile, weightKg: kg };
   const done: string[] = [];
+  const trend = weightTrend(s.weights, trendAlpha(s.plan.phase)).at(-1)?.trend ?? kg;
 
-  // ch. 9: each break is a chance to see where maintenance really is now
-  const breakStarts = isBreakWeek(plan, today) && !isBreakWeek(plan, addDays(mondayOf(today), -1));
-  if (breakStarts && !plan.adjustments.some((a) => a.date >= mondayOf(today) && a.note.startsWith('Pauză'))) {
-    const m = dataMaintenance();
-    if (m && Math.abs(m - plan.maintenance) >= 50) {
-      plan.adjustments = [...plan.adjustments, { date: today, pct: 0, note: 'Pauză de dietă: mențineri din datele tale', from: plan.maintenance, to: m }];
-      plan.maintenance = m;
-      done.push(`mențineri recalculate la ${n0(m)} kcal pentru pauză`);
+  /** A new plan in `phase` from today, on the maintenance the data shows when there is one. */
+  const rebuild = (phase: Phase, extra: Partial<Plan> = {}) => {
+    const old = s.plan!;
+    const maintenance = dataMaintenance() ?? old.maintenance;
+    s.plan = { ...buildPlan(profile, { phase, startDate: today, ratePct: wantedRate(old, kg), maintenance, breaks: phase === 'cut' ? AUTO_BREAKS : null }), ...extra };
+  };
+
+  // the phase
+  const v = s.goal ? goalView(s.goal, weightTrend(s.weights, trendAlpha(s.plan.phase)), s.plan.phase, today) : null;
+  if (s.plan.phase === 'cut' && v && (v.state === 'reached' || v.state === 'stop')) {
+    if (s.goal) s.goal.hold = Math.round(trend * 10) / 10;
+    rebuild('maintain');
+    done.push(v.state === 'reached' ? 'ai ajuns la țintă, treci la menținere' : 'se apropie selecția, treci la menținere');
+  } else if (s.plan.phase === 'maintain' && s.plan.holdUntil && s.plan.holdUntil <= today) {
+    const goalAhead = !s.goal || (v != null && v.state !== 'reached' && trend > s.goal.kg + 0.5);
+    if (goalAhead && !leanEnough(profile.sex, s.plan.origin ? estimateBf(s.plan.origin, kg) : profile.bf)) {
+      rebuild('cut');
+      done.push('pauza lungă s-a încheiat, reîncepe slăbirea');
+    } else {
+      s.plan = { ...s.plan, holdUntil: undefined };
+    }
+  }
+  const plan = s.plan;
+
+  if (plan.phase === 'cut') {
+    // an early break when the check-in says the diet is wearing the user down
+    const c = s.checkins[checkinWeek(today)];
+    const mon = earlyBreak(plan, today, c, (d) => isBreakWeek(plan, d));
+    if (mon) {
+      plan.extraBreaks = [...(plan.extraBreaks ?? []), mon];
+      plan.adjustments = [...plan.adjustments, { date: today, pct: 0, note: `Pauză de dietă: ${wornDown(c)}`, from: plan.macros.kcal, to: plan.maintenance }];
+      done.push(`o săptămână de pauză la mențineri, pentru ${wornDown(c)}`);
+    }
+    // maintenance from the data: at the start of a break, and every 4 weeks; the steps it replaces go
+    const breakStarts = isBreakWeek(plan, today) && !isBreakWeek(plan, addDays(mondayOf(today), -1));
+    const due = !plan.measured || plan.measured <= addDays(today, -28);
+    const m = (breakStarts || due) ? dataMaintenance() : null;
+    if (m && Math.abs(m - plan.maintenance) >= 50 && !plan.adjustments.some((a) => a.date >= mondayOf(today) && a.note.startsWith('Mențineri'))) {
+      const next = buildPlan(profile, { ...plan, maintenance: m, adjustments: [], measured: today });
+      s.plan = { ...next, adjustments: [...plan.adjustments, { date: today, pct: 0, note: 'Mențineri din datele tale', from: plan.maintenance, to: m }] };
+      s.plan.macros = next.macros;
+      done.push(`mențineri măsurate la ${n0(m)} kcal`);
+    } else if (m) {
+      plan.measured = today;
     }
   }
 
+  // the rate, and the calories that follow it
+  const cur = s.plan;
+  if (cur.phase === 'cut') {
+    const want = Math.round(wantedRate(cur, kg) * 100) / 100;
+    if (Math.abs(want - (cur.macroRate ?? cur.ratePct)) >= 0.05) {
+      const next = buildPlan(profile, { ...cur, ratePct: want });
+      const kept = cur.adjustments.filter((a) => a.date >= (cur.measured ?? cur.startDate)).reduce((mm, a) => shiftCarbsFat(mm, a.pct), next.macros);
+      s.plan = { ...cur, ratePct: want, macroRate: want, carbShare: next.carbShare, macros: kept, adjustments: [...cur.adjustments, { date: today, pct: 0, note: `Ritm ${String(want).replace('.', ',')}% pe săptămână`, from: cur.macros.kcal, to: kept.kcal }] };
+      done.push(`ritmul trece la ${String(want).replace('.', ',')}% pe săptămână, ținta e ${n0(kept.kcal)} kcal`);
+    } else if (cur.ratePct !== want) {
+      cur.ratePct = want;
+    }
+  }
+
+  // the weekly decision
+  const p2 = s.plan;
   const r = weeklyReview();
-  if (r?.level === 'act' && r.pct != null && !appliedThisWeek(plan, today)) {
-    const next = shiftCarbsFat(plan.macros, r.pct);
-    // the floor is the app's, not the book's: below it, the book's own answer is a break or a reverse, not a deeper cut
-    if (!(plan.phase === 'cut' && r.pct < 0 && next.kcal < kcalFloor(s.profile.sex))) {
-      plan.adjustments = [...plan.adjustments, { date: today, pct: r.pct, note: r.note ?? r.title, from: plan.macros.kcal, to: next.kcal }];
-      plan.macros = next;
-      if (plan.phase !== 'cut') plan.maintenance = next.kcal;
+  if (r?.level === 'act' && r.pct != null && !appliedThisWeek(p2, today)) {
+    const next = shiftCarbsFat(p2.macros, r.pct);
+    if (p2.phase === 'cut' && r.pct < 0 && next.kcal < kcalFloor(profile.sex)) {
+      // no room left above the floor: a stop at maintenance, then the cut again from the measured maintenance
+      rebuild('maintain', { holdUntil: addDays(today, HOLD_WEEKS * 7) });
+      done.push(`deficitul a ajuns la limita minimă: ${HOLD_WEEKS} săptămâni la mențineri, apoi reia slăbirea`);
+    } else {
+      p2.adjustments = [...p2.adjustments, { date: today, pct: r.pct, note: r.note ?? r.title, from: p2.macros.kcal, to: next.kcal }];
+      p2.macros = next;
+      if (p2.phase !== 'cut') p2.maintenance = next.kcal;
       done.push(`${r.pct > 0 ? '+' : '−'}${Math.abs(r.pct)}% la carbohidrați și grăsimi, ținta e ${n0(next.kcal)} kcal`);
     }
   }
   if (!done.length) return false;
+  s.profile = profile;
   s.fuel.sig = '';
   freshFuel(); ctx.commit(); ctx.render();
-  ctx.toast(`Check-in-ul săptămânii: ${done.join('; ')}.`, () => {
-    Object.assign(plan, before);
+  ctx.toast(`Planul s-a ajustat singur: ${done.join('; ')}.`, () => {
+    s.plan = before.plan; s.goal = before.goal;
     s.fuel.sig = '';
     freshFuel(); ctx.commit(); ctx.render();
   });
   return true;
 }
 
-/** Ch. 10: an overeating is paid back over the next days, never with a fast. Shown the day after one. */
+/** The day after an overeating: no fasting to make up for it, the week's average decides; next time, plan it. */
 function overeatLine(): string {
   const s = ctx.get();
   const y = addDays(ctx.today(), -1);
@@ -97,8 +168,7 @@ function overeatLine(): string {
   if (!eaten) return '';
   const over = eaten - dayFuel(y).kcal;
   if (over < 300) return '';
-  const two = Math.round(over / 2 / 10) * 10, five = Math.round(over / 5 / 10) * 10;
-  return `<p class="hint">Ieri ai mâncat cu ${n0(over)} kcal peste țintă. Le poți scădea în zilele următoare din carbohidrați și grăsimi: ${n0(two)} kcal pe zi 2 zile sau ${n0(five)} kcal pe zi 5 zile. Sau o socotești o zi cu calorii mari. Nu sări peste mese și nu ține post ca să compensezi.</p><p class="hint">Data viitoare, dacă știi dinainte: o masă liberă planificată, de ${n0(FREE_MEAL_KCAL[0])}–${n0(FREE_MEAL_KCAL[1])} kcal, scoasă din celelalte zile ale săptămânii, ține dieta mai bine decât una neplanificată. Cei care și-au planificat-o au renunțat de peste două ori mai rar.</p>`;
+  return `<p class="hint">Ieri ai mâncat cu ${n0(over)} kcal peste țintă. Revii azi la plan, fără să sari peste mese sau să ții post: contează media săptămânii. Data viitoare, planific-o: o masă liberă de ${n0(FREE_MEAL_KCAL[0])}–${n0(FREE_MEAL_KCAL[1])} kcal, scoasă din celelalte zile ale săptămânii, ține dieta mai bine decât una neplanificată. Cei care și-au planificat-o au renunțat de peste două ori mai rar.</p>`;
 }
 
 /** The week's decision, for Azi (compact) and for the check-in view. */
@@ -109,16 +179,14 @@ export function weeklyCard(compact = true): string {
   const r = weeklyReview();
   const applied = s.plan.adjustments.filter((a) => a.date >= mondayOf(today)).at(-1);
   const rebuilt = s.rebuilt && s.rebuilt >= addDays(today, -14)
-    ? '<p class="coach">Planul a fost refăcut după <i>Fat Loss Forever</i>: calorii, proteine și ritm din carte. Verifică datele în Plan → Schimbă datele și planul.</p>' : '';
+    ? '<p class="coach">Planul a fost refăcut după dovezile din 2026: ritmul, pauzele și faza le alege de acum aplicația. Proteina rămâne pe masa slabă.</p>' : '';
   const over = overeatLine();
-  if (compact && !r?.suggestReverse && !r?.suggestMaintain && !applied && !over && !rebuilt) return '';
+  if (compact && !applied && !over && !rebuilt) return '';
   const head = applied
     ? `<p>Aplicat pe ${esc(new Date(`${applied.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }))}: ${esc(applied.note)}, ${n0(applied.from)} → ${n0(applied.to)} kcal.</p>`
     : '';
   const body = r ? `<p>${esc(r.body.replace(/(\d)\.(\d)/g, '$1,$2'))}</p>` : '';
-  const btn = r?.suggestReverse ? '<button class="primary wide" data-phase="reverse">Treci la reverse diet</button>'
-    : r?.suggestMaintain ? '<button class="primary wide" data-phase="maintain">Treci la menținere</button>' : '';
   const level = applied ? 'act' : r?.level ?? 'wait';
-  return `<section class="card review ${level}"><h2>${esc(r?.title ?? 'Check-in săptămânal')}</h2>${rebuilt}${head}${body}${btn}${over}
-    ${compact ? '' : '<p class="hint">Decizia vine din media săptămânilor încheiate, nu dintr-o singură cântărire. Ce cere cartea se aplică singur, o dată pe săptămână, cu opțiunea de a anula. Proteina nu scade niciodată. Te încadrezi dacă fiecare macro e la ±5% de țintă.</p>'}</section>`;
+  return `<section class="card review ${level}"><h2>${esc(r?.title ?? 'Check-in săptămânal')}</h2>${rebuilt}${head}${body}${over}
+    ${compact ? '' : '<p class="hint">Decizia vine din media săptămânilor încheiate, nu dintr-o singură cântărire, și se aplică singură, o dată pe săptămână, cu opțiunea de a anula. Tot singure vin ritmul, pauzele de dietă și schimbarea fazei. Proteina nu scade niciodată.</p>'}</section>`;
 }

@@ -1,5 +1,6 @@
 import type { Chal } from './challenge.ts';
-import { buildPlan, nearestActivity, predictedMaintenance, shiftCarbsFat, type Plan, type Profile } from './calc.ts';
+import { buildPlan, nearestActivity, predictedMaintenance, type Phase, type Plan, type Profile } from './calc.ts';
+import { AUTO_BREAKS, autoRate } from './auto.ts';
 import { freshGlp1, type Glp1 } from './glp1.ts';
 import type { Rx } from './rx.ts';
 import type { Goal } from './goal.ts';
@@ -106,7 +107,7 @@ export interface State {
   rx: Rx[];
   /** Provocări 0 Zahăr / Fast-food / Junk food (logic/challenge.ts). */
   challenges: Chal[];
-  /** The day the plan was rebuilt on "Fat Loss Forever" from an engine the app no longer has (2026-12-20). */
+  /** The day the plan was rebuilt from an engine the app no longer has. */
   rebuilt?: string;
 }
 
@@ -114,31 +115,32 @@ const KEY = 'beast-nutrition:v2';
 export const MEALS = ['Masa 1', 'Masa 2', 'Masa 3', 'Masa 4', 'Masa 5'];
 export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, weights: {}, checkins: {}, custom: [], recent: [],
   fast: freshFasting(),
-  fuel: { cycling: false, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, shopDone: [], packs: {},
+  fuel: { cycling: true, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, shopDone: [], packs: {},
     mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
   drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [] });
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-/** 2026-12-20: the app follows only "Fat Loss Forever". A save made by the engine it had before carries that engine's
- *  state and a plan built by its rules; both go, and the plan is rebuilt by the book on the same profile and phase.
- *  The maintenance the user typed in as known stays, because the book prefers a measured maintenance to any formula.
- *  The split is held at the book's usual 55/45–60/40: on a deep cut with high protein, 70/30 leaves fat under 20% of the
- *  calories, where the book warns about testosterone. */
-export function rebuildOnBook(d: Partial<State> & Record<string, unknown>, today: string): void {
-  const old = d['viada'];
+const isPhase = (v: unknown): v is Phase => v === 'cut' || v === 'maintain';
+
+/** 2026-12-20: the plan follows the evidence review of December 2026 and runs itself; only protein stays by lean mass.
+ *  A plan built before (it has no `macroRate`) is rebuilt on the same profile and maintenance from today: a reverse
+ *  diet becomes maintenance at the calories it had reached, a cut gets the app's rate and breaks. Older engines'
+ *  leftovers go. */
+export function migrate(d: Partial<State> & Record<string, unknown>, today: string): void {
   for (const k of ['viada', 'physio', 'pilot']) delete d[k];
-  if (!isRecord(old) || old['engine'] !== 'viada' || !d.plan || !d.profile) return;
-  const answers = isRecord(old['answers']) ? old['answers'] : {};
-  const known = typeof answers['knownTdee'] === 'number' ? answers['knownTdee'] : null;
+  const p: Record<string, unknown> | null = isRecord(d.plan) ? d.plan : null;
+  if (!p || !d.profile || 'macroRate' in p) return;
   const profile: Profile = { ...d.profile, activity: nearestActivity(d.profile.activity) };
-  const p = d.plan;
-  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const macros = isRecord(p['macros']) && typeof p['macros']['kcal'] === 'number' ? p['macros']['kcal'] : 0;
+  const reverse = p['phase'] === 'reverse';
+  const phase: Phase = isPhase(p['phase']) ? p['phase'] : reverse ? 'maintain' : 'cut';
+  const known = typeof p['maintenance'] === 'number' && p['maintenance'] > 0 ? p['maintenance'] : predictedMaintenance(profile);
+  const maintenance = reverse && macros > 0 ? macros : known;
   d.profile = profile;
   d.plan = buildPlan(profile, {
-    phase: p.phase, startDate: today, ratePct: p.phase === 'cut' ? clamp(p.ratePct || 0.6, 0.4, 1) : 0.6,
-    carbShare: clamp(Math.round((p.carbShare || 0.6) * 20) / 20, 0.5, 0.6), maintenance: known ?? predictedMaintenance(profile),
-    highDays: [], breaks: p.phase === 'cut' ? { on: 4, off: 1 } : null, pace: p.pace ?? 'm', adjustments: [],
+    phase, startDate: today, ratePct: autoRate(profile.sex, profile.bf), maintenance,
+    breaks: phase === 'cut' ? AUTO_BREAKS : null,
   });
   d.rebuilt = today;
 }
@@ -147,20 +149,15 @@ const localDay = () => { const n = new Date(); return `${n.getFullYear()}-${Stri
 
 /** Saved states from older versions get the fields added since. */
 function withDefaults(d: Partial<State> & Record<string, unknown>): State {
-  rebuildOnBook(d, localDay());
+  migrate(d, localDay());
   const base = empty();
   const f = d.fuel?.factors;
   if (f && (Object.keys(OLD_FACTORS) as (keyof typeof OLD_FACTORS)[]).every((k) => f[k] === OLD_FACTORS[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
-  // 2026-12-06: a plan rebuilt for a few hours on other books (it carries `src`) goes back to this method, 70/30 split
-  if (d.plan && d.profile && 'src' in d.plan) {
-    const { phase, startDate, ratePct, maintenance, highDays, breaks, pace, adjustments } = d.plan;
-    const built = buildPlan(d.profile, { phase, startDate, ratePct, carbShare: 0.7, maintenance, highDays, breaks, pace, adjustments });
-    d.plan = { ...built, macros: built.adjustments.reduce((m, a) => shiftCarbsFat(m, a.pct), built.macros) };
-  }
   const rp = { high: 1.33, moderate: 1, low: 0.67, rest: 0.33 };
   const g = d.fuel?.factors;
   if (g && (Object.keys(rp) as (keyof typeof rp)[]).every((k) => g[k] === rp[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
-  return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel } };
+  // 2026-12-20: carb cycling is the app's, always on
+  return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel, cycling: true } };
 }
 
 export function load(): State {
@@ -170,7 +167,7 @@ export function load(): State {
     if (!raw) return empty();
     const st = withDefaults(JSON.parse(raw));
     // a rebuilt plan is saved at once: left unsaved, every launch would rebuild it again and restart its weeks
-    if (st.rebuilt && raw.includes('"viada"')) save(st);
+    if (st.rebuilt && !raw.includes('"macroRate"')) save(st);
     return st;
   } catch {
     // A damaged save is kept aside, so the empty state that follows cannot overwrite it.

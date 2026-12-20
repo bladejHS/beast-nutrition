@@ -1,5 +1,5 @@
 /* Nutrient timing around training. The grams never add to the day: they come out of its target, which stays what
-   the plan and the carb distribution set. General guidance of this app, not Layne Norton's. In-session carbohydrate
+   the plan and the carb distribution set. General guidance of this app. In-session carbohydrate
    follows Thomas, Erdman & Burke 2016 (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada). */
 import { onClock } from './shift.ts';
 import { weight, type Demand, type Session, type Weights } from './training.ts';

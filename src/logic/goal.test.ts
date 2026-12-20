@@ -21,10 +21,10 @@ test('far from the goal gives a date', () => {
   assert.ok(v.eta && v.eta > '2027-01-01');
 });
 
-test('reached the goal points to reverse', () => {
+test('reached the goal points to maintenance', () => {
   const v = goalView({ kg: 130, by: '', from: 134 }, line(134, 1, 35), 'cut', '2026-11-14');
   assert.equal(v.state, 'reached');
-  assert.equal(v.to, 'reverse');
+  assert.equal(v.to, 'maintain');
 });
 
 test('three weeks before the selection the deficit stops', () => {

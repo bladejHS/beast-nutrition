@@ -12,7 +12,7 @@ import { buildReport } from './report.ts';
 const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.55, lifts: true };
 const woman: Profile = { sex: 'f', age: 45, heightCm: 165, weightKg: 90, bf: 36, activity: 1.375, lifts: true };
 const plan = (o: Partial<Parameters<typeof buildPlan>[1]> = {}): Plan => buildPlan(man, {
-  phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, carbShare: 0.6, maintenance: 2800, highDays: [], breaks: null, pace: 'c', ...o,
+  phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, maintenance: 2800, breaks: null, ...o,
 });
 const week: Training = { linked: true, week: FALLBACK_WEEK, log: {}, sleep: {} };
 
@@ -88,10 +88,13 @@ test('past days stay locked when the rest of the week is recalculated', () => {
 });
 
 test('no day goes under the calorie floor or to implausible carbs', () => {
-  const small = buildPlan({ ...woman, weightKg: 62, bf: 25 }, { phase: 'cut', startDate: '2026-11-02', ratePct: 1, carbShare: 0.5, maintenance: 1800, highDays: [], breaks: null, pace: 'c' });
+  const small = buildPlan({ ...woman, weightKg: 62, bf: 25 }, { phase: 'cut', startDate: '2026-11-02', ratePct: 1, maintenance: 1800, breaks: null });
   const days = weekFuel(small, '2026-11-02', demandOf, { high: 3, moderate: 1, low: 0.1, rest: 0.1 }, 'f');
   assert.ok(days.every((d) => d.c >= 50 && d.kcal >= 1190), JSON.stringify(days.map((d) => [d.c, d.kcal])));
-  assert.equal(reconcile(small, days).carbsFuel, reconcile(small, days).carbsPlan);
+  // a plan already at the floor: the floor and the HIGH day's cap at maintenance both win over the exact weekly total
+  assert.ok(days.every((d) => d.kcal <= small.maintenance));
+  const r = reconcile(small, days);
+  assert.ok(Math.abs(r.carbsFuel - r.carbsPlan) <= r.carbsPlan * 0.02, `${r.carbsFuel} vs ${r.carbsPlan}`);
 });
 
 test('training-day meals get more carbs around the session', () => {

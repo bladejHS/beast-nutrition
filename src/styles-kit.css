@@ -103,7 +103,7 @@ input:focus, select:focus, textarea:focus { border-color: #c3ef82 !important; bo
 /* five tabs and the + */
 .fz-nav { grid-template-columns: repeat(6, 1fr); }
 
-/* ── Suplimente (screens/supl.ts): violet for the book, amber for the studies ── */
+/* ── Suplimente (screens/supl.ts): violet for the tabs, amber for the studies ── */
 .sp-head { padding: 10px 2px 4px; }
 .sp-head h1 { margin: 0; font: 760 32px/1.05 var(--font); letter-spacing: -.02em; }
 .sp-head p { margin: 6px 0 0; color: var(--t3); font-size: 15px; }

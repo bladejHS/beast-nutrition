@@ -1,5 +1,5 @@
 /* Reads the training plan and log of HYBRID (through the cloud, see hybridfeed.ts) and rates each day.
-   The classes and thresholds below are this app's own rule, not Layne Norton's. */
+   The classes and thresholds below are this app's own rule. */
 import { readFeed, weekOf } from './hybridfeed.ts';
 
 export type Demand = 'high' | 'moderate' | 'low' | 'rest';

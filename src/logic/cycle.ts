@@ -1,6 +1,6 @@
 /* The week as the app sees it: the real training rated day by day, and the carbs of the protected plan shared
    out accordingly. Pure, so the rules about history can be tested. Past days never move. */
-import { type DayTarget, type Plan, type Sex } from './calc.ts';
+import { FIBER, type DayTarget, type Plan, type Sex } from './calc.ts';
 import { dayTarget, weekFuel, type Factors, type Frozen, type FuelDay } from './carbs.ts';
 import { addDays, mondayOf } from './review.ts';
 import type { Snap } from './store.ts';
@@ -61,7 +61,7 @@ export function cycleWeek(x: CycleIn, monday: string): { days: FuelDay[]; plans:
 /** The target of one day: a frozen day stays as it was, whatever changed since. */
 export function targetOn(x: CycleIn, date: string): DayTarget {
   const snap = x.snap[date];
-  if (date < x.today && snap) return { ...dayTarget(x.plan, date), c: snap.c, kcal: snap.kcal, p: snap.p, f: snap.f, fiberMin: Math.round(snap.kcal / 100), fiberMax: Math.round((snap.kcal / 1000) * 15) };
+  if (date < x.today && snap) return { ...dayTarget(x.plan, date), c: snap.c, kcal: snap.kcal, p: snap.p, f: snap.f, ...FIBER };
   if (!x.cycling) return dayTarget(x.plan, date);
   return cycleWeek(x, mondayOf(date)).days.find((d) => d.date === date)!;
 }

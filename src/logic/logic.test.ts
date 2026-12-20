@@ -1,39 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bfClass, bmrMuller, buildPlan, cutSetup, deficitFactor, dietBlocked, dietLength, fatTooLow, macrosFor, proteinG, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
+import { autoCarbShare, bmrMifflin, buildPlan, cutSetup, fatTooLow, macrosFor, predictedMaintenance, proteinG, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Week } from './review.ts';
+import { autoRate, earlyBreak, estimateBf, leanEnough } from './auto.ts';
 import { brandRowToFood, decodeIds, fold, parseDb, RO_DISHES, search, searchUsdaBrands, usdaBarcode, type BrandRow } from './foods.ts';
-import { entryFrom, parseBackup, rebuildOnBook, totals } from './store.ts';
+import { entryFrom, migrate, parseBackup, totals } from './store.ts';
 
 const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.55, lifts: true };
 const woman: Profile = { sex: 'f', age: 45, heightCm: 165, weightKg: 90, bf: 36, activity: 1.375, lifts: true };
 
-test('book example: Müller equation for the 85 kg man', () => {
-  const p: Profile = { ...man, weightKg: 100, bf: 15, age: 25 };
-  assert.equal(bmrMuller(p), 2087);
+test('Mifflin-St Jeor for a man and a woman', () => {
+  assert.equal(bmrMifflin(man), 1980);
+  assert.equal(bmrMifflin(woman), 1545);
+  assert.equal(predictedMaintenance(man), 3069);
 });
 
-test('book example: 100 kg man at 0.6% a week needs 558 kcal of deficit', () => {
-  assert.equal(deficitFactor(man), 930);
+test('the deficit is ~1000 kcal a day per kg lost a week', () => {
   const s = cutSetup(man, 2800, 0.6);
-  assert.equal(s.deficit, 558);
-  assert.equal(s.kcal, 2242);
+  assert.equal(s.deficit, 600);
+  assert.equal(s.kcal, 2200);
 });
 
-test('book example: 90 kg woman at 1% a week needs 922 kcal of deficit', () => {
-  assert.equal(bfClass('f', 36), 'over');
-  assert.equal(cutSetup(woman, 2350, 1).deficit, 922);
-});
-
-test('book example: 2242 kcal with 190 g protein at 60/40 gives 220 c and 65 f', () => {
-  const m = macrosFor(2242, 190, 0.6);
-  assert.deepEqual([m.c, m.f], [220, 65]);
-});
-
-test('protein follows lean mass, age and the deficit', () => {
+test('protein follows lean mass, age and the deficit (the table kept from Fat Loss Forever)', () => {
   assert.equal(proteinG(man, true), 185);
   assert.ok(proteinG(man, false) < proteinG(man, true));
   assert.equal(proteinG(woman, true), 170);
+});
+
+test('the split keeps fat at 20% of the calories or more', () => {
+  assert.equal(autoCarbShare(2800, 185), 0.55);
+  const kcal = 1700, p = 220;
+  const m = macrosFor(kcal, p, autoCarbShare(kcal, p));
+  assert.ok(!fatTooLow(m), JSON.stringify(m));
 });
 
 test('the safety floor stops an extreme target', () => {
@@ -42,36 +40,23 @@ test('the safety floor stops an extreme target', () => {
   assert.ok(s.floored);
 });
 
-test('no diet under 75% of predicted maintenance or 25 kcal/kg lean mass', () => {
-  assert.ok(dietBlocked(man, 1500));
-  assert.equal(dietBlocked(man, 2800), null);
-});
-
 const plan = (o: Partial<Parameters<typeof buildPlan>[1]> = {}): Plan => buildPlan(man, {
-  phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, carbShare: 0.6, maintenance: 2800,
-  highDays: [], breaks: null, pace: 'c', ...o,
+  phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, maintenance: 2800, breaks: null, ...o,
 });
 
-test('high days keep the weekly calories: book example 2800 and 2019', () => {
-  const p = plan({ highDays: [5, 6] });
-  const high = targetFor(p, '2026-11-07'), low = targetFor(p, '2026-11-02');
-  assert.equal(high.kcal, 2800);
-  assert.equal(low.kcal, 2019);
-  assert.equal(high.kind, 'high');
-});
-
-test('break weeks run at maintenance on schedule', () => {
+test('break weeks run at maintenance on schedule, and early breaks on their Monday', () => {
   const p = plan({ breaks: { on: 2, off: 1 } });
   assert.ok(!isBreakWeek(p, '2026-11-09'));
   assert.ok(isBreakWeek(p, '2026-11-16'));
   assert.equal(targetFor(p, '2026-11-16').kcal, 2800);
   assert.ok(!isBreakWeek(p, '2026-11-23'));
+  const q = plan({ extraBreaks: ['2026-11-30'] });
+  assert.ok(isBreakWeek(q, '2026-12-03'));
 });
 
-test('fiber is 10 to 15 g per 1000 kcal', () => {
+test('fiber is 25 to 35 g a day', () => {
   const t = targetFor(plan(), '2026-11-02');
-  assert.equal(t.fiberMin, 22);
-  assert.equal(t.fiberMax, 34);
+  assert.deepEqual([t.fiberMin, t.fiberMax], [25, 35]);
 });
 
 test('adjustments touch carbs and fat only', () => {
@@ -79,6 +64,25 @@ test('adjustments touch carbs and fat only', () => {
   assert.equal(m.p, 175);
   assert.equal(m.c, 95);
   assert.equal(m.f, 33);
+});
+
+test('the rate follows the body fat, and the body fat follows the scale', () => {
+  assert.equal(autoRate('m', 32), 1);
+  assert.equal(autoRate('m', 20), 0.75);
+  assert.equal(autoRate('m', 12), 0.5);
+  assert.equal(autoRate('f', 33), 1);
+  // 134 kg at 32%: 42.9 kg of fat; 20 kg lost, three quarters fat, leaves 27.9 kg in 114 kg
+  assert.equal(estimateBf({ kg: 134, bf: 32 }, 114), 24.5);
+  assert.ok(leanEnough('m', 11) && !leanEnough('m', 13));
+});
+
+test('an early break when the check-in shows the diet wearing the user down, not in the first 3 weeks', () => {
+  const p = plan({ startDate: '2026-11-02' });
+  const no = () => false;
+  assert.equal(earlyBreak(p, '2026-12-02', { hunger: 2 }, no), '2026-11-30');
+  assert.equal(earlyBreak(p, '2026-12-02', { hunger: 6 }, no), null);
+  assert.equal(earlyBreak(p, '2026-11-12', { energy: 2 }, no), null);
+  assert.equal(earlyBreak(p, '2026-12-02', { mood: 3 }, (d) => d === '2026-11-16'), null);
 });
 
 const weeks = (...avgs: number[]): Week[] => avgs.map((avg, i) => ({ start: addDays('2026-11-02', i * 7), avg, n: 7 }));
@@ -90,11 +94,14 @@ test('weekly averages need finished weeks with 3 weigh-ins', () => {
   assert.equal(mondayOf('2026-11-08'), '2026-11-02');
 });
 
-test('one slow week is not a plateau, two are, and protein is untouched', () => {
+test('one slow week is not a plateau, two are, and every step is 5%', () => {
   assert.equal(review(plan(), weeks(100, 99.9), {}).level, 'watch');
   const r = review(plan(), weeks(100, 99.9, 99.8), {});
   assert.equal(r.title, 'Platou real');
   assert.equal(r.pct, -5);
+  const p = plan();
+  p.adjustments = [{ date: '2026-11-02', pct: -5, note: '', from: 0, to: 0 }];
+  assert.equal(review(p, weeks(100, 99.9, 99.8), {}).pct, -5);
 });
 
 test('low adherence comes before cutting calories', () => {
@@ -104,15 +111,9 @@ test('low adherence comes before cutting calories', () => {
   assert.equal(r.pct, undefined);
 });
 
-test('a failed 15% step points to a reverse diet', () => {
-  const p = plan();
-  p.adjustments = [{ date: '2026-11-02', pct: -15, note: '', from: 0, to: 0 }];
-  assert.ok(review(p, weeks(100, 99.9, 99.8), {}).suggestReverse);
-});
-
 test('on pace there is nothing to change; over 1% two weeks in a row slows down', () => {
   assert.equal(review(plan(), weeks(100, 99.5), {}).level, 'good');
-  // ch. 10: one fast week is mostly water, so the first one only warns
+  // one fast week is mostly water, so the first one only warns
   assert.equal(review(plan(), weeks(100, 98.5), {}).pct, undefined);
   assert.equal(review(plan(), weeks(100, 98.8, 97.5), {}).pct, 5);
 });
@@ -132,20 +133,10 @@ test('hips going down hold the cut like the waist does', () => {
   assert.equal(r.pct, undefined);
 });
 
-test('a reverse past the predicted maintenance by 10% suggests ending it', () => {
-  const p = plan({ phase: 'reverse', maintenance: 3100 });
-  const r = review(p, weeks(80, 80.05), {}, 2800);
-  assert.ok(r.suggestMaintain);
-  assert.equal(r.pct, undefined);
-});
-
-test('diet length follows the book: fat to lose over the share of the loss that is fat', () => {
-  const p: Profile = { ...man, weightKg: 100, bf: 30, lifts: true };
-  const len = dietLength(p, 20, 1)!;
-  assert.equal(Math.round(len.fatKg), 10);
-  // obese man who lifts: ~92% of the loss is fat (Table 1, ch. 6)
-  assert.equal(len.weeks, Math.ceil(10 / 0.92));
-  assert.equal(dietLength(p, 35, 1), null);
+test('maintenance holds within 0.5% and corrects by 5% outside it', () => {
+  const p = plan({ phase: 'maintain' });
+  assert.equal(review(p, weeks(80, 80.2), {}).level, 'good');
+  assert.equal(review(p, weeks(80, 81), {}).pct, -5);
 });
 
 test('fat under 20% of the calories is flagged', () => {
@@ -153,31 +144,28 @@ test('fat under 20% of the calories is flagged', () => {
   assert.ok(!fatTooLow({ kcal: 2000, p: 200, c: 200, f: 60 }));
 });
 
-test('a save from the old engine is rebuilt on the book', () => {
-  const d: Parameters<typeof rebuildOnBook>[0] = {
-    v: 1, profile: { ...man, activity: 1.6 }, plan: { ...plan(), carbShare: 0.83, ratePct: 1.4 },
-    viada: { engine: 'viada', answers: { knownTdee: 3100 } }, physio: {}, pilot: { on: false, log: [] },
-  };
-  rebuildOnBook(d, '2026-12-20');
-  assert.ok(!('viada' in d) && !('physio' in d) && !('pilot' in d));
+test('a plan from before is rebuilt: a reverse becomes maintenance at its calories, a cut gets the app\'s rate and breaks', () => {
+  // a save as JSON, the way it is read: an older plan has no macroRate
+  const saved = (o: object): Parameters<typeof migrate>[0] => JSON.parse(JSON.stringify(o));
+  const { macroRate: _r, ...before } = plan();
+  const d = saved({ v: 1, profile: { ...man, activity: 1.6 }, viada: {}, physio: {}, plan: { ...before, phase: 'reverse', macros: { kcal: 2500, p: 180, c: 250, f: 80 }, pace: 'm', highDays: [] } });
+  migrate(d, '2026-12-20');
+  assert.ok(!('viada' in d) && !('physio' in d));
   assert.equal(d.profile!.activity, 1.55);
-  assert.equal(d.plan!.maintenance, 3100);
-  assert.equal(d.plan!.carbShare, 0.6);
-  assert.equal(d.plan!.ratePct, 1);
+  assert.equal(d.plan!.phase, 'maintain');
+  assert.equal(d.plan!.maintenance, 2500);
   assert.equal(d.rebuilt, '2026-12-20');
-  const fresh: Parameters<typeof rebuildOnBook>[0] = { v: 1, profile: man, plan: plan() };
-  rebuildOnBook(fresh, '2026-12-20');
+  const cut = saved({ v: 1, profile: { ...man, bf: 30 }, plan: { ...before, ratePct: 0.4 } });
+  migrate(cut, '2026-12-20');
+  assert.equal(cut.plan!.ratePct, 1);
+  assert.deepEqual(cut.plan!.breaks, { on: 6, off: 1 });
+  const fresh: Parameters<typeof migrate>[0] = { v: 1, profile: man, plan: plan() };
+  migrate(fresh, '2026-12-20');
   assert.equal(fresh.rebuilt, undefined);
 });
 
-test('reverse adds calories inside the range and holds above it', () => {
-  const p = plan({ phase: 'reverse' });
-  assert.equal(review(p, weeks(80, 80.05), {}).pct, 3.5);
-  assert.equal(review(p, weeks(80, 80.4), {}).pct, undefined);
-});
-
 test('maintenance from data', () => {
-  assert.equal(maintenanceFromData(1770, 0.54, 930), 2272);
+  assert.equal(maintenanceFromData(1770, 0.54), 2310);
 });
 
 const db = parseDb({

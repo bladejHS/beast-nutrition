@@ -1,7 +1,7 @@
-/* Carb cycling: moves carbohydrates between the days of one week. It is NOT from Fat Loss Forever.
+/* Carb cycling: moves carbohydrates between the days of one week, on by default (2026-12-20).
    Calories, protein and fat come from calc.ts untouched; only the carbs change day to day, and the
    week's total carbs and calories stay equal to the plan, as long as no day has to leave its band. */
-import { isBreakWeek, kcalFloor, targetFor, type DayTarget, type Macros, type Plan, type Sex } from './calc.ts';
+import { FIBER, isBreakWeek, kcalFloor, targetFor, type DayTarget, type Macros, type Plan, type Sex } from './calc.ts';
 import { addDays } from './review.ts';
 import type { Demand } from './training.ts';
 
@@ -36,14 +36,13 @@ const MIN_CARBS = 50;
 /** Carbs that make the macros add up to the calories: calc.ts rounds each macro to 5 g, which alone can miss by 30 kcal a day. */
 export const exactCarbs = (m: Macros) => Math.max(0, Math.round((m.kcal - m.p * 4 - m.f * 9) / 4));
 
-const fibre = (kcal: number) => ({ fiberMin: Math.round(kcal / 100), fiberMax: Math.round((kcal / 1000) * 15) });
 
 /** One day of the plan, with macros that add up exactly. Only the carbs move, by a few grams; protein and fat stay. */
 export function dayTarget(plan: Plan, date: string): DayTarget {
   const t = targetFor(plan, date);
   const c = exactCarbs(t);
   const kcal = t.p * 4 + c * 4 + t.f * 9;
-  return { ...t, c, kcal, ...fibre(kcal) };
+  return { ...t, c, kcal, ...FIBER };
 }
 
 /** How far a day's carbs may move from the plan, as multiples of it: the factors, plus a margin for evening out the week. */
@@ -118,11 +117,11 @@ export function weekFuel(plan: Plan, monday: string, demand: (date: string) => D
     if (l) {
       const p = l.p ?? t.p, f = l.f ?? t.f;
       const kcal = p * 4 + l.c * 4 + f * 9;
-      return { ...t, ...fibre(kcal), date, demand: demand(date), c: l.c, p, f, kcal, shift: l.c - l.base, planC: l.base, fixed: true, prefuel: false };
+      return { ...t, ...FIBER, date, demand: demand(date), c: l.c, p, f, kcal, shift: l.c - l.base, planC: l.base, fixed: true, prefuel: false };
     }
     const c = carbs.get(i)!;
     const kcal = t.p * 4 + c * 4 + t.f * 9;
-    return { ...t, ...fibre(kcal), date, demand: demand(date), c, kcal, shift: c - t.c, planC: t.c, fixed: false, prefuel: lifted(date) };
+    return { ...t, ...FIBER, date, demand: demand(date), c, kcal, shift: c - t.c, planC: t.c, fixed: false, prefuel: lifted(date) };
   });
 }
 

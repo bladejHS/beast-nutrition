@@ -251,7 +251,6 @@ const CHAPTER: Record<string, [string, string]> = {
   cut: ['Deficit', 'Slăbești: caloriile sub menținere, proteinele sus, cântarul în fiecare dimineață.'],
   break: ['Pauză de dietă', 'O săptămână la menținere: refaci energia și hormonii, apoi deficitul continuă mai ușor.'],
   maintain: ['Menținere', 'Ții greutatea câștigată: aceleași obiceiuri, calorii la nivelul consumului.'],
-  reverse: ['Reverse diet', 'Urci caloriile treptat, săptămână de săptămână, fără să pui grăsime înapoi.'],
 };
 
 /** Once per chapter: when the diet's phase changes, or a diet break starts or ends, a title card. */

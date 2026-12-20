@@ -11,7 +11,7 @@ import { classify, DEFAULT_RULES, DEFAULT_WEIGHTS, readTraining, sessionStatus, 
 import { OLD_WEEK as FALLBACK_WEEK } from './oldweek.testdata.ts';
 
 const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.55, lifts: true };
-const plan = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, carbShare: 0.7, maintenance: 2800, highDays: [], breaks: null, pace: 'c' });
+const plan = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, maintenance: 2800, breaks: null });
 const week: Training = { linked: true, week: FALLBACK_WEEK, log: {}, sleep: {} };
 const MONDAY = '2026-11-02', THURSDAY = '2026-11-05';
 const input = (o: Partial<CycleIn> = {}): CycleIn => ({ plan, sex: 'm', cycling: true, factors: DEFAULT_FACTORS, rules: DEFAULT_RULES, overrides: {}, snap: {}, today: MONDAY, training: week, ...o });
@@ -255,8 +255,8 @@ test('a backup from an older version gets the new settings', () => {
 });
 
 test('a day\'s macros add up to its calories, whatever the rounding of the plan', () => {
-  for (const maintenance of [2000, 2317, 2803, 3111]) for (const carbShare of [0.5, 0.55, 0.6, 0.7]) for (const ratePct of [0.4, 0.7, 1]) {
-    const q = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct, carbShare, maintenance, highDays: [], breaks: null, pace: 'c' });
+  for (const maintenance of [2000, 2317, 2803, 3111]) for (const ratePct of [0.4, 0.7, 1]) {
+    const q = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct, maintenance, breaks: null });
     const t = dayTarget(q, MONDAY);
     assert.equal(t.kcal, t.p * 4 + t.c * 4 + t.f * 9);
     assert.ok(Math.abs(t.kcal - q.macros.kcal) <= 2, `${t.kcal} of ${q.macros.kcal}`);
@@ -266,9 +266,9 @@ test('a day\'s macros add up to its calories, whatever the rounding of the plan'
   }
 });
 
-test('fibre follows the calories of the day, not of the plan', () => {
+test('fibre is 25–35 g every day of the cycle', () => {
   const days = cycleWeek(input(), MONDAY).days;
-  for (const d of days) { assert.equal(d.fiberMin, Math.round(d.kcal / 100)); assert.equal(d.fiberMax, Math.round((d.kcal / 1000) * 15)); }
+  for (const d of days) assert.deepEqual([d.fiberMin, d.fiberMax], [25, 35]);
 });
 
 test('an easy day before a HIGH day gets a moderate share, and the week stays the same', () => {

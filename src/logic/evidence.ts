@@ -1,8 +1,7 @@
 /* The evidence review of December 2026 that the user brought in (2026-12-20): carb cycling, the strongest fat-loss
-   levers and how to measure them. It sits next to "Fat Loss Forever", never over it: the book still sets calories,
-   protein, the rate and the weekly decisions. What is new here is what the book leaves open: sleep hours, steps, the
-   waist against height, a planned free meal, how far the scale moves on glycogen, and the supplements and medicines
-   studied since. Pure data and rules, so the thresholds can be tested. */
+   levers and how to measure them. The plan's own rules are in calc.ts, review.ts and auto.ts; this file holds the rest:
+   sleep hours, steps, the waist against height, a planned free meal, how far the scale moves on glycogen, and the
+   supplements and medicines studied. Pure data and rules, so the thresholds can be tested. */
 import type { Sex } from './calc.ts';
 
 /** ISSN: 3–6 mg/kg for performance, the usual ceiling 400 mg a day. */
@@ -30,7 +29,7 @@ export function waistRisk(sex: Sex, waistCm: number, heightCm: number): WaistRis
   return { whtr, level, text };
 }
 
-/** What the week's sleep and steps say, as advice; neither stops a decision of the book. */
+/** What the week's sleep and steps say, as advice; neither stops a weekly decision. */
 export function habitNotes(c: { sleepH?: number; steps?: number } | undefined): string[] {
   const out: string[] = [];
   if (c?.sleepH != null && c.sleepH < SLEEP_MIN_H) {
@@ -73,8 +72,13 @@ export const METHODS: Method[] = [
 
 export interface ExtraSupl { name: string; effect: string; dose: string; level: string }
 
-/** Supplements the book does not cover, or covers differently, with the meta-analysis numbers. */
-export const EXTRA_SUPL: ExtraSupl[] = [
+/** Caffeine for the session: 3 mg per kg, to the nearest 25 mg, never past 400 mg a day. */
+export const caffeineMg = (kg: number) => Math.min(CAFFEINE_DAY_MAX, Math.round((kg * 3) / 25) * 25);
+
+/** The review's supplement table, with the meta-analysis numbers. */
+export const SUPPLEMENTS: ExtraSupl[] = [
+  { name: 'Pudră proteică (zer, cazeină, vegetală)', effect: 'Indirect, dar puternic: te ajută să atingi proteina zilei cu calorii puține și ține de foame.', dose: '20–30 g pe porție, când îți lipsește proteina.', level: 'Ridicată, ca sprijin' },
+  { name: 'Creatină monohidrat', effect: 'Nu arde grăsime; ține forța și mușchii în deficit. Apa pe care o trage în mușchi strică citirea pe cântarele cu impedanță și la DEXA.', dose: '3–5 g pe zi.', level: 'Ridicată, pentru antrenament' },
   { name: 'Extract de ceai verde (catechine, EGCG)', effect: '−0,65 kg și −1,1 cm talie în medie (20 de studii, 3–24 săptămâni).', dose: '400–500 mg EGCG pe zi, cu mâncare.', level: 'Moderată, efect mic' },
   { name: 'Extract de cafea verde', effect: '−1,3 kg în medie, în studii scurte și mici.', dose: 'Cum scrie pe produs; studiile au sub 12 săptămâni.', level: 'Moderată, efect mic' },
   { name: 'CLA', effect: '−0,7 kg greutate în 15 studii; relevanța e incertă.', dose: '—', level: 'Scăzută–moderată' },

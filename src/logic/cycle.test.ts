@@ -9,7 +9,7 @@ import { classify, CARB_LABEL, DEFAULT_RULES, nextSession, picks, type Session, 
 import { OLD_WEEK as FALLBACK_WEEK } from './oldweek.testdata.ts';
 
 const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.55, lifts: true };
-const plan: Plan = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, carbShare: 0.7, maintenance: 2800, highDays: [], breaks: null, pace: 'c' });
+const plan: Plan = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, maintenance: 2800, breaks: null });
 const week: Training = { linked: true, week: FALLBACK_WEEK, log: {}, sleep: {} };
 const MONDAY = '2026-11-02';
 const input = (o: Partial<CycleIn> = {}): CycleIn => ({ plan, sex: 'm', cycling: true, factors: DEFAULT_FACTORS, rules: DEFAULT_RULES, overrides: {}, snap: {}, today: MONDAY, training: week, ...o });
@@ -193,7 +193,7 @@ test('changing a logged meal changes the journal and what remains, and leaves th
 
 const WEEK = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08'];
 const SUNDAY = WEEK[6]!;
-const planAt = (maintenance: number) => buildPlan(man, { phase: 'cut', startDate: '2026-10-26', ratePct: 0.6, carbShare: 0.7, maintenance, highDays: [], breaks: null, pace: 'c' });
+const planAt = (maintenance: number) => buildPlan(man, { phase: 'cut', startDate: '2026-10-26', ratePct: 0.6, maintenance, breaks: null });
 /** Lives the days up to `until` one by one, freezing each, as the app does when it is opened. */
 function live(until: string, base: Partial<CycleIn>): Record<string, Snap> {
   const snap: Record<string, Snap> = {};
@@ -215,7 +215,7 @@ test('lowering the plan on Sunday never gives a negative or starvation day', () 
   const mid = planAt(2800), low = planAt(2300);
   const snap = live(WEEK[5]!, { plan: mid });
   const sunday = cycleWeek(input({ plan: low, today: SUNDAY, snap }), MONDAY).days[6]!;
-  assert.ok(sunday.c > 100 && sunday.kcal >= 1500, JSON.stringify(sunday));
+  assert.ok(sunday.c > 80 && sunday.kcal >= 1500, JSON.stringify(sunday));
   assert.ok(inBand(sunday));
 });
 

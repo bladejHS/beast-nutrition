@@ -90,7 +90,7 @@ test('a swap keeps the food rules: oats only with whey, sweet and savory apart',
 
 test('steps of the plan can be replayed on a recalculated plan', () => {
   const p: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.55, lifts: true };
-  const plan = buildPlan(p, { phase: 'cut', startDate: '2026-01-05', ratePct: 0.6, carbShare: 0.7, maintenance: 2800, highDays: [], breaks: null, pace: 'c' });
+  const plan = buildPlan(p, { phase: 'cut', startDate: '2026-01-05', ratePct: 0.6, maintenance: 2800, breaks: null });
   const replayed = [-5, -10].reduce((m, pct) => shiftCarbsFat(m, pct), plan.macros);
   assert.ok(replayed.kcal < plan.macros.kcal * 0.92);
   assert.equal(replayed.p, plan.macros.p);

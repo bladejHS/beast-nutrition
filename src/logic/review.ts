@@ -1,12 +1,14 @@
-/* Weekly check-in decisions, from chapters 10 and 11 of "Fat Loss Forever". */
-import { isBreakWeek, type Pace, type Plan } from './calc.ts';
+/* Weekly check-in decisions (2026-12-20, the evidence review of December 2026): judged on two finished weeks of
+   averages, never on one weigh-in; the rate stays between 0.5 and 1% a week; a stall is checked for water before any
+   cut (a period, short sleep, stress, a waist that still drops). Every step is 5% of carbs and fat; protein stays. */
+import { isBreakWeek, KCAL_PER_KG_WEEK, type Plan } from './calc.ts';
 
 export interface Week { start: string; avg: number; n: number }
 
 export interface CheckIn {
   waist?: number; hips?: number; bf?: number;
   adherence?: number; energy?: number; strength?: number; hunger?: number; mood?: number; stress?: number; sleep?: number;
-  /** Ch. 10: a period in the week can hide 2–4% of the weight in water. */
+  /** A period in the week can hide 2–4% of the weight in water. */
   period?: boolean;
   /** Weekly averages from the phone or watch: hours of sleep a night, steps a day. */
   sleepH?: number; steps?: number;
@@ -21,8 +23,6 @@ export interface Review {
   /** Proposed change to carbs and fat, percent. */
   pct?: number;
   note?: string;
-  suggestReverse?: boolean;
-  suggestMaintain?: boolean;
 }
 
 export const addDays = (date: string, n: number) => {
@@ -33,7 +33,7 @@ export const addDays = (date: string, n: number) => {
 
 export const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7));
 
-/** Finished weeks with at least 3 weigh-ins (the book's minimum), oldest first. */
+/** Finished weeks with at least 3 weigh-ins, oldest first. */
 export function finishedWeeks(weights: Record<string, number>, today: string): Week[] {
   const map = new Map<string, number[]>();
   for (const [d, kg] of Object.entries(weights)) {
@@ -49,22 +49,7 @@ export function finishedWeeks(weights: Record<string, number>, today: string): W
 
 const consecutive = (a: Week, b: Week) => addDays(a.start, 7) === b.start;
 
-/** Next step of the ladder: 5, 10, 15; a step that worked is retried 2.5 lower. */
-export function nextCut(plan: Plan, weeks: Week[]): { pct: number; exhausted: boolean } {
-  const last = plan.adjustments.filter((a) => a.pct < 0).at(-1);
-  if (!last) return { pct: 5, exhausted: false };
-  const size = Math.abs(last.pct);
-  const after = weeks.filter((w) => w.start >= mondayOf(last.date));
-  const target = (w: Week) => (w.avg * plan.ratePct) / 100;
-  const worked = after.slice(1).some((w, i) => after[i]!.avg - w.avg >= target(w) * 0.5);
-  if (worked) return { pct: Math.max(5, size - 2.5), exhausted: false };
-  return size >= 15 ? { pct: 15, exhausted: true } : { pct: Math.min(15, size + 5), exhausted: false };
-}
-
-const REVERSE_LIMIT: Record<Pace, number> = { c: 0.2, m: 0.35, a: 0.5 };
-export const REVERSE_STEP: Record<Pace, number> = { c: 3.5, m: 6.5, a: 10 };
-
-/** Ch. 10: what makes a stall look like a plateau when it is not one. Each asks for one more check-in, not a cut. */
+/** What makes a stall look like a plateau when it is not one. Each asks for one more check-in, not a cut. */
 export function falsePlateau(c: CheckIn | undefined): string | null {
   if (!c) return null;
   if (c.period) return 'Ai avut menstruația săptămâna asta: retenția de apă poate ascunde 2–4% din greutate.';
@@ -74,7 +59,7 @@ export function falsePlateau(c: CheckIn | undefined): string | null {
   return null;
 }
 
-export function review(plan: Plan, weeks: Week[], checkins: Record<string, CheckIn>, predicted?: number): Review {
+export function review(plan: Plan, weeks: Week[], checkins: Record<string, CheckIn>): Review {
   const wait: Review = {
     level: 'wait', title: 'Strângem date',
     body: 'Decizia vine din media săptămânii. Sunt necesare două săptămâni încheiate la rând, fiecare cu cel puțin 3 cântăriri.',
@@ -84,17 +69,6 @@ export function review(plan: Plan, weeks: Week[], checkins: Record<string, Check
   const lost = a.avg - b.avg;
   const changePct = (lost / a.avg) * 100;
   const diff = `Media a trecut de la ${a.avg.toFixed(1)} la ${b.avg.toFixed(1)} kg.`;
-
-  if (plan.phase === 'reverse') {
-    const gain = -changePct;
-    const three = weeks.slice(-4);
-    const rising = three.length === 4 && three.every((w, i) => i === 0 || (consecutive(three[i - 1]!, w) && w.avg > three[i - 1]!.avg));
-    if (gain > REVERSE_LIMIT[plan.pace]) return { level: 'watch', title: 'Ținem caloriile o săptămână', body: `${diff} Creșterea de ${gain.toFixed(2)}% e peste limita aleasă. Poate fi doar o fluctuație, așa că mai așteptăm o săptămână.` };
-    if (rising) return { level: 'watch', title: 'Încetinim', body: `${diff} Greutatea crește de 3 săptămâni la rând, chiar dacă fiecare creștere e mică. Pauză de o săptămână.` };
-    // ch. 11: the reverse has done its job once intake is past the predicted maintenance, ideally by 10–20%
-    if (predicted && plan.macros.kcal >= predicted * 1.1) return { level: 'good', title: 'Reverse-ul și-a făcut treaba', body: `${diff} Mănânci ${Math.round(plan.macros.kcal)} kcal, peste necesarul prezis de ${Math.round(predicted)} kcal. Poți trece la menținere sau, după cel puțin 0,4% pe săptămână ca ritm, la o nouă slăbire.`, suggestMaintain: true };
-    return { level: 'act', title: 'Adăugăm calorii', body: `${diff} Greutatea e în limita acceptată.`, pct: REVERSE_STEP[plan.pace], note: 'Reverse: creștere săptămânală' };
-  }
 
   if (plan.phase === 'maintain') {
     if (Math.abs(changePct) <= 0.5) return { level: 'good', title: 'Menținere stabilă', body: `${diff} Rămâi la aceleași cifre.` };
@@ -108,7 +82,7 @@ export function review(plan: Plan, weeks: Week[], checkins: Record<string, Check
   }
   const target = (a.avg * plan.ratePct) / 100;
   const c = weeks.at(-3);
-  // ch. 10: never change after a single week; the first one is mostly water, so "too fast" needs two in a row
+  // never change after a single week; the first one is mostly water, so "too fast" needs two in a row
   const fastBefore = !!c && consecutive(c, a) && ((c.avg - a.avg) / c.avg) * 100 > 1;
   if (changePct > 1 && !fastBefore) return { level: 'watch', title: 'O săptămână foarte rapidă', body: `${diff} Ai slăbit ${changePct.toFixed(2)}%, peste 1%. La început e mai ales apă; dacă se repetă săptămâna viitoare, adăugăm calorii.` };
   if (changePct > 1) return { level: 'act', title: 'Mergi prea repede', body: `${diff} Ai slăbit ${changePct.toFixed(2)}% într-o săptămână, peste limita de 1%.`, pct: 5, note: 'Ritm peste 1% pe săptămână' };
@@ -132,16 +106,8 @@ export function review(plan: Plan, weeks: Week[], checkins: Record<string, Check
   }
   const why = falsePlateau(checkins[b.start]);
   if (why) return { level: 'watch', title: 'Poate fi un platou fals', body: `${diff} ${why} Mai așteptăm un check-in înainte să tăiem.` };
-  const step = nextCut(plan, weeks);
-  if (step.exhausted) {
-    return { level: 'act', suggestReverse: true, title: 'Mergi spre reverse diet', body: `${diff} Nici −15% la carbohidrați și grăsimi nu a mișcat cântarul. Metabolismul are nevoie de timp, nu de și mai puțină mâncare.` };
-  }
-  return {
-    level: 'act', title: 'Platou real',
-    body: `${diff} Două verificări la rând sub 50% din țintă. Platoul e normal: reduci carbohidrații și grăsimile cu ${step.pct}%, proteina rămâne${step.pct === 5 ? ', și adaugi 5% timp de mișcare pe săptămână' : ''}.`,
-    pct: -step.pct, note: 'Platou',
-  };
+  return { level: 'act', title: 'Platou real', body: `${diff} Două verificări la rând sub 50% din țintă, fără o cauză de apă. Carbohidrații și grăsimile scad cu 5%, proteina rămâne. Ține și pașii la 8.000–10.000 pe zi.`, pct: -5, note: 'Platou' };
 }
 
-/** Ch. 11: maintenance estimated from what actually happened. */
-export const maintenanceFromData = (avgIntake: number, weeklyLossKg: number, factor: number) => Math.round(avgIntake + weeklyLossKg * factor);
+/** Maintenance from what was eaten and what the scale did: every kg lost a week is ~1000 kcal a day under it. */
+export const maintenanceFromData = (avgIntake: number, weeklyLossKg: number) => Math.round(avgIntake + weeklyLossKg * KCAL_PER_KG_WEEK);

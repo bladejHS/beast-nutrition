@@ -8,7 +8,7 @@
  * Sources: Wegovy SmPC/label (0.25 → 0.5 → 1 → 1.7 → 2.4 mg weekly, ≥4 weeks per step; 7.2 mg approved 2026-03 only
  * after ≥4 weeks tolerated at 2.4); STEP 1 (Wilding 2021: −14.9 % at 68 weeks; DEXA substudy, lean mass about a third
  * to 45 % of the loss without training); STEP 1 extension (Wilding 2022: two thirds of the loss regained a year after
- * stopping); SELECT (Lincoff 2023, cardiovascular outcomes); Norton on lean mass vs muscle mass (25–40 % of the loss
+ * stopping); SELECT (Lincoff 2023, cardiovascular outcomes); lean mass vs muscle mass (25–40 % of the loss
  * is lean mass on diet alone without resistance training, so the GLP-1 figure is not drug-specific); Garvey 2022
  * (maintenance); ISSN 2017 and Helms 2014 for the protein floor in a deficit. */
 import type { Sex } from './calc.ts';

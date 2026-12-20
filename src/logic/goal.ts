@@ -85,10 +85,10 @@ export function goalView(g: Goal, points: TrendPoint[], phase: Phase, today: str
   if (phase !== 'cut') {
     const centre = g.hold ?? Math.max(g.kg, Math.min(now, start));
     const lo = centre - BAND, hi = centre + BAND;
-    const head = phase === 'reverse' ? 'Reverse diet' : 'Menținere';
+    const head = 'Menținere';
     if (now > hi) return { ...base, state: 'above', title: `${head}: peste bandă`, text: `Trendul e ${kg(now)} kg, cu ${kg(now - hi)} kg peste banda ${kg(lo)}–${kg(hi)} kg. Nu e o dietă nouă: o săptămână cu 5–10% mai puțin la carbohidrați și grăsimi, apoi vezi trendul din nou.` };
     if (now < lo) return { ...base, state: 'below', title: `${head}: sub bandă`, text: `Trendul e ${kg(now)} kg, sub banda ${kg(lo)}–${kg(hi)} kg. Dacă nu vrei să mai slăbești, urcă puțin caloriile.` };
-    return { ...base, state: 'band', title: `${head}: în bandă`, text: `Trendul e ${kg(now)} kg, în banda ${kg(lo)}–${kg(hi)} kg.${phase === 'reverse' ? ' Cât timp rămâne aici, caloriile pot urca pas cu pas.' : ' Ce faci acum ține.'}` };
+    return { ...base, state: 'band', title: `${head}: în bandă`, text: `Trendul e ${kg(now)} kg, în banda ${kg(lo)}–${kg(hi)} kg. Ce faci acum ține.` };
   }
 
   const left = Math.max(0, now - g.kg);
@@ -97,10 +97,10 @@ export function goalView(g: Goal, points: TrendPoint[], phase: Phase, today: str
   const eta = rate && rate > 0.05 && left > 0 ? addDays(today, Math.round((left / rate) * 7)) : null;
   const v = { ...base, left, done, eta };
 
-  if (left <= 0) return { ...v, state: 'reached', to: 'reverse', title: 'Ai ajuns la țintă', text: `Trendul e ${kg(now)} kg, ținta era ${kg(g.kg)} kg. Ieși din deficit acum, fără o săptămână de sărbătoare: reverse diet urcă caloriile pas cu pas până la menținere, iar greutatea rămâne într-o bandă de ±${kg(BAND)} kg.` };
-  if (weeksToBy != null && stopWeeks(g) > 0 && weeksToBy <= stopWeeks(g)) return { ...v, state: 'stop', to: 'reverse', title: 'Oprește deficitul înaintea selecției', text: `Selecția e în ${Math.max(1, Math.round(weeksToBy))} ${Math.round(weeksToBy) === 1 ? 'săptămână' : 'săptămâni'}. Probele le dai la menținere, cu glicogenul plin și forța întreagă, nu din deficit. Ce a mai rămas din țintă (${kg(left)} kg) continui după.` };
+  if (left <= 0) return { ...v, state: 'reached', to: 'maintain', title: 'Ai ajuns la țintă', text: `Trendul e ${kg(now)} kg, ținta era ${kg(g.kg)} kg. Aplicația te scoate din deficit direct la mențineri, fără reverse diet (în primul studiu randomizat, reverse-ul nu a ținut greutatea mai bine), iar greutatea rămâne într-o bandă de ±${kg(BAND)} kg.` };
+  if (weeksToBy != null && stopWeeks(g) > 0 && weeksToBy <= stopWeeks(g)) return { ...v, state: 'stop', to: 'maintain', title: 'Oprește deficitul înaintea selecției', text: `Selecția e în ${Math.max(1, Math.round(weeksToBy))} ${Math.round(weeksToBy) === 1 ? 'săptămână' : 'săptămâni'}. Probele le dai la menținere, cu glicogenul plin și forța întreagă, nu din deficit. Ce a mai rămas din țintă (${kg(left)} kg) continui după.` };
   if (weeksToBy != null && eta && gap(eta, g.by) < stopWeeks(g) * 7) return { ...v, state: 'late', title: stopWeeks(g) ? 'Ținta trece de selecție' : 'Ținta trece de dată', text: `La ritmul de acum (${kg(rate!)} kg pe săptămână) ajungi la ${kg(g.kg)} kg pe ${dateRo(eta)}. ${stopWeeks(g) ? `Deficitul se oprește cu ${STOP_WEEKS} săptămâni înaintea selecției, deci la probe vei avea în jur de` : 'Pe data ta ai avea în jur de'} ${kg(Math.max(g.kg, now - rate! * Math.max(0, weeksToBy - stopWeeks(g))))} kg. Caloriile se ajustează ca să prinzi data, fără să treacă de limita sigură de slăbire.` };
-  if (left <= 3) return { ...v, state: 'close', title: `Mai ai ${kg(left)} kg`, text: `Aproape. Când trendul trece de ${kg(g.kg)} kg, aplicația îți propune ieșirea din deficit.${eta ? ` La ritmul de acum: pe ${dateRo(eta)}.` : ''}` };
+  if (left <= 3) return { ...v, state: 'close', title: `Mai ai ${kg(left)} kg`, text: `Aproape. Când trendul trece de ${kg(g.kg)} kg, aplicația te scoate singură din deficit.${eta ? ` La ritmul de acum: pe ${dateRo(eta)}.` : ''}` };
   return { ...v, state: 'far', title: `Mai ai ${kg(left)} kg`, text: eta ? `La ritmul de acum (${kg(rate!)} kg pe săptămână) ajungi pe ${dateRo(eta)}.` : 'Ritmul se vede după două săptămâni de cântăriri.' };
 }
 

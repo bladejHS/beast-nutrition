@@ -13,7 +13,7 @@ export function sweatRate(t: Pick<SweatTest, 'pre' | 'post' | 'fluidL' | 'urineL
   const rate = sweatLoss(t) / t.hours;
   return rate >= 0 ? rate : null;
 }
-/** General guide of 35 ml/kg. Not from Fat Loss Forever, and adjustable in the app. */
+/** General guide of 35 ml/kg, adjustable in the app. */
 export const waterTarget = (kg: number, mlPerKg = 35) => Math.round((kg * mlPerKg) / 50) * 50;
 
 export function trainingFluid(minutes: number, tests: SweatTest[]) {

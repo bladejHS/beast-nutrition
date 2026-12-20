@@ -11,6 +11,7 @@ import { deficitFactor, isBreakWeek, kcalFloor, predictedMaintenance, shiftCarbs
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Review } from '../logic/review.ts';
 import { dayMeals, totals } from '../logic/store.ts';
 import { dayFuel, freshFuel, latestKg } from './state.ts';
+import { FREE_MEAL_KCAL } from '../logic/evidence.ts';
 
 /** Ch. 11: maintenance from what was eaten and what the scale did, over the last finished weeks (≥3 weeks, ≥14 logged days). */
 export function dataMaintenance(): number | null {
@@ -97,7 +98,7 @@ function overeatLine(): string {
   const over = eaten - dayFuel(y).kcal;
   if (over < 300) return '';
   const two = Math.round(over / 2 / 10) * 10, five = Math.round(over / 5 / 10) * 10;
-  return `<p class="hint">Ieri ai mâncat cu ${n0(over)} kcal peste țintă. Le poți scădea în zilele următoare din carbohidrați și grăsimi: ${n0(two)} kcal pe zi 2 zile sau ${n0(five)} kcal pe zi 5 zile. Sau o socotești o zi cu calorii mari. Nu sări peste mese și nu ține post ca să compensezi.</p>`;
+  return `<p class="hint">Ieri ai mâncat cu ${n0(over)} kcal peste țintă. Le poți scădea în zilele următoare din carbohidrați și grăsimi: ${n0(two)} kcal pe zi 2 zile sau ${n0(five)} kcal pe zi 5 zile. Sau o socotești o zi cu calorii mari. Nu sări peste mese și nu ține post ca să compensezi.</p><p class="hint">Data viitoare, dacă știi dinainte: o masă liberă planificată, de ${n0(FREE_MEAL_KCAL[0])}–${n0(FREE_MEAL_KCAL[1])} kcal, scoasă din celelalte zile ale săptămânii, ține dieta mai bine decât una neplanificată. Cei care și-au planificat-o au renunțat de peste două ori mai rar.</p>`;
 }
 
 /** The week's decision, for Azi (compact) and for the check-in view. */

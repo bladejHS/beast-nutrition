@@ -8,6 +8,8 @@ export interface CheckIn {
   adherence?: number; energy?: number; strength?: number; hunger?: number; mood?: number; stress?: number; sleep?: number;
   /** Ch. 10: a period in the week can hide 2–4% of the weight in water. */
   period?: boolean;
+  /** Weekly averages from the phone or watch: hours of sleep a night, steps a day. */
+  sleepH?: number; steps?: number;
 }
 
 export type ScoreKey = 'adherence' | 'energy' | 'strength' | 'hunger' | 'mood' | 'stress' | 'sleep';

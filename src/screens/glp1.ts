@@ -9,6 +9,7 @@ import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { classify, weightKey, type Demand } from '../logic/training.ts';
 import { dayRating, latestKg, training } from './state.ts';
 import { back, head, heroBand } from './parts.ts';
+import { DRUGS, glp1WaterL } from '../logic/evidence.ts';
 import { countdownRing, doseStairs, glucoseChart, paceGauge, pepIn, siteMap } from './pepviz.ts';
 
 const DAYS = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'];
@@ -351,6 +352,7 @@ export function glp1Html(): string {
     <section class="card"><h2>Protocolul din prospect</h2>${doseStairs(LADDER, -1, 0)}<p class="hint">Fiecare treaptă cel puțin 4 săptămâni. Nu urci dacă slăbești deja 0,5–1% pe săptămână sau dacă greața e puternică.</p></section>
     ${protocolHtml()}
     ${glucoseCard(g)}
+    ${evidenceCard()}
     ${redFlags()}</div>`;
   }
   const t = dueText(g, today);
@@ -373,12 +375,24 @@ export function glp1Html(): string {
   ${glucoseCard(g)}
   ${vialCard(g)}
   <section class="card"><h2>Cum mănânci pe semaglutidă</h2><div class="rules">${RULES.map(([a, b], i) => `<div class="rule" style="--i:${i}"><em>${String(i + 1).padStart(2, '0')}</em><b>${a}</b><small>${b}</small></div>`).join('')}</div></section>
+  ${evidenceCard()}
   ${redFlags()}
   ${g.shots.length ? `<section class="card"><h2>Istoric</h2>${[...g.shots].reverse().slice(0, 12).map((x, k) => `<div class="line"><span>${esc(shortDay(x.date))} · ${SITES[x.site]}</span><b>${mg(x.mg)}</b><button class="link" data-g="del" data-v="${g.shots.length - 1 - k}" aria-label="Șterge">×</button></div>`).join('')}</section>` : ''}
   <section class="card"><h2>Setări</h2><p class="field">Ziua injecției</p><div class="chips seven">${DAYS.map((d, i) => `<button data-g="day" data-v="${i}" aria-pressed="${g.day === i}">${d.slice(0, 2)}</button>`).join('')}</div>
     <p class="hint">Între două doze trebuie să treacă cel puțin 3 zile; aplicația ține cont când muți ziua.</p>
     <button class="ghost wide" data-g="off" style="margin-top:14px">Opresc tratamentul</button>
     <p class="hint">La oprire, o parte mare din greutate revine de obicei în primul an. Hotărăște oprirea cu medicul și păstrează obiceiurile din aplicație.</p></section></div>`;
+}
+
+/** The evidence review of December 2026: where the medicines stand, and what keeps the muscle on them. */
+function evidenceCard(): string {
+  const kg = latestKg();
+  return `<details class="card"><summary><b>Medicamentele, decembrie 2026</b></summary>
+    ${DRUGS.map((d) => `<div class="line"><span><b>${esc(d.name)}</b><small>${esc(d.how)}. ${esc(d.status)}.</small></span><em>${esc(d.loss)}</em></div>`).join('')}
+    <p class="hint">Scăderea medie din studiile mari, inclusiv cei care au oprit tratamentul. Medicul alege, nu aplicația.</p>
+    <h3>Ca să pierzi grăsime, nu mușchi</h3>
+    <p>Orice metodă de slăbit ia cam un sfert din kilograme din masa slabă, și medicamentele la fel. Pe tratament: proteină cel puțin 1,6 g pe kg în 3–4 mese, grăsimi cel puțin 0,8 g pe kg, 25–35 g de fibre, cel puțin ${num(glp1WaterL(kg))} l de apă pe zi (35 ml pe kg) și antrenament de forță.</p>
+    <p class="hint">La oprire: după semaglutidă, cam două treimi din kilograme au revenit într-un an; după tirzepatidă, 14% din greutate. Hotărăște oprirea cu medicul. „Peptidele de cercetare” cumpărate online nu au puritatea sau doza controlate.</p></details>`;
 }
 
 const WHEN: Record<GlucoseWhen, string> = { fasting: 'Pe nemâncate', post: 'La 2 h după masă', other: 'Altă oră' };

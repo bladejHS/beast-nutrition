@@ -84,7 +84,7 @@ export function cycleTabHtml(): string {
     const i = days.findIndex((d) => d.demand === 'high');
     if (i < 0 || i > 2) return '';
     const when = i === 0 ? 'Azi' : i === 1 ? 'Mâine' : `Poimâine, ${dayLong(days[i]!.date).split(', ')[0]},`;
-    return `<p class="hint pad">${when} e zi HIGH: ${n0(days[i]!.c)} g de carbohidrați. A doua zi cântarul urcă de obicei cu 0,5–1,5 kg și se așază în 2–4 zile. E apă legată de glicogen, nu grăsime; nu tăia nimic pentru ea.</p>`;
+    return `<p class="hint pad">${when} e zi HIGH: ${n0(days[i]!.c)} g de carbohidrați. A doua zi cântarul urcă de obicei cu 1–2 kg: fiecare gram de glicogen ține 3–4 g de apă. Nu e grăsime; nu tăia nimic pentru ea și așteaptă 3–4 zile până judeci cântarul.</p>`;
   })()}
   ${pmSect('Macronutrienți pe tip de zi')}
   <section class="card">
@@ -108,6 +108,9 @@ export function cycleTabHtml(): string {
   <section class="card">
     <p><b>Carbohidrații după efort.</b> Cele mai multe în zilele cu sesiuni grele (Lower Body, Upper + Power, alergarea lungă), mai puține în zilele cu efort mediu, cele mai puține în zilele de recuperare (mers, mobilitate). Principiul „fuel for the work required”: mănânci carbohidrați pentru munca pe care o ai de făcut.</p>
     <p><b>Săptămâna rămâne aceeași.</b> Carb cycling-ul doar mută carbohidrații între zile. Slăbitul vine din deficitul săptămânii, nu din ciclare: meta-analiza lui Gejl și Nybo (2021, 9 studii) nu a găsit niciun avantaj pentru compoziția corporală, iar un studiu din 2026 pe 30 de femei cu obezitate a dat aceeași pierdere de grăsime ca mâncatul egal în fiecare zi. Ce câștigi e calitatea sesiunilor grele și o zi mai ușor de dus.</p>
+    <p><b>Ziua HIGH rămâne la mențineri.</b> Cea mai mare zi a săptămânii nu trece de caloriile de mențineri; diferența se ia din zilele ușoare, nu se adaugă.</p>
+    <p><b>Cui îi folosește.</b> Celor cu zile foarte diferite: sesiuni grele cu peste 10 seturi pe grupă, două antrenamente pe zi, forță plus anduranță. Dacă te antrenezi cu cel mult 10 seturi pe grupă sau ți se pare greu să ții trei ținte, o singură țintă zilnică dă același rezultat.</p>
+    <p><b>Cântarul și impedanța mint după o zi HIGH.</b> Apa din glicogen apare ca masă slabă la DEXA și pe cântarele cu impedanță.</p>
     <p><b>Proteinele la fel, zilnic.</b> Țin masa musculară în deficit; nu se ciclează.</p>
     <p><b>Ziua dinaintea unei zile HIGH urcă puțin</b>, ca să intri în antrenamentul greu cu glicogenul refăcut.</p>
     <p><b>În ziua de antrenament</b>, carbohidrații se adună în masa dinainte și în cea de după.</p>

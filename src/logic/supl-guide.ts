@@ -2,6 +2,8 @@
    own frame comes first: no supplement is needed, none is linked to long-term weight loss, the best ones give small
    differences, and money spent here should follow the budget and a talk with the doctor. */
 
+import { CAFFEINE_DAY_MAX } from './evidence.ts';
+
 export type SuplKind = 'body' | 'fatloss' | 'recovery' | 'health';
 
 export interface SuplItem {
@@ -42,5 +44,6 @@ export const SUPL: SuplItem[] = [
   { id: 'multi', name: 'Multivitamină', kind: 'health', role: 'Cu calorii puține și alegeri restrânse e greu să acoperi toate vitaminele și mineralele.', dose: 'Una pe zi, cu doza zilnică întreagă de fier și vitamina D; fără mega-doze de vitamine B.', when: 'La micul dejun.', caution: 'Alege forme care se absorb: vitamina D3, fier hem, vitamina E naturală (d-alfa tocoferol).' },
 ];
 
-/** Caffeine for the session: 3 mg per kg (the bottom of the book's range), to the nearest 25 mg. */
-export const caffeineMg = (kg: number) => Math.round((kg * 3) / 25) * 25;
+/** Caffeine for the session: 3 mg per kg (the bottom of the book's range), to the nearest 25 mg, never past the usual
+    400 mg a day of the ISSN (evidence review, 2026-12-20). */
+export const caffeineMg = (kg: number) => Math.min(CAFFEINE_DAY_MAX, Math.round((kg * 3) / 25) * 25);

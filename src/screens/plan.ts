@@ -14,6 +14,7 @@ import { banner } from './parts.ts';
 import { accountHtml } from './account.ts';
 import { currentPace } from './extra.ts';
 import { dataMaintenance } from './weekly.ts';
+import { LEVERS } from '../logic/evidence.ts';
 
 declare const __BUILD__: string;
 
@@ -90,7 +91,11 @@ export function planHtml() {
     ${hasDamagedSave() ? '<p class="warn">Un salvat deteriorat a fost pus deoparte. Încarcă un backup dacă lipsesc date.</p>' : ''}
     <div class="btns"><button class="${s.backedUp && daysSince(s.backedUp, today) < 14 ? 'ghost' : 'primary'}" data-export>Descarcă backup</button><label class="ghost file">Încarcă backup<input type="file" id="imp" accept="application/json"></label></div></section>
   <section class="card"><h2>Intro la pornire</h2><p class="hint">Zilnic înseamnă doar la prima deschidere din zi.</p><div class="seg small">${[['daily', 'Zilnic'], ['full', 'Mereu'], ['short', 'Scurt'], ['off', 'Oprit']].map(([v, l]) => `<button data-opening="${v}" class="${openingMode() === v ? 'on' : ''}">${l}</button>`).join('')}</div></section>
+  <details class="card"><summary><b>Ce contează cel mai mult</b> <span class="hint">după dovezi, 2026</span></summary>
+    ${LEVERS.map((l, i) => `<div class="line"><span><b>${i + 1}. ${l.name}</b><small>${l.effect}</small></span><em>${l.certainty}</em></div>`).join('')}
+    <p class="hint">Peste toate stau medicamentele cu incretine (semaglutidă, tirzepatidă), doar cu medicul: vezi Peptide → Semaglutidă. Raportul carbohidrați/grăsimi aproape nu contează: în studiul DIETFITS, 609 oameni, diferența între low-carb și low-fat a fost 0,7 kg într-un an, iar între oameni din același grup, de la −30 la +10 kg. Contează să-l poți ține.</p></details>
   <section class="card src"><h2>Surse</h2><p>Metoda: <i>Fat Loss Forever</i>, Layne Norton și Peter Baker. Caloriile, proteina, împărțirea carbohidrați/grăsimi, fibrele, ritmul, pauzele, zilele cu calorii mari, check-in-ul săptămânal, reverse diet și suplimentele vin din carte. Aplicația nu este afiliată autorilor.</p>
+    <p>Somnul, pașii, talia față de înălțime, masa liberă planificată, limita de cafeină, ziua HIGH la mențineri și suplimentele din tabul „Din studii” vin din analiza dovezilor din decembrie 2026 (Hall 2015 și 2019, DIETFITS, Nedeltcheva 2010, Careau 2021, Tsang 2025, poziția ISSN 2026 și meta-analizele citate acolo).</p>
     <p>Alimente: USDA FoodData Central (domeniu public). Produse de marcă: USDA și Open Food Facts (ODbL). Meniul Splendid Chicken: declarația nutrițională SC Danadi SRL. Dabo Doner: declarațiile de pe dabodoner.ro. Brutăria Lidl: etichetele din magazin, preluate de eatntrack.ro.</p>
     <p>Limita minimă de calorii (1.200 sau 1.500 kcal) e o protecție a aplicației. Nu înlocuiește un medic sau un dietetician.</p>
     <p>Versiunea ${esc(__BUILD__)}. Aplicația se actualizează singură când o deschizi cu internet; dacă vezi totuși ceva vechi, apasă mai jos. Datele tale rămân.</p>

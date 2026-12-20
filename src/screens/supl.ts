@@ -3,9 +3,10 @@
 import { ctx, esc } from '../app.ts';
 import { caffeineMg, KIND_LABEL, SUPL, type SuplItem, type SuplKind } from '../logic/supl-guide.ts';
 import { latestKg } from './state.ts';
+import { EXTRA_SUPL } from '../logic/evidence.ts';
 
-type View = 'stack' | 'book' | 'rules';
-const VIEWS: Array<[View, string]> = [['stack', 'Azi'], ['book', 'Din carte'], ['rules', 'Cum alegi']];
+type View = 'stack' | 'book' | 'studies' | 'rules';
+const VIEWS: Array<[View, string]> = [['stack', 'Azi'], ['book', 'Din carte'], ['studies', 'Din studii'], ['rules', 'Cum alegi']];
 let view: View = 'stack';
 
 const TICKS = 'nutrix:supl-ticks';
@@ -40,7 +41,7 @@ function stackHtml(): string {
   const count = rows.filter((r) => done.has(r.id)).length;
   return `<section class="card sp-today"><div class="sp-th"><div><h2>Azi</h2><p class="hint">Bifează ce ai luat. Lista se golește la miezul nopții.</p></div><b class="sp-count">${count}<small>/${rows.length}</small></b></div>
     <ol class="sp-tl">${rows.map((r) => `<li class="${done.has(r.id) ? 'on' : ''}"><button class="sp-tick" data-sp-tick="${r.id}" aria-pressed="${done.has(r.id)}" aria-label="${esc(r.what)}: ${done.has(r.id) ? 'luat' : 'neluat'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10"/></svg></button><div><span class="sp-time">${r.time}</span><b>${r.what}</b><p>${esc(r.how)}</p></div></li>`).join('')}</ol></section>
-    <section class="card sp-note"><h2>De ce acestea</h2><p>Creatina, cafeina și zerul au cele mai multe dovezi pentru forță și pentru mușchii păstrați în dietă. Vitamina D, multivitamina și uleiul de pește acoperă ce lipsește ușor când caloriile sunt puține. Restul capitolului e opțional, pe tabul Din carte.</p><p class="hint">Cafeina: cartea dă 3–6 mg pe kg; aici e partea de jos (${Math.round(kg)} kg). Pornește cu mai puțin dacă ești sensibil.</p></section>`;
+    <section class="card sp-note"><h2>De ce acestea</h2><p>Creatina, cafeina și zerul au cele mai multe dovezi pentru forță și pentru mușchii păstrați în dietă. Vitamina D, multivitamina și uleiul de pește acoperă ce lipsește ușor când caloriile sunt puține. Restul capitolului e opțional, pe tabul Din carte.</p><p class="hint">Cafeina: cartea dă 3–6 mg pe kg; aici e partea de jos (${Math.round(kg)} kg), cel mult 400 mg pe zi în total, cu tot cu cafea. Pornește cu mai puțin dacă ești sensibil.</p></section>`;
 }
 
 function itemHtml(x: SuplItem): string {
@@ -52,6 +53,13 @@ function itemHtml(x: SuplItem): string {
 function bookHtml(): string {
   return `<p class="sp-intro">Toate suplimentele din capitolul 15, cu dozele din carte. Niciunul nu e obligatoriu.</p>
     ${KINDS.map((k) => `<h2 class="sp-group">${esc(KIND_LABEL[k])}</h2><div class="sp-list">${SUPL.filter((x) => x.kind === k).map(itemHtml).join('')}</div>`).join('')}`;
+}
+
+/** What the meta-analyses of 2026 add to the chapter: mostly that the effects are small or absent. */
+function studiesHtml(): string {
+  return `<p class="sp-intro">Ce arată meta-analizele până în decembrie 2026. Niciun supliment nu înlocuiește deficitul: cele mai bune dau sub 1–1,5 kg în câteva luni.</p>
+    <div class="sp-list">${EXTRA_SUPL.map((x) => `<article class="sp-item"><header><span class="sp-dot" aria-hidden="true"></span><div><h3>${esc(x.name)}</h3><p>${esc(x.effect)}</p></div></header>
+    <dl>${x.dose !== '—' ? `<div><dt>Doză</dt><dd>${esc(x.dose)}</dd></div>` : ''}<div><dt>Dovezi</dt><dd>${esc(x.level)}</dd></div></dl></article>`).join('')}</div>`;
 }
 
 function rulesHtml(): string {
@@ -67,8 +75,8 @@ function rulesHtml(): string {
 }
 
 export function suplHtml(): string {
-  const body = view === 'stack' ? stackHtml() : view === 'book' ? bookHtml() : rulesHtml();
-  return `<header class="sp-head"><h1>Suplimente</h1><p>Capitolul 15 din Fat Loss Forever.</p></header>
+  const body = view === 'stack' ? stackHtml() : view === 'book' ? bookHtml() : view === 'studies' ? studiesHtml() : rulesHtml();
+  return `<header class="sp-head"><h1>Suplimente</h1><p>Capitolul 15 din Fat Loss Forever și meta-analizele din 2026.</p></header>
     <nav class="sp-tabs" style="--n:${VIEWS.length}" aria-label="Secțiuni suplimente">${VIEWS.map(([k, l]) => `<button data-sp-view="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>
     <div class="sp-body">${body}</div>
     <p class="sp-legal">Informații generale, nu sfat medical. Autorii cărții nu sunt medici. Cu medicamente sau o boală cronică, întreabă medicul înainte.</p>`;

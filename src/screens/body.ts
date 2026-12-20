@@ -12,6 +12,7 @@ import { goalCard } from './extra.ts';
 import { planAuto, weeklyCard } from './weekly.ts';
 import { pmHero, pmIn, pmSect, ribbonArt, summit } from './premium.ts';
 import { measureAction, measureChart, winsCard } from './wins.ts';
+import { habitNotes, METHODS, waistRisk } from '../logic/evidence.ts';
 
 const FIELDS: [keyof Measure, string][] = [['hips', 'Șolduri, cm'], ['chest', 'Piept, cm'], ['arm', 'Braț, cm'], ['thigh', 'Coapsă, cm'], ['bf', 'Grăsime, %']];
 const FEEL: [ScoreKey, string][] = [['energy', 'Energie'], ['strength', 'Forță'], ['hunger', 'Foame (10 = deloc)'], ['mood', 'Dispoziție'], ['stress', 'Stres (10 = deloc)'], ['sleep', 'Somn']];
@@ -121,9 +122,38 @@ function checkinCard() {
     <div class="grid2"><label class="field">Talie, cm<input name="waist" type="text" inputmode="decimal" value="${c.waist != null ? n1(c.waist) : ''}" autocomplete="off"></label>
     <label class="field">Șolduri, cm<input name="hips" type="text" inputmode="decimal" value="${c.hips != null ? n1(c.hips) : ''}" autocomplete="off"></label></div>
     <p class="hint">Talia la nivelul buricului, șoldurile în punctul cel mai lat. Măsoară de 3 ori și scrie media.</p>
+    <div class="grid2"><label class="field">Somn, ore pe noapte<input name="sleepH" type="text" inputmode="decimal" value="${c.sleepH != null ? n1(c.sleepH) : ''}" autocomplete="off"></label>
+    <label class="field">Pași pe zi<input name="steps" type="text" inputmode="numeric" value="${c.steps ?? ''}" autocomplete="off"></label></div>
+    <p class="hint">Media săptămânii, din telefon sau ceas. Ținte: 7–9 ore de somn și 8.000–10.000 de pași.</p>
     ${s.profile?.sex === 'f' ? `<label class="check"><input type="checkbox" name="period" ${c.period ? 'checked' : ''}> Am avut menstruația săptămâna asta</label>` : ''}
     <details class="sub"><summary>Cum te-ai simțit</summary>${FEEL.map(([k, l]) => `<label class="range"><span>${l}</span><input type="range" name="${k}" min="1" max="10" value="${c[k] ?? 5}" ${c[k] != null ? 'data-touched' : ''}><output>${c[k] ?? '–'}</output></label>`).join('')}</details>
     <button class="primary wide">Salvează check-in-ul</button></form></section>`;
+}
+
+/** The latest waist against the height: WHO/IDF cut-offs and the waist-to-height ratio. */
+function waistCard() {
+  const s = ctx.get();
+  if (!s.profile) return '';
+  let waist: number | undefined;
+  for (const k of Object.keys(s.checkins).sort()) waist = s.checkins[k]?.waist ?? waist;
+  if (waist == null) return '';
+  const r = waistRisk(s.profile.sex, waist, s.profile.heightCm);
+  if (!r) return '';
+  return `<section class="card"><h2>Talia față de înălțime</h2>
+    <div class="line"><span>Talia, ultima măsurare</span><b>${nb(n1(waist), 'cm')}</b></div>
+    <div class="line"><span>Talie / înălțime</span><b>${r.whtr.toFixed(2).replace('.', ',')}</b></div>
+    <p class="${r.level === 'ok' ? 'coach' : 'hint'}">${r.text}</p></section>`;
+}
+
+/** The week's sleep and steps, read as advice next to the book's decision. */
+function habitCard() {
+  const notes = habitNotes(ctx.get().checkins[checkinWeek(ctx.today())]);
+  return notes.length ? `<section class="card"><h2>Somn și mișcare</h2>${notes.map((t) => `<p>${t}</p>`).join('')}</section>` : '';
+}
+
+function methodsCard() {
+  return `<details class="card"><summary><b>Cum măsori corect</b></summary>${METHODS.map((m) => `<div class="line"><span><b>${m.name}</b><small>${m.use}</small></span><em>${m.error}</em></div>`).join('')}
+    <p class="hint">Nu amesteca locurile de măsurat și nu judeca după o singură zi.</p></details>`;
 }
 
 /** The weekly averages as bars: the height is the average, the label under it is the change from the week before. */
@@ -178,8 +208,8 @@ function viewTabs() {
 
 function viewHtml(points: TrendPoint[]) {
   if (view === 'kg') return `${weighCard(points)}${weeksCard()}${goalCard()}`;
-  if (view === 'body') return `${transformCard()}${measuresCard(points)}${photosCard()}`;
-  if (view === 'ci') return `${checkinCard()}${weeklyCard(false)}`;
+  if (view === 'body') return `${transformCard()}${waistCard()}${measuresCard(points)}${methodsCard()}${photosCard()}`;
+  if (view === 'ci') return `${checkinCard()}${weeklyCard(false)}${habitCard()}`;
   return `${overviewCard(points)}${pmSect('Realizări')}${winsCard()}`;
 }
 
@@ -268,6 +298,9 @@ export function bodyBind() {
     if (adherence > 0) c.adherence = adherence;
     if (waist > 0) c.waist = waist; else delete c.waist;
     if (hips > 0) c.hips = hips; else delete c.hips;
+    const sleepH = parseNum(d.get('sleepH')), steps = Math.round(parseNum(d.get('steps')));
+    if (sleepH > 0 && sleepH < 16) c.sleepH = sleepH; else delete c.sleepH;
+    if (steps > 0 && steps < 100000) c.steps = steps; else delete c.steps;
     if (d.get('period') === 'on') c.period = true; else delete c.period;
     for (const [k] of FEEL) { const el = ci.elements.namedItem(k) as HTMLInputElement; if (el.dataset['touched'] != null) c[k] = Number(el.value); }
     s.checkins[week] = c;

@@ -17,6 +17,7 @@ import { accountHtml } from './account.ts';
 import { currentPace } from './extra.ts';
 import { dataMaintenance } from './weekly.ts';
 import { LEVERS } from '../logic/evidence.ts';
+import { CHEAP_CARBS, CHEAP_PROTEIN, FOOD_RULES, NITRATE_FOODS, nitrateGrams, NITRATE_MG } from '../logic/foodsci.ts';
 
 declare const __BUILD__: string;
 
@@ -89,7 +90,16 @@ export function planHtml() {
   <details class="card"><summary><b>Ce contează cel mai mult</b> <span class="hint">după dovezi, 2026</span></summary>
     ${LEVERS.map((l, i) => `<div class="line"><span><b>${i + 1}. ${l.name}</b><small>${l.effect}</small></span><em>${l.certainty}</em></div>`).join('')}
     <p class="hint">Peste toate stau medicamentele cu incretine (semaglutidă, tirzepatidă), doar cu medicul: vezi Peptide → Semaglutidă. Raportul carbohidrați/grăsimi aproape nu contează: în studiul DIETFITS, 609 oameni, diferența între low-carb și low-fat a fost 0,7 kg într-un an, iar între oameni din același grup, de la −30 la +10 kg. Contează să-l poți ține.</p></details>
-  <section class="card src"><h2>Surse</h2><p>Metoda: analiza dovezilor din decembrie 2026 adusă de tine (Hall 2015 și 2019, DIETFITS, MATADOR, ICECAP, Siedler 2023, Garthe 2011, Nedeltcheva 2010, Careau 2021, Tsang 2025, poziția ISSN 2026 și meta-analizele citate acolo): ritmul de 0,5–1% pe săptămână, pauzele de dietă, ieșirea direct la mențineri, carb cycling-ul, somnul, pașii, talia, masa liberă planificată și suplimentele. Metabolismul bazal: ecuația Mifflin-St Jeor.</p>
+  <details class="card"><summary><b>Alimentele cu cele mai multe dovezi</b> <span class="hint">piața din România, 2026</span></summary>
+    ${FOOD_RULES.map((r) => `<div class="line"><span><b>${r.title}</b><small>${r.body}</small></span><em>${r.certainty}</em></div>`).join('')}
+    <h3>Nitrați înainte de antrenamentele grele (~${NITRATE_MG} mg, cu 2–3 ore înainte)</h3>
+    ${NITRATE_FOODS.map((f) => `<div class="line"><span><b>${f.name}</b><small>${f.note}</small></span><em>${nitrateGrams(f.mgPer100)} g</em></div>`).join('')}
+    <h3>Cât costă 30 g de proteină</h3>
+    ${CHEAP_PROTEIN.map((f) => `<div class="line"><span><b>${f.name}</b><small>${f.note}</small></span><em>${f.cost}</em></div>`).join('')}
+    <h3>Cât costă 100 g de carbohidrați</h3>
+    ${CHEAP_CARBS.map((f) => `<div class="line"><span><b>${f.name}</b><small>${f.note}</small></span><em>${f.cost}</em></div>`).join('')}
+    <p class="hint">Caloriile și macronutrienții rămân cei din planul tău: încărcarea cu carbohidrați și ziua-model din analiză sunt pentru sportivi de 70–80 kg la competiție, nu pentru slăbit.</p></details>
+  <section class="card src"><h2>Surse</h2><p>Metoda: analiza dovezilor din decembrie 2026 adusă de tine (Hall 2015 și 2019, DIETFITS, MATADOR, ICECAP, Siedler 2023, Garthe 2011, Nedeltcheva 2010, Careau 2021, Tsang 2025, poziția ISSN 2026 și meta-analizele citate acolo): ritmul de 0,5–1% pe săptămână, pauzele de dietă, ieșirea direct la mențineri, carb cycling-ul, somnul, pașii, talia, masa liberă planificată și suplimentele. Alimentele: analiza alimentelor ergogenice de pe piața din România, decembrie 2026 (consensul CIO 2018, cadrul AIS, prețuri Wise, Farmacia Tei, Vegis). Metabolismul bazal: ecuația Mifflin-St Jeor.</p>
     <p>Proteina pe kg de masă slabă, după vârstă: tabelul din <i>Fat Loss Forever</i> (Norton și Baker). E singura regulă păstrată din carte.</p>
     <p>Alimente: USDA FoodData Central (domeniu public). Produse de marcă: USDA și Open Food Facts (ODbL). Meniul Splendid Chicken: declarația nutrițională SC Danadi SRL. Dabo Doner: declarațiile de pe dabodoner.ro. Brutăria Lidl: etichetele din magazin, preluate de eatntrack.ro.</p>
     <p>Limita minimă de calorii (1.200 sau 1.500 kcal) e o protecție a aplicației. Nu înlocuiește un medic sau un dietetician.</p>

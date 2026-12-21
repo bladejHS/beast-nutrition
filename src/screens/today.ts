@@ -17,7 +17,7 @@ import { fastChip } from './fast.ts';
 import { eatPlanned, generateToday, prepHtml, uneatPlanned } from './fuel.ts';
 import { openAdd } from './log.ts';
 import { DAY_KIND, heroBand, icon, lvl } from './parts.ts';
-import { dayFuel, fuelWeek, latestKg, loadPantry, mealSlots, notice, pantry, sessionsOn, timingFor, training } from './state.ts';
+import { dayFuel, fuelWeek, latestKg, loadPantry, mealSlots, notice, pantry, sessionsOn, timingFor, training, trainingTime } from './state.ts';
 import { openWeigh } from './body.ts';
 import { glp1Card } from './glp1.ts';
 import { chance, dateRo, segments } from '../logic/goal.ts';
@@ -26,6 +26,7 @@ import { isPerfect, perfectCheck, perfectStreak, trophyShelf } from './show.ts';
 import { chalTodayCard } from './challenge.ts';
 import { openEntryEdit } from './entryedit.ts';
 import { weeklyCard } from './weekly.ts';
+import { nitrateTip, ruleOfDay } from '../logic/foodsci.ts';
 import { fzAction, fzDaysSheet, type FalcoSlot } from './falco.ts';
 import { nkActions, nkAdvice, nkDuo, nkFoodPage, nkHead, nkMeals, nkStep, nkSummary } from './kit.ts';
 
@@ -181,6 +182,12 @@ function nextCard(d: string, slots: Slot[], shown: number | null, next: number |
 }
 
 /** Calories of the finished days of this week against what the plan gave them. Today is never counted half done. */
+/** The food review's tip for the day: the nitrate dose before a hard session, otherwise the day's rule. */
+function foodTip(d: string) {
+  const tip = nitrateTip(demandOn(d), trainingTime(d)) ?? ruleOfDay(d);
+  return `<section class="card"><h2>${esc(tip.title)}</h2><p class="hint">${esc(tip.body)}</p></section>`;
+}
+
 function weekBank() {
   const s = ctx.get();
   const today = ctx.today();
@@ -247,6 +254,7 @@ export function todayHtml() {
   ${pmSect('Detaliile zilei')}
   ${hero(d, t)}
   ${d === today ? readinessLine(today) : ''}
+  ${foodTip(d)}
   ${quick(d, addTo)}
   ${s.fuel.intra && timingFor(d).hasSession ? `<div class="fz-intra">${dextrinHtml(timingFor(d), d, true)}</div>` : ''}
   ${d === today ? glp1Card(d) : ''}

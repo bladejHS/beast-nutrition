@@ -5,6 +5,7 @@ import './styles-motion.css';
 import './styles-falco.css';
 import './styles-kit.css';
 import './styles-reports.css';
+import './styles-bordeaux.css';
 import { pageIn, sheetIn, swapIn, toastDone } from './screens/motion.ts';
 import { cycleAction, cycleTabHtml } from './screens/cycletab.ts';
 import { cookAction, cookHtml, cookInput } from './screens/cook.ts';
@@ -36,6 +37,9 @@ import { dayMeals, totals } from './logic/store.ts';
 import { trendAlpha, weightTrend } from './logic/trend.ts';
 import { addDays } from './logic/review.ts';
 import { followToday, nextAddSlot, todayAction, todayBind, todayHtml } from './screens/today.ts';
+import { emAction, emBind } from './screens/ember.ts';
+import { tabHero } from './screens/heroes.ts';
+import { rxOpen, rxvAction, rxvHtml } from './screens/rxview.ts';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const sheet = document.querySelector<HTMLElement>('#sheet')!;
@@ -176,12 +180,15 @@ function render() {
   kitchen();
   if (goalSync()) commit();
   if (tab === 'cicl' && !s.fuel.cycling) tab = 'azi';
-  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, supl: suplHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml };
+  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, supl: suplHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml, rxv: rxvHtml };
   // the light of the hour on the living pictures: cold in the morning, warm in the evening, darker at night
   const hr = new Date().getHours();
   document.documentElement.dataset.tod = hr >= 5 && hr < 10 ? 'morning' : hr >= 10 && hr < 17 ? 'day' : hr >= 17 && hr < 22 ? 'evening' : 'night';
   const fresh = ctx.fresh;
-  app.innerHTML = `<main>${views[tab]()}</main>`;
+  const top = tabHero(tab);
+  app.innerHTML = `<main class="em-tab-${tab}">${top}${views[tab]()}</main>`;
+  // the photo replaces the tab's old title line
+  if (top) app.querySelector('main > .em-hero ~ header.fhead, main > .em-hero ~ header.sp-head, main > .em-hero ~ header.dhead')?.remove();
   // motion (screens/motion.ts): a new tab comes in from its side, another day or week on the same tab crossfades
   const at = shown().indexOf(home(tab));
   if (fresh) pageIn(app.querySelector('main'), lastAt < 0 || at === lastAt ? 0 : at > lastAt ? 1 : -1);
@@ -193,6 +200,7 @@ function render() {
   dockLive();
   afterRender(app);
   mountHero(app);
+  emBind(app, fresh);
   if (tab === 'azi') chapterCheck();
   if (tab === 'azi') todayBind();
   if (tab === 'corp') { bodyBind(); goalBind(); }
@@ -211,10 +219,11 @@ document.addEventListener('click', (ev) => {
   if (el.dataset['tab']) {
     // A tab always leads to its first screen, also from deep inside it.
     if (el.dataset['tab'] === 'fuel') { fuelHome(); if (el.dataset['sub']) fuelSub(el.dataset['sub']); }
+    if (el.dataset['rxo']) rxOpen(el.dataset['rxo']);
     tab = el.dataset['tab'] as Tab; ctx.fresh = true; render(); scrollTo(0, 0);
     return;
   }
-  if (gateAction(el) || suplAction(el)) return;
+  if (gateAction(el) || suplAction(el) || emAction(el) || rxvAction(el)) return;
   if (accountAction(el) || chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
   logAction(el);
 });

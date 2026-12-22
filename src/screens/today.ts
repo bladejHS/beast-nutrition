@@ -28,7 +28,8 @@ import { openEntryEdit } from './entryedit.ts';
 import { weeklyCard } from './weekly.ts';
 import { nitrateTip, ruleOfDay } from '../logic/foodsci.ts';
 import { fzAction, fzDaysSheet, type FalcoSlot } from './falco.ts';
-import { nkActions, nkAdvice, nkDuo, nkFoodPage, nkHead, nkMeals, nkStep, nkSummary } from './kit.ts';
+import { nkAdvice, nkDuo, nkFoodPage, nkMeals, nkStep } from './kit.ts';
+import { emCarousel, emHome } from './ember.ts';
 
 let date = '';
 let seen = '';
@@ -242,13 +243,12 @@ export function todayHtml() {
   // 2026-12-14, the green board, one to one ("interfața vreau să fie 1 la 1 cu poza"): greeting and avatar, the
   // summary card, the shortcuts, the macro donut beside the water, the day's meals; the day's other tools follow
   return `<div class="azi nk${ctx.fresh ? ' enter' : ''}">
-  ${nkHead(d)}
+  ${emHome(d, t, sum, addTo, (() => { const dm = demandOn(d); return dm ? CARB_LABEL[dm] : t.label; })(), s.weights[d] ?? null)}
   ${d === today ? '' : '<button class="backbtn" data-az="today">‹ Înapoi la azi</button>'}
   ${perfect ? `<p class="perfd nk-perf"><b>Macro perfect</b>${streak > 1 ? `<span>${streak} zile la rând</span>` : ''}</p>` : ''}
-  ${nkSummary(t, sum)}
-  ${nkActions(d, addTo)}
-  ${nkDuo(d, t, sum)}
+  ${d === today ? emCarousel(t, sum, addTo) : ''}
   ${nkMeals(d, fz, addTo)}
+  ${nkDuo(d, t, sum)}
   ${yesterday && d >= today && !journal.flat().length ? '<button class="ghost wide" data-az="copy">Copiază mesele de ieri</button>' : ''}
   ${note ? `<p class="updated">${esc(note)}</p>` : ''}
   ${pmSect('Detaliile zilei')}

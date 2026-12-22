@@ -8,7 +8,7 @@ export const RX_SITES = ['Abdomen stânga', 'Abdomen dreapta', 'Coapsă stângă
 
 export interface RxDose { id: string; date: string; time: string; amount: number; site: number; note?: string; /** Hours since the last meal, when typed. */ fasted?: number }
 /** The morning after: how the night went and what the user noticed (CJC tracking, 2026-11-21). */
-export interface RxCheck { sleep?: number; fx: number[] }
+export interface RxCheck { sleep?: number; fx: number[]; /** Resting pulse that morning, when typed. */ hr?: number }
 export interface Rx {
   id: string;
   name: string;
@@ -31,6 +31,12 @@ export interface Rx {
   /** CJC: the user sets the dose by hand (2026-12-07, "vreau să mă lași să adaug eu doza"), so the automatic
       step-up and step-back leave it alone. */
   manual?: boolean;
+  /** Days between doses as the user set them (1 = every day); missing on older entries, which then show no countdown. */
+  every?: number;
+  /** The hour the user takes it, "HH:MM". */
+  at?: string;
+  /** The colour of its own screen. */
+  color?: string;
 }
 
 /** The site after the last one, so the injections rotate. */
@@ -41,6 +47,21 @@ export function rxValid(x: Pick<Rx, 'name' | 'amount' | 'how'>): string | null {
   if (!x.name.trim()) return 'Scrie numele tratamentului.';
   if (!(x.amount > 0)) return 'Scrie doza din prescripție.';
   if (!x.how.trim()) return 'Scrie cât de des, cum a scris medicul.';
+  return null;
+}
+
+/** Days until the next dose by the user's own rhythm: 0 today, negative when late, null with no rhythm set. */
+export function rxDueIn(r: Rx, today: string): number | null {
+  if (!r.every || r.every < 1) return null;
+  const since = rxSince(r, today);
+  return since == null ? 0 : r.every - since;
+}
+
+/** Valid for a peptide the user adds: a name, a positive dose, a rhythm of 1–60 days. The app proposes none of them. */
+export function pepValid(x: Pick<Rx, 'name' | 'amount'> & { every: number }): string | null {
+  if (!x.name.trim()) return 'Scrie numele peptidei.';
+  if (!(x.amount > 0)) return 'Scrie doza ta.';
+  if (!(x.every >= 1 && x.every <= 60)) return 'Alege la câte zile o faci.';
   return null;
 }
 

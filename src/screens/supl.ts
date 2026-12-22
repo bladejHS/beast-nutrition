@@ -21,6 +21,10 @@ function saveTicks(today: string, ids: Set<string>) {
 }
 
 
+const STACK_IDS = ['creatine', 'caffeine', 'whey'];
+/** Ticked today, and how many there are. */
+export function suplCount(): [number, number] { const d = ticks(ctx.today()); return [STACK_IDS.filter((x) => d.has(x)).length, STACK_IDS.length]; }
+
 /** The few with strong evidence for someone dieting and lifting; the rest are on the next tab. */
 function stackHtml(): string {
   const today = ctx.today();

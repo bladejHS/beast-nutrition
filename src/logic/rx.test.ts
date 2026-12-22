@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rxNextSite, rxSince, rxValid, type Rx } from './rx.ts';
+import { pepValid, rxDueIn, rxNextSite, rxSince, rxValid, type Rx } from './rx.ts';
 import { labDef } from './labs.ts';
 
 const r: Rx = { id: 'a', name: 'X', amount: 1, unit: 'mg', how: 'cum e pe rețetă', doctor: '', start: '2026-11-01', on: true, log: [] };
@@ -97,4 +97,17 @@ test('CJC dose set by hand: rules leave it alone, validator', () => {
   assert.notEqual(cjcDoseValid(0), null);
   assert.notEqual(cjcDoseValid(Number.NaN), null);
   assert.notEqual(cjcDoseValid(1500), null);
+});
+
+test('a peptide the user adds counts down on its own rhythm and asks only for what the user decides', () => {
+  assert.equal(rxDueIn(r, '2026-11-21'), null);
+  const weekly = { ...r, every: 7 };
+  assert.equal(rxDueIn(weekly, '2026-11-21'), 0);
+  const done = { ...weekly, log: [{ id: '1', date: '2026-11-18', time: '20:00', amount: 20, site: 0 }] };
+  assert.equal(rxDueIn(done, '2026-11-21'), 4);
+  assert.equal(rxDueIn(done, '2026-11-27'), -2);
+  assert.equal(pepValid({ name: ' ', amount: 1, every: 7 }), 'Scrie numele peptidei.');
+  assert.equal(pepValid({ name: 'X', amount: 0, every: 7 }), 'Scrie doza ta.');
+  assert.equal(pepValid({ name: 'X', amount: 20, every: 0 }), 'Alege la câte zile o faci.');
+  assert.equal(pepValid({ name: 'X', amount: 20, every: 1 }), null);
 });

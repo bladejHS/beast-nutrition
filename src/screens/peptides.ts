@@ -3,15 +3,15 @@
    the questions and the labs for the endocrinologist. The app proposes no dose for anything here. */
 import { ctx, esc } from '../app.ts';
 import { labDef } from '../logic/labs.ts';
-import { addDays, CJC_NAME, cjcCycle, cjcNextIn, cjcNextSite, isCjc, RX_SITES, rxNextSite, rxSince, rxValid, type Rx } from '../logic/rx.ts';
-import { back, head, listRow } from './parts.ts';
+import { addDays, CJC_NAME, cjcCycle, cjcNextIn, cjcNextSite, isCjc, RX_SITES, rxNextSite, type Rx } from '../logic/rx.ts';
+import { back, listRow } from './parts.ts';
+import { EM, emHero } from './ember.ts';
+import { pepTile } from './rxview.ts';
 import { daysLeft } from './glp1.ts';
-import { countdownRing, pepIn, siteMap } from './pepviz.ts';
-import { chainArt, pmHero, pmSect, pmStats, pmStrip } from './premium.ts';
+import { countdownRing, pepIn } from './pepviz.ts';
+import { pmSect, pmStrip } from './premium.ts';
 
-const UNITS: Rx['unit'][] = ['µg', 'mg', 'UI', 'ml'];
 const HORMONES = ['testo', 'testofree', 'lh', 'fsh', 'e2', 'shbg', 'prl', 'hct'];
-let editing: string | null = null;
 const num = (v: number) => String(v).replace('.', ',');
 
 /** The latest result of each hormone marker, as a small table. */
@@ -47,32 +47,6 @@ function cjcTile(): string {
 
 const nextSite = (r: Rx) => (isCjc(r) ? cjcNextSite(r) : rxNextSite(r));
 
-function rxForm(r: Rx | null): string {
-  return `<section class="card"><h2>${r ? 'Schimbă tratamentul' : 'Tratament prescris'}</h2>
-    <p class="hint">Scrii exact ce a scris medicul. Aplicația nu propune doze și nu le ajustează.</p>
-    <label class="field">Numele<input id="rx-name" value="${esc(r?.name ?? '')}" placeholder="ex. Kisspeptină" maxlength="40"></label>
-    <div class="grid2"><label class="field">Doza din prescripție<input id="rx-amt" type="text" inputmode="decimal" value="${r ? num(r.amount) : ''}"></label>
-      <label class="field">Unitatea<select id="rx-unit">${UNITS.map((u) => `<option ${r?.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>
-    <label class="field">Cât de des, cum a scris medicul<input id="rx-how" value="${esc(r?.how ?? '')}" placeholder="ex. cum e pe rețetă" maxlength="80"></label>
-    <label class="field">Medicul<input id="rx-doc" value="${esc(r?.doctor ?? '')}" placeholder="opțional" maxlength="60"></label>
-    <button class="primary wide" data-rx="save" data-v="${r?.id ?? ''}">Salvează</button>
-    ${r ? `<button class="ghost wide" data-rx="cancel">Renunță</button>` : ''}</section>`;
-}
-
-function rxCard(r: Rx): string {
-  const today = ctx.today();
-  const since = rxSince(r, today);
-  const last = r.log.at(-1);
-  return `<section class="card rx"><div class="ch"><h2>${esc(r.name)}</h2>${r.on ? '' : '<span class="hint">oprit</span>'}</div>
-    <p><b>${num(r.amount)} ${r.unit}</b> · ${esc(r.how)}${r.doctor ? ` · ${esc(r.doctor)}` : ''}</p>
-    ${siteMap(RX_SITES, nextSite(r), r.log.map((x) => x.site))}
-    <p class="hint">${last ? `Ultima: ${since === 0 ? 'azi' : since === 1 ? 'ieri' : `acum ${since} zile`}, ${last.time}, ${RX_SITES[last.site]}.` : 'Nicio administrare notată.'} Locul următor: ${RX_SITES[nextSite(r)]}.</p>
-    ${r.on && !isCjc(r) ? `<button class="primary wide" data-rx="dose" data-v="${r.id}">Am făcut-o acum</button>` : ''}
-    ${r.log.length ? `<details class="sub"><summary>Istoric (${r.log.length})</summary>${[...r.log].reverse().slice(0, 20).map((x) => `<div class="line"><span>${esc(x.date)} ${x.time} · ${RX_SITES[x.site]}</span><b>${num(x.amount)} ${r.unit}</b><button class="link" data-rx="ddel" data-v="${r.id}" data-d="${x.id}" aria-label="Șterge">×</button></div>`).join('')}</details>` : ''}
-    <div class="btns"><button class="ghost" data-rx="edit" data-v="${r.id}">Schimbă după rețetă</button><button class="ghost" data-rx="toggle" data-v="${r.id}">${r.on ? 'Opresc' : 'Repornesc'}</button><button class="ghost" data-rx="del" data-v="${r.id}">Șterge</button></div>
-    <p class="hint">Mergi la medic dacă apar: durere sau umflătură mare la locul injecției, febră, palpitații, dureri de cap puternice, sânii sensibili sau umflați, schimbări mari de dispoziție.</p></section>`;
-}
-
 /** The last 14 days: a mark for each day a treatment was taken. */
 function recent(): Array<{ label: string; on: boolean; now?: boolean }> {
   const s = ctx.get();
@@ -87,30 +61,29 @@ function recent(): Array<{ label: string; on: boolean; now?: boolean }> {
 export function peptidesHtml(): string {
   const s = ctx.get();
   const g = s.glp1;
-  const list = s.rx ?? [];
-  const open = editing === 'new' ? null : list.find((r) => r.id === editing) ?? null;
+  const list = (s.rx ?? []).filter((r) => !isCjc(r));
   const left = g.on ? daysLeft(g, ctx.today()) : null;
-  const active = list.filter((r) => r.on).length + (g.on ? 1 : 0);
-  const doses = g.shots.length + list.reduce((t, r) => t + r.log.length, 0);
-  return `${back()}${head('supp', 'Peptide', 'Tratamentele cu peptide, urmărite lângă nutriție și analize.')}
+  const active = (s.rx ?? []).filter((r) => r.on).length + (g.on ? 1 : 0);
+  const doses = g.shots.length + (s.rx ?? []).reduce((t, r) => t + r.log.length, 0);
+  return `${back()}
+  ${emHero({ photo: 'kit', pos: '50% 55%', kicker: doses ? `${doses} doze notate` : 'Nicio doză notată', title: 'Peptide', big: { v: active, unit: active === 1 ? 'activă' : 'active', key: 'pept' }, sub: 'Fiecare peptidă are ecranul ei: ritmul, locurile, cum te simți.' })}
   <div class="pm pep${pepIn()}">
-  ${pmHero({ eyebrow: active ? `${active} ${active === 1 ? 'tratament activ' : 'tratamente active'}, ${doses} doze notate` : 'Niciun tratament pornit', title: 'Peptide', sub: 'Semnale pe care corpul le înțelege. Le urmărești aici, lângă nutriție și analize.', art: doses ? pmStrip(recent(), 'Ultimele 14 zile') : chainArt(), tall: doses > 0 })}
-  ${pmStats([[String(active), active === 1 ? 'tratament activ' : 'tratamente active'], [String(doses), 'doze notate'], [left == null ? '–' : left <= 0 ? 'AZI' : `${left}z`, 'până la semaglutidă']])}
-  ${pmSect('Tratamentele tale')}
+  ${doses ? pmStrip(recent(), 'Ultimele 14 zile') : ''}
+  ${pmSect('Peptidele tale')}
   <button class="glp-tile${left != null && left <= 0 ? ' hot' : ''}" data-tab="glp1">
     ${countdownRing(left, 'Semaglutidă')}
     <span class="gt-t"><small>GLP-1 · o dată pe săptămână</small><b>Semaglutidă</b><span>${g.on ? `${num(g.mg)} mg pe săptămână · ${g.shots.length} ${g.shots.length === 1 ? 'injecție notată' : 'injecții notate'}` : 'Wegovy cu medicul: doze, zile, ritm'}</span></span>
     <i class="gt-go" aria-hidden="true">›</i>
   </button>
   ${cjcTile()}
-  ${list.filter((r) => !isCjc(r)).map((r) => (r.id === editing ? rxForm(r) : rxCard(r))).join('')}
-  ${editing === 'new' ? rxForm(null) : !open ? '<button class="ghost wide" data-rx="new">Adaugă un tratament prescris</button>' : ''}
+  ${list.map(pepTile).join('')}
+  <button class="pp-add" data-rxv="new"><span>${EM.plus}</span><b>Adaugă o peptidă</b><small>Numele, doza ta în UI, mg, µg sau ml, ritmul și culoarea. Primește ecranul ei.</small></button>
   ${pmSect('Analize și context')}
   <div class="list">
     ${listRow('data-f="sub" data-v="labs"', 'Analize', 'Hormoni, glicemie, ficat: urmărite în timp')}
   </div>
   ${doctorCard()}
-  <p class="hint pad">Tratamentele prescrise le notezi exact cum a scris medicul.</p></div>`;
+  <p class="hint pad">Dozele le scrii tu; aplicația nu propune și nu calculează doze.</p></div>`;
 }
 
 export function peptidesAction(el: HTMLElement): boolean {
@@ -122,25 +95,15 @@ export function peptidesAction(el: HTMLElement): boolean {
   const r = s.rx.find((x) => x.id === v);
   if (a === 'cjc') {
     if (!s.rx.some(isCjc)) s.rx.push({ id: `rx${Date.now().toString(36)}`, name: CJC_NAME, amount: 100, unit: 'µg', how: 'fiecare (CJC + Ipamorelin), seara la culcare, pe stomacul gol, 5 zile da / 2 pauză', doctor: '', start: ctx.today(), on: true, log: [] });
-  } else if (a === 'new') editing = 'new';
-  else if (a === 'cancel') editing = null;
-  else if (a === 'edit') editing = v;
-  else if (a === 'toggle' && r) r.on = !r.on;
+  } else if (a === 'toggle' && r) r.on = !r.on;
   else if (a === 'del' && r) {
     const before = [...s.rx];
     s.rx = s.rx.filter((x) => x !== r);
-    ctx.commit(); ctx.render();
+    ctx.commit();
+    if (isCjc(r)) ctx.render();
+    else { ctx.fresh = true; ctx.go('pept'); scrollTo(0, 0); }
     ctx.toast(`${r.name} șters, cu istoricul lui.`, () => { s.rx = before; ctx.commit(); ctx.render(); });
     return true;
-  }
-  else if (a === 'save') {
-    const val = (id: string) => document.querySelector<HTMLInputElement>(id)?.value ?? '';
-    const x = { name: val('#rx-name').trim(), amount: Number(val('#rx-amt').replace(',', '.')), unit: (val('#rx-unit') || 'µg') as Rx['unit'], how: val('#rx-how').trim(), doctor: val('#rx-doc').trim() };
-    const bad = rxValid(x);
-    if (bad) { ctx.toast(bad); return true; }
-    if (r) Object.assign(r, x);
-    else s.rx.push({ id: `rx${Date.now().toString(36)}`, ...x, start: ctx.today(), on: true, log: [] });
-    editing = null;
   } else if (a === 'dose' && r) {
     const now = new Date();
     const dose = { id: `d${Date.now().toString(36)}`, date: ctx.today(), time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, amount: r.amount, site: nextSite(r) };

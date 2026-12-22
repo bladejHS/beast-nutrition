@@ -24,8 +24,10 @@ import { back, demandTag, head, heroBand, icon, listRow } from './parts.ts';
 import { labsHtml, stackCard } from './extra.ts';
 import { dayFuel, dayRating, fuelWeek, fx, kitchen, latestKg, loadPantry, mealSlots, notice, pantry, sessionsOn, shiftOn, timingFor, training, dextrinDay } from './state.ts';
 
-type Sub = 'home' | 'carbs' | 'meals' | 'water' | 'supp' | 'micro' | 'report' | 'recovery' | 'labs';
+export type Sub = 'home' | 'carbs' | 'meals' | 'water' | 'supp' | 'micro' | 'report' | 'recovery' | 'labs';
 let sub: Sub = 'home';
+/** The screen Setări shows now: its home, or one of its tools. */
+export const fuelView = (): Sub => sub;
 /** The meal plan shown as its own tab (2026-11-12): no way back to Fuel from it. */
 let asTab = false;
 export function mealsTab() { sub = 'meals'; asTab = true; try { return fuelHtml(); } finally { asTab = false; } }

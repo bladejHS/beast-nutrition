@@ -39,15 +39,15 @@ const weekly = (from: number, perWeek: number, weeks = 4) => {
 const four = (mg: number, nausea = 0) => Array.from({ length: 4 }, (_, i) => ({ date: `2026-10-${String(7 + i * 7).padStart(2, '0')}`, mg, site: i, nausea }));
 
 test('the dose steps up only after 4 weeks, without strong nausea, when the loss is slow', () => {
-  assert.deepEqual(titration(g({ mg: 0.25, shots: four(0.25).slice(0, 2) }), weekly(134, 0.3)), { kind: 'wait', weeks: 2 });
-  assert.equal(titration(g({ mg: 0.25, shots: four(0.25, 2) }), weekly(134, 0.3)).kind, 'nausea');
+  assert.deepEqual(titration(g({ mg: 0.25, shots: four(0.25).slice(0, 2) }), weekly(100, 0.3)), { kind: 'wait', weeks: 2 });
+  assert.equal(titration(g({ mg: 0.25, shots: four(0.25, 2) }), weekly(100, 0.3)).kind, 'nausea');
   assert.equal(titration(g({ mg: 0.25, shots: four(0.25) }), {}).kind, 'data');
-  const slow = titration(g({ mg: 0.5, shots: four(0.5) }), weekly(134, 0.3));
+  const slow = titration(g({ mg: 0.5, shots: four(0.5) }), weekly(100, 0.3));
   assert.equal(slow.kind, 'up');
   assert.equal(slow.kind === 'up' && slow.to, 1);
-  assert.equal(titration(g({ mg: 0.5, shots: four(0.5) }), weekly(134, 1)).kind, 'hold');
-  assert.equal(titration(g({ mg: 1, shots: four(1) }), weekly(134, 2.5)).kind, 'fast');
-  assert.equal(titration(g({ mg: 2.4, shots: four(2.4) }), weekly(134, 0.2)).kind, 'top');
+  assert.equal(titration(g({ mg: 0.5, shots: four(0.5) }), weekly(100, 0.75)).kind, 'hold');
+  assert.equal(titration(g({ mg: 1, shots: four(1) }), weekly(100, 2)).kind, 'fast');
+  assert.equal(titration(g({ mg: 2.4, shots: four(2.4) }), weekly(100, 0.2)).kind, 'top');
   // a dose change resets the count
   assert.equal(weeksAtDose(g({ mg: 0.5, shots: four(0.25) })), 0);
 });

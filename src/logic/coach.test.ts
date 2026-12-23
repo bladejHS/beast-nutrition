@@ -11,9 +11,9 @@ const foods = parseDb(JSON.parse(readFileSync('public/foods.json', 'utf8')));
 const db = new Map(foods.map((f) => [f.id, f]));
 const prefs = { meals: 4 as const, exclude: '', allergies: '', maxCook: 60, budget: 0 };
 const times = ['08:00', '11:35', '15:10', '18:50'];
-// the user's numbers (134 kg, body fat over 30 %): a HIGH training day and an easy one
-const HIGH = { p: 210, c: 356, f: 70 }, LOW = { p: 210, c: 250, f: 70 };
-const LBM = 134 * (1 - 0.32);
+// a man of 100 kg with 20 % body fat: a HIGH training day and an easy one
+const HIGH = { p: 200, c: 300, f: 70 }, LOW = { p: 200, c: 200, f: 70 };
+const LBM = 100 * (1 - 0.2);
 const train = (day: typeof HIGH, seed: number, focus: ReturnType<typeof weekFocus> = null) =>
   generateDay(day, mealCarbShares(4, 2, 'high'), times, ['', '', PRE_TAG, POST_TAG], foods, prefs, seed, { fatShares: mealFatShares(4, 2, 'high'), focus });
 const rest = (seed: number, focus: ReturnType<typeof weekFocus> = null) => generateDay(LOW, [0.25, 0.25, 0.25, 0.25], times, ['', '', '', ''], foods, prefs, seed, { focus });

@@ -1,30 +1,70 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoCarbShare, bmrMifflin, buildPlan, cutSetup, fatTooLow, macrosFor, predictedMaintenance, proteinG, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
+import { autoCarbShare, bmrMifflin, buildPlan, cutSetup, fatTooLow, fiberFor, macrosFor, predictedMaintenance, proteinG, proteinKgFor, refeedKcal, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Week } from './review.ts';
-import { autoRate, earlyBreak, estimateBf, leanEnough } from './auto.ts';
+import { autoRate, autoRefeeds, earlyBreak, estimateBf, leanEnough } from './auto.ts';
 import { brandRowToFood, decodeIds, fold, parseDb, RO_DISHES, search, searchUsdaBrands, usdaBarcode, type BrandRow } from './foods.ts';
 import { entryFrom, migrate, parseBackup, totals } from './store.ts';
 
-const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.55, lifts: true };
+const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.65, lifts: true };
 const woman: Profile = { sex: 'f', age: 45, heightCm: 165, weightKg: 90, bf: 36, activity: 1.375, lifts: true };
 
 test('Mifflin-St Jeor for a man and a woman', () => {
   assert.equal(bmrMifflin(man), 1980);
   assert.equal(bmrMifflin(woman), 1545);
-  assert.equal(predictedMaintenance(man), 3069);
+  assert.equal(predictedMaintenance(man), 3267);
+  // a slow metabolism takes the low end of the range of Table 14.1
+  assert.equal(predictedMaintenance({ ...man, slow: true }), 2970);
 });
 
-test('the deficit is ~1000 kcal a day per kg lost a week', () => {
+test('the deficit is 1100 kcal a day per kg a week, held between 10 and 20% of maintenance (Table 14.2)', () => {
   const s = cutSetup(man, 2800, 0.6);
-  assert.equal(s.deficit, 600);
-  assert.equal(s.kcal, 2200);
+  assert.equal(s.deficit, 560);
+  assert.equal(s.kcal, 2240);
+  assert.equal(cutSetup(man, 2800, 1).deficit, 560, 'capped at 20%');
+  assert.ok(cutSetup(man, 2800, 1).capped);
+  assert.equal(cutSetup(man, 2800, 0.2).deficit, 280, 'at least 10%');
 });
 
-test('protein follows lean mass, age and the deficit (the table kept from Fat Loss Forever)', () => {
-  assert.equal(proteinG(man, true), 185);
-  assert.ok(proteinG(man, false) < proteinG(man, true));
+test('protein by Table 14.4, on the goal weight when body fat is high', () => {
+  assert.equal(proteinG(man, true), 220);
+  assert.equal(proteinG(man, false), 190);
+  // 90 kg at 36%: 57.6 kg lean is 76.8 kg at 25%
+  assert.equal(proteinKgFor(woman), 76.8);
   assert.equal(proteinG(woman, true), 170);
+  assert.equal(proteinKgFor(woman, 80), 80);
+  const big: Profile = { sex: 'm', age: 23, heightCm: 200, weightKg: 134, bf: 32, activity: 1.35, lifts: true };
+  assert.equal(proteinKgFor(big), 107.2);
+  assert.equal(proteinKgFor(big, 110), 110);
+});
+
+test('fibre follows the carbs (Table 14.6)', () => {
+  assert.deepEqual(fiberFor(80), { fiberMin: 20, fiberMax: 20 });
+  assert.deepEqual(fiberFor(250), { fiberMin: 30, fiberMax: 40 });
+  assert.deepEqual(fiberFor(620), { fiberMin: 60, fiberMax: 70 });
+});
+
+test('refeeds keep the week\'s average (Table 14.3)', () => {
+  const one = refeedKcal(2000, 2500, 1, 1500);
+  assert.equal(one.on, 2750);
+  assert.equal(Math.round((6 * one.off + one.on) / 7), 2000);
+  const two = refeedKcal(2000, 2500, 2, 1500);
+  assert.equal(two.on, 2500);
+  assert.equal(two.off, 1800);
+  // the other days never go under the floor
+  const low = refeedKcal(1600, 2500, 2, 1500);
+  assert.equal(low.off, 1500);
+  assert.equal(Math.round((5 * low.off + 2 * low.on) / 7), 1600);
+  assert.equal(autoRefeeds('m', 30, 2, false), 0);
+  assert.equal(autoRefeeds('m', 30, 8, false), 1);
+  assert.equal(autoRefeeds('m', 30, 2, true), 1);
+  assert.equal(autoRefeeds('m', 13, 2, false), 2);
+  const p = buildPlan(man, { phase: 'cut', startDate: '2026-11-02', ratePct: 0.6, maintenance: 2800, breaks: null, refeeds: 1 });
+  const week = Array.from({ length: 7 }, (_, i) => targetFor(p, addDays('2026-11-02', i)));
+  assert.equal(week[6]!.kind, 'refeed');
+  assert.ok(week[6]!.c > week[0]!.c);
+  assert.equal(week[6]!.p, week[0]!.p);
+  assert.ok(Math.abs(week.reduce((a, t) => a + t.kcal, 0) / 7 - p.macros.kcal) < 20);
 });
 
 test('the split keeps fat at 20% of the calories or more', () => {
@@ -54,9 +94,9 @@ test('break weeks run at maintenance on schedule, and early breaks on their Mond
   assert.ok(isBreakWeek(q, '2026-12-03'));
 });
 
-test('fiber is 25 to 35 g a day', () => {
+test('a day\'s fibre comes from its carbs', () => {
   const t = targetFor(plan(), '2026-11-02');
-  assert.deepEqual([t.fiberMin, t.fiberMax], [25, 35]);
+  assert.deepEqual([t.fiberMin, t.fiberMax], [fiberFor(t.c).fiberMin, fiberFor(t.c).fiberMax]);
 });
 
 test('adjustments touch carbs and fat only', () => {
@@ -147,25 +187,27 @@ test('fat under 20% of the calories is flagged', () => {
 test('a plan from before is rebuilt: a reverse becomes maintenance at its calories, a cut gets the app\'s rate and breaks', () => {
   // a save as JSON, the way it is read: an older plan has no macroRate
   const saved = (o: object): Parameters<typeof migrate>[0] => JSON.parse(JSON.stringify(o));
-  const { macroRate: _r, ...before } = plan();
+  const { macroRate: _r, engine: _e, ...before } = plan();
   const d = saved({ v: 1, profile: { ...man, activity: 1.6 }, viada: {}, physio: {}, plan: { ...before, phase: 'reverse', macros: { kcal: 2500, p: 180, c: 250, f: 80 }, pace: 'm', highDays: [] } });
   migrate(d, '2026-12-20');
   assert.ok(!('viada' in d) && !('physio' in d));
-  assert.equal(d.profile!.activity, 1.55);
+  assert.equal(d.profile!.activity, 1.65);
+  assert.equal(d.plan!.engine, 'ladder');
   assert.equal(d.plan!.phase, 'maintain');
   assert.equal(d.plan!.maintenance, 2500);
   assert.equal(d.rebuilt, '2026-12-20');
   const cut = saved({ v: 1, profile: { ...man, bf: 30 }, plan: { ...before, ratePct: 0.4 } });
   migrate(cut, '2026-12-20');
   assert.equal(cut.plan!.ratePct, 1);
-  assert.deepEqual(cut.plan!.breaks, { on: 6, off: 1 });
+  assert.equal(cut.plan!.breaks, null);
+  assert.equal(cut.plan!.refeeds, 0);
   const fresh: Parameters<typeof migrate>[0] = { v: 1, profile: man, plan: plan() };
   migrate(fresh, '2026-12-20');
   assert.equal(fresh.rebuilt, undefined);
 });
 
 test('maintenance from data', () => {
-  assert.equal(maintenanceFromData(1770, 0.54), 2310);
+  assert.equal(maintenanceFromData(1770, 0.54), 2364);
 });
 
 const db = parseDb({

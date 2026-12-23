@@ -1,16 +1,17 @@
-/* What the app decides on its own (2026-12-20, the user: everything automatic except protein). Pure, so each rule can
-   be tested; weekly.ts applies them once a day and logs each change with an undo.
-   - the rate: 0.5–1% of the weight a week, faster with more fat to lose (Garthe 2011: the slower group kept more lean
-     mass), or what the goal's date asks for;
-   - the breaks: a week at maintenance after every 6 weeks of deficit, sooner when the check-in shows the diet wearing
-     the user down (MATADOR, ICECAP, Siedler 2023: the RMR drops less and the urge to overeat is lower);
+/* What the app decides on its own (2026-12-23, on the engine of "The Muscle Ladder", ch. 3 and 14). Pure, so each rule
+   can be tested; weekly.ts applies them once a day and logs each change with an undo.
+   - the rate: 0.5–1% of the weight a week, faster with more fat to lose, or what the goal's date asks for;
+   - the refeeds (Table 14.3): none at the start, one a week after 8 weeks of deficit or when the check-in shows the
+     diet wearing the user down, two when lean, where the book says they help most; the week's average stays;
    - the phase: out of the deficit at the goal, or before the selection; a stop of 4 weeks at maintenance when the
      calories would go under the floor; back to the deficit after it, while the goal is still ahead. */
 import { addDays, mondayOf, type CheckIn } from './review.ts';
-import type { Plan, Sex } from './calc.ts';
+import type { Plan, RefeedCount, Sex } from './calc.ts';
 
-/** Every 6 weeks of deficit, one at maintenance. */
-export const AUTO_BREAKS = { on: 6, off: 1 };
+/** Plans of the Muscle Ladder engine use refeed days, not scheduled weeks at maintenance. */
+export const AUTO_BREAKS = null;
+/** Weeks of deficit before the first weekly refeed. */
+export const REFEED_AFTER_WEEKS = 8;
 /** How long a stop at maintenance lasts when the deficit has run out of room. */
 export const HOLD_WEEKS = 4;
 /** About a quarter of any weight loss is lean mass, so three quarters is fat (the review's "quarter rule"). */
@@ -48,4 +49,11 @@ export function earlyBreak(plan: Plan, today: string, c: CheckIn | undefined, in
   for (let w = 1; w <= 3; w++) if (inBreak(addDays(mon, -7 * w))) return null;
   if (addDays(plan.startDate, 21) > mon) return null;
   return mon;
+}
+
+/** Refeed days a week the app wants: 2 when lean, 1 after 8 weeks of deficit or when worn down, else 0. */
+export function autoRefeeds(sex: Sex, bf: number, weeksInCut: number, worn: boolean): RefeedCount {
+  const mid = sex === 'm' ? 15 : 23;
+  if (bf < mid) return 2;
+  return weeksInCut >= REFEED_AFTER_WEEKS || worn ? 1 : 0;
 }

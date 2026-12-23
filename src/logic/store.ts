@@ -123,24 +123,27 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 const isPhase = (v: unknown): v is Phase => v === 'cut' || v === 'maintain';
 
-/** 2026-12-20: the plan follows the evidence review of December 2026 and runs itself; only protein stays by lean mass.
- *  A plan built before (it has no `macroRate`) is rebuilt on the same profile and maintenance from today: a reverse
+/** 2026-12-23: the plan runs on the Muscle Ladder engine (ch. 3 and 14). A plan built by an older engine (no
+ *  `engine: 'ladder'`) is rebuilt on the same profile and maintenance from today: a reverse
  *  diet becomes maintenance at the calories it had reached, a cut gets the app's rate and breaks. Older engines'
  *  leftovers go. */
 export function migrate(d: Partial<State> & Record<string, unknown>, today: string): void {
   for (const k of ['viada', 'physio', 'pilot']) delete d[k];
   const p: Record<string, unknown> | null = isRecord(d.plan) ? d.plan : null;
-  if (!p || !d.profile || 'macroRate' in p) return;
-  const profile: Profile = { ...d.profile, activity: nearestActivity(d.profile.activity) };
+  if (!p || !d.profile || p['engine'] === 'ladder') return;
+  const profile: Profile = { ...d.profile, activity: nearestActivity(d.profile.activity), slow: d.profile.slow ?? true };
   const macros = isRecord(p['macros']) && typeof p['macros']['kcal'] === 'number' ? p['macros']['kcal'] : 0;
   const reverse = p['phase'] === 'reverse';
   const phase: Phase = isPhase(p['phase']) ? p['phase'] : reverse ? 'maintain' : 'cut';
-  const known = typeof p['maintenance'] === 'number' && p['maintenance'] > 0 ? p['maintenance'] : predictedMaintenance(profile);
+  // a maintenance measured from the user's data survives; a predicted one is predicted again on the new multipliers
+  const measured = typeof p['measured'] === 'string' && typeof p['maintenance'] === 'number' && p['maintenance'] > 0;
+  const known = measured && typeof p['maintenance'] === 'number' ? p['maintenance'] : predictedMaintenance(profile);
   const maintenance = reverse && macros > 0 ? macros : known;
   d.profile = profile;
   d.plan = buildPlan(profile, {
     phase, startDate: today, ratePct: autoRate(profile.sex, profile.bf), maintenance,
-    breaks: phase === 'cut' ? AUTO_BREAKS : null,
+    breaks: AUTO_BREAKS, goalKg: d.goal?.kg,
+    ...(typeof p['measured'] === 'string' ? { measured: p['measured'] } : {}),
   });
   d.rebuilt = today;
 }
@@ -167,7 +170,7 @@ export function load(): State {
     if (!raw) return empty();
     const st = withDefaults(JSON.parse(raw));
     // a rebuilt plan is saved at once: left unsaved, every launch would rebuild it again and restart its weeks
-    if (st.rebuilt && !raw.includes('"macroRate"')) save(st);
+    if (st.rebuilt && !raw.includes('"engine":"ladder"')) save(st);
     return st;
   } catch {
     // A damaged save is kept aside, so the empty state that follows cannot overwrite it.

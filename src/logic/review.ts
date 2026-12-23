@@ -109,5 +109,5 @@ export function review(plan: Plan, weeks: Week[], checkins: Record<string, Check
   return { level: 'act', title: 'Platou real', body: `${diff} Două verificări la rând sub 50% din țintă, fără o cauză de apă. Carbohidrații și grăsimile scad cu 5%, proteina rămâne. Ține și pașii la 8.000–10.000 pe zi.`, pct: -5, note: 'Platou' };
 }
 
-/** Maintenance from what was eaten and what the scale did: every kg lost a week is ~1000 kcal a day under it. */
+/** Guess and check (Muscle Ladder ch. 14): every kg lost a week is ~1100 kcal a day under maintenance. */
 export const maintenanceFromData = (avgIntake: number, weeklyLossKg: number) => Math.round(avgIntake + weeklyLossKg * KCAL_PER_KG_WEEK);

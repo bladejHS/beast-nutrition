@@ -1,7 +1,7 @@
 /* Carb cycling: moves carbohydrates between the days of one week, on by default (2026-12-20).
    Calories, protein and fat come from calc.ts untouched; only the carbs change day to day, and the
    week's total carbs and calories stay equal to the plan, as long as no day has to leave its band. */
-import { FIBER, isBreakWeek, kcalFloor, targetFor, type DayTarget, type Macros, type Plan, type Sex } from './calc.ts';
+import { fiberFor, isBreakWeek, kcalFloor, targetFor, type DayTarget, type Macros, type Plan, type Sex } from './calc.ts';
 import { addDays } from './review.ts';
 import type { Demand } from './training.ts';
 
@@ -42,7 +42,7 @@ export function dayTarget(plan: Plan, date: string): DayTarget {
   const t = targetFor(plan, date);
   const c = exactCarbs(t);
   const kcal = t.p * 4 + c * 4 + t.f * 9;
-  return { ...t, c, kcal, ...FIBER };
+  return { ...t, c, kcal, ...fiberFor(c) };
 }
 
 /** How far a day's carbs may move from the plan, as multiples of it: the factors, plus a margin for evening out the week. */
@@ -92,7 +92,7 @@ export function weekFuel(plan: Plan, monday: string, demand: (date: string) => D
   const lo = (i: number) => Math.max(MIN_CARBS, Math.ceil((kcalFloor(sex) - base[i]!.p * 4 - base[i]!.f * 9) / 4), Math.min(base[i]!.c, base[i]!.c * band.lo));
   // a HIGH day in a cut stays at maintenance, never over it (evidence review 2026-12-20): over it, the cycling would
   // turn into eating back the deficit on one day and starving it on another
-  const cap = (i: number) => (plan.phase === 'cut' && !isBreakWeek(plan, dates[i]!)
+  const cap = (i: number) => (plan.phase === 'cut' && !isBreakWeek(plan, dates[i]!) && base[i]!.kind !== 'refeed'
     ? Math.floor((plan.maintenance - base[i]!.p * 4 - base[i]!.f * 9) / 4) : Infinity);
   const hi = (i: number) => Math.max(lo(i), base[i]!.c, Math.min(cap(i), base[i]!.c * band.hi));
   // The day before a hard session is not the place for the fewest carbs: an easy day then moves halfway to moderate.
@@ -117,11 +117,11 @@ export function weekFuel(plan: Plan, monday: string, demand: (date: string) => D
     if (l) {
       const p = l.p ?? t.p, f = l.f ?? t.f;
       const kcal = p * 4 + l.c * 4 + f * 9;
-      return { ...t, ...FIBER, date, demand: demand(date), c: l.c, p, f, kcal, shift: l.c - l.base, planC: l.base, fixed: true, prefuel: false };
+      return { ...t, ...fiberFor(l.c), date, demand: demand(date), c: l.c, p, f, kcal, shift: l.c - l.base, planC: l.base, fixed: true, prefuel: false };
     }
     const c = carbs.get(i)!;
     const kcal = t.p * 4 + c * 4 + t.f * 9;
-    return { ...t, ...FIBER, date, demand: demand(date), c, kcal, shift: c - t.c, planC: t.c, fixed: false, prefuel: lifted(date) };
+    return { ...t, ...fiberFor(c), date, demand: demand(date), c, kcal, shift: c - t.c, planC: t.c, fixed: false, prefuel: lifted(date) };
   });
 }
 

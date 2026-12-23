@@ -4,10 +4,10 @@
 import { ctx, esc, n0, n1, nb, parseNum } from '../app.ts';
 import { exactCarbs } from '../logic/carbs.ts';
 import {
-  ACTIVITY, bmrMifflin, buildPlan, cutSetup, FIBER, fatTooLow, isBreakWeek, kcalFloor, lbmKg, nearestActivity,
+  ACTIVITY, activityFactor, bmrMifflin, buildPlan, cutSetup, fiberFor, fatTooLow, highFat, PROTEIN_G_KG, refeedKcal, isBreakWeek, kcalFloor, lbmKg, nearestActivity,
   predictedMaintenance, shiftCarbsFat, type Phase, type Plan, type Profile, type Sex,
 } from '../logic/calc.ts';
-import { AUTO_BREAKS, autoRate, estimateBf, leanEnough } from '../logic/auto.ts';
+import { AUTO_BREAKS, autoRate, estimateBf, leanEnough, REFEED_AFTER_WEEKS } from '../logic/auto.ts';
 import { hasDamagedSave, parseBackup } from '../logic/store.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { exportFiles, isMfp, mergeMfp, readMfp } from '../logic/mfp.ts';
@@ -51,9 +51,20 @@ function autoLines(p: Profile, plan: Plan): string {
   return `<div class="line"><span>Grăsime estimată acum</span><b>${pct1(bf)}%</b></div>
     ${plan.phase === 'cut' ? `<div class="line"><span>Ritm ales de aplicație</span><b>${pct1(plan.ratePct)}% pe săptămână</b></div>
     <p class="hint">${goal ? 'Din data țintei finale, cel mult 1% pe săptămână.' : `Din grăsimea corporală: 1% cât e multă de pierdut, 0,75% la mijloc, 0,5% spre final, ca să păstrezi mușchii. Se schimbă singur pe măsură ce slăbești (acum ar fi ${pct1(autoRate(p.sex, bf))}%).`}</p>
-    <div class="line"><span>Pauze de dietă</span><b>la ${plan.breaks?.on ?? AUTO_BREAKS.on} săptămâni, una la mențineri</b></div>
-    <p class="hint">Și mai devreme, dacă în check-in foamea, energia sau dispoziția sunt la 3 din 10 sau mai jos.</p>` : ''}
+    ${refeedLines(p, plan)}` : ''}
     <p class="coach">${phase}</p>`;
+}
+
+/** Table 14.3: how many refeeds, which days, and what they cost the other days. */
+function refeedLines(p: Profile, plan: Plan): string {
+  const n = plan.refeeds ?? 0;
+  if (plan.breaks) return `<div class="line"><span>Pauze de dietă</span><b>la ${plan.breaks.on} săptămâni, una la mențineri</b></div>`;
+  if (!n) return `<div class="line"><span>Zile de refeed</span><b>încă niciuna</b></div>
+    <p class="hint">Prima vine singură după ${REFEED_AFTER_WEEKS} săptămâni de deficit, sau mai devreme dacă în check-in foamea, energia sau dispoziția sunt la 3 din 10 sau mai jos. Când ești slab, vin două.</p>`;
+  const r = refeedKcal(plan.macros.kcal, plan.maintenance, n, kcalFloor(p.sex));
+  return `<div class="line"><span>Zile de refeed</span><b>${n === 1 ? 'duminica' : 'sâmbăta și duminica'}, ${nb(n0(r.on), 'kcal')}</b></div>
+    <div class="line"><span>Celelalte zile</span><b>${nb(n0(r.off), 'kcal')}</b></div>
+    <p class="hint">Media săptămânii rămâne ${nb(n0(plan.macros.kcal), 'kcal')}: în zilele de refeed cresc doar carbohidrații, proteina și grăsimile stau la fel.</p>`;
 }
 
 export function planHtml() {
@@ -71,12 +82,14 @@ export function planHtml() {
     <div class="line"><span>Mențineri folosite</span><b>${nb(n0(plan.maintenance), 'kcal')}</b></div>
     ${fromData ? `<div class="line"><span>Mențineri din datele tale</span><b>${nb(n0(fromData), 'kcal')}</b></div>` : ''}
     <div class="line"><span>Metabolism bazal (Mifflin-St Jeor)</span><b>${nb(n0(bmrMifflin(p)), 'kcal')}</b></div>
-    <div class="line"><span>Necesar prezis (× ${String(p.activity).replace('.', ',')} activitate)</span><b>${nb(n0(predictedMaintenance(p)), 'kcal')}</b></div>
+    <div class="line"><span>Necesar prezis (× ${String(activityFactor(p)).replace('.', ',')} activitate${p.slow ? ', capătul de jos' : ''})</span><b>${nb(n0(predictedMaintenance(p)), 'kcal')}</b></div>
     <div class="line"><span>Masă slabă, estimată</span><b>${nb(n0(lbm), 'kg')}</b></div>
-    <div class="line"><span>Proteine pe masa slabă</span><b>${(m.p / lbm).toLocaleString('ro-RO', { maximumFractionDigits: 1 })} g/kg</b></div>
-    <div class="line"><span>Fibre</span><b>${FIBER.fiberMin}–${nb(FIBER.fiberMax, 'g')}</b></div>
+    <div class="line"><span>Proteine</span><b>${String(plan.phase === 'cut' ? PROTEIN_G_KG.deficit : PROTEIN_G_KG.fed).replace('.', ',')} g/kg × ${nb(n1(plan.proteinKg ?? p.weightKg), 'kg')}</b></div>
+    ${highFat(p) ? '<p class="hint">Cu grăsime corporală mare, proteina se calculează pe greutatea țintă, nu pe cântar: aceeași masă slabă la 15% grăsime (25% la femei), sau ținta ta finală dacă e mai jos.</p>' : ''}
+    <div class="line"><span>Fibre, după carbohidrați</span><b>${fiberFor(exactCarbs(m)).fiberMin}–${nb(fiberFor(exactCarbs(m)).fiberMax, 'g')}</b></div>
+    <div class="line"><span>Grăsimi din calorii</span><b>${pct1(((m.f * 9) / m.kcal) * 100)}% (20–35%)</b></div>
     ${autoLines(p, plan)}
-    ${s.rebuilt ? `<p class="coach">Planul a fost refăcut pe ${esc(dateRo(s.rebuilt))}: calorii din Mifflin-St Jeor și menținerile tale, ritm, pauze și fază alese de aplicație. Proteina a rămas pe masa slabă.</p>` : ''}
+    ${s.rebuilt ? `<p class="coach">Planul a fost refăcut pe ${esc(dateRo(s.rebuilt))} pe motorul din <i>The Muscle Ladder</i>: mențineri din Tabelul 14.1, deficit de 10–20%, proteine din Tabelul 14.4, zile de refeed în loc de pauze. Menținerile măsurate din datele tale au rămas.</p>` : ''}
     ${plan.phase === 'cut' && cutSetup(p, plan.maintenance, plan.ratePct).floored ? `<p class="warn">Ținta a ajuns la limita minimă a aplicației, de ${nb(n0(floor), 'kcal')}. Dacă platoul continuă, aplicația trece singură la mențineri 4 săptămâni.</p>` : ''}
     ${fatTooLow(m) ? `<p class="warn">Grăsimile dau ${pct1(((m.f * 9) / m.kcal) * 100)}% din calorii, sub 20%.</p>` : ''}
     <button class="ghost wide" data-edit>Schimbă datele corpului</button></section>
@@ -99,8 +112,8 @@ export function planHtml() {
     <h3>Cât costă 100 g de carbohidrați</h3>
     ${CHEAP_CARBS.map((f) => `<div class="line"><span><b>${f.name}</b><small>${f.note}</small></span><em>${f.cost}</em></div>`).join('')}
     <p class="hint">Caloriile și macronutrienții rămân cei din planul tău: încărcarea cu carbohidrați și ziua-model din analiză sunt pentru sportivi de 70–80 kg la competiție, nu pentru slăbit.</p></details>
-  <section class="card src"><h2>Surse</h2><p>Metoda: analiza dovezilor din decembrie 2026 adusă de tine (Hall 2015 și 2019, DIETFITS, MATADOR, ICECAP, Siedler 2023, Garthe 2011, Nedeltcheva 2010, Careau 2021, Tsang 2025, poziția ISSN 2026 și meta-analizele citate acolo): ritmul de 0,5–1% pe săptămână, pauzele de dietă, ieșirea direct la mențineri, carb cycling-ul, somnul, pașii, talia, masa liberă planificată și suplimentele. Alimentele: analiza alimentelor ergogenice de pe piața din România, decembrie 2026 (consensul CIO 2018, cadrul AIS, prețuri Wise, Farmacia Tei, Vegis). Metabolismul bazal: ecuația Mifflin-St Jeor.</p>
-    <p>Proteina pe kg de masă slabă, după vârstă: tabelul din <i>Fat Loss Forever</i> (Norton și Baker). E singura regulă păstrată din carte.</p>
+  <section class="card src"><h2>Surse</h2><p><b>Motorul planului</b> (din 23 decembrie 2026): <i>The Muscle Ladder</i> (Jeff Nippard, 2024), capitolele 3 și 14. Mențineri: Mifflin-St Jeor × multiplicatorii din Tabelul 14.1 (care includ deja antrenamentul), apoi corectate din datele tale, 1.100 kcal pe zi pentru fiecare kg pe săptămână. Deficit: 10–20% sub mențineri (Tabelul 14.2), la un ritm de 0,5–1% din greutate pe săptămână, judecat pe medii săptămânale. Proteine: Tabelul 14.4 (în deficit 1,8–2,7 g/kg, altfel 1,6–2,2 g/kg; pe greutatea țintă când grăsimea e mare). Grăsimi 20–35%, carbohidrații restul, fibrele după carbohidrați (Tabelul 14.6). Zile de refeed în locul pauzelor de dietă (Tabelul 14.3). Cifrele sunt reformulate, nu copiate din carte.</p>
+    <p>Restul: analiza dovezilor din decembrie 2026 adusă de tine (Hall 2015 și 2019, DIETFITS, MATADOR, ICECAP, Siedler 2023, Garthe 2011, Nedeltcheva 2010, Careau 2021, Tsang 2025, poziția ISSN 2026 și meta-analizele citate acolo): ritmul de 0,5–1% pe săptămână, pauzele de dietă, ieșirea direct la mențineri, carb cycling-ul, somnul, pașii, talia, masa liberă planificată și suplimentele. Alimentele: analiza alimentelor ergogenice de pe piața din România, decembrie 2026 (consensul CIO 2018, cadrul AIS, prețuri Wise, Farmacia Tei, Vegis). Metabolismul bazal: ecuația Mifflin-St Jeor.</p>
     <p>Alimente: USDA FoodData Central (domeniu public). Produse de marcă: USDA și Open Food Facts (ODbL). Meniul Splendid Chicken: declarația nutrițională SC Danadi SRL. Dabo Doner: declarațiile de pe dabodoner.ro. Brutăria Lidl: etichetele din magazin, preluate de eatntrack.ro.</p>
     <p>Limita minimă de calorii (1.200 sau 1.500 kcal) e o protecție a aplicației. Nu înlocuiește un medic sau un dietetician.</p>
     <p>Versiunea ${esc(__BUILD__)}. Aplicația se actualizează singură când o deschizi cu internet; dacă vezi totuși ceva vechi, apasă mai jos. Datele tale rămân.</p>
@@ -164,10 +177,11 @@ export function setupHtml() {
     <label class="field">Înălțime, cm<input name="heightCm" type="number" inputmode="numeric" min="120" max="230" required value="${p?.heightCm ?? ''}"></label>
     <label class="field">Greutate, kg<input name="weightKg" type="text" inputmode="decimal" required value="${p ? n1(latestWeight()) : ''}"></label></div>
     <label class="field">Grăsime corporală, %. O estimare e suficientă.<input name="bf" type="text" inputmode="decimal" required value="${p?.bf != null ? String(p.bf).replace('.', ',') : ''}"></label>
-    <label class="field">Activitate<select name="activity">${ACTIVITY.map(([v, l]) => `<option value="${v}" ${opt(v, nearestActivity(p?.activity ?? 1.55))}>${l}</option>`).join('')}</select></label>
+    <label class="field">Activitate<select name="activity">${ACTIVITY.map(([v, l]) => `<option value="${v}" ${opt(v, nearestActivity(p?.activity ?? 1.35))}>${l}</option>`).join('')}</select></label>
     <label class="check"><input type="checkbox" name="lifts" ${p?.lifts === false ? '' : 'checked'}> Fac antrenament cu greutăți, minimum 2 ore pe săptămână</label>
+    <label class="check"><input type="checkbox" name="slow" ${p?.slow === false ? '' : 'checked'}> Am metabolismul lent: pornesc de la capătul de jos al multiplicatorului</label>
     <label class="field">Calorii de menținere știute din experiență, opțional<input name="maint" type="text" inputmode="numeric" value="${pl?.maintenance ?? ''}" placeholder="gol = calculate"></label>
-    <p class="hint">Caloriile la care greutatea ta chiar stă pe loc bat orice formulă. Gol, le calculăm din Mifflin-St Jeor × activitate; după 3 săptămâni le măsoară aplicația din datele tale.</p>
+    <p class="hint">Caloriile la care greutatea ta chiar stă pe loc bat orice formulă. Gol, le calculăm din Mifflin-St Jeor × multiplicatorul din <i>The Muscle Ladder</i>; după 3 săptămâni le măsoară aplicația din datele tale.</p>
     <div id="pv" class="preview big"></div>
     <button class="primary wide">${pl ? 'Salvează' : 'Creează planul'}</button>
     ${pl ? '<button type="button" class="ghost wide" data-cancel>Renunță</button>' : ''}
@@ -186,13 +200,13 @@ function readSetup(form: HTMLFormElement) {
   const d = new FormData(form);
   const n = (k: string) => parseNum(d.get(k));
   const sx = d.get('sex');
-  const profile: Profile = { sex: isSex(sx) ? sx : 'm', age: n('age'), heightCm: n('heightCm'), weightKg: n('weightKg'), bf: n('bf'), activity: n('activity'), lifts: d.get('lifts') === 'on' };
+  const profile: Profile = { sex: isSex(sx) ? sx : 'm', age: n('age'), heightCm: n('heightCm'), weightKg: n('weightKg'), bf: n('bf'), activity: n('activity'), lifts: d.get('lifts') === 'on', slow: d.get('slow') === 'on' };
   const old = s.plan;
   const phase: Phase = old?.phase ?? (leanEnough(profile.sex, profile.bf) ? 'maintain' : 'cut');
   const maintenance = n('maint') || predictedMaintenance(profile);
   const plan = buildPlan(profile, {
     phase, startDate: old?.startDate ?? ctx.today(), ratePct: currentPace()?.pct ?? autoRate(profile.sex, profile.bf), maintenance,
-    breaks: phase === 'cut' ? AUTO_BREAKS : null, adjustments: old?.adjustments ?? [],
+    breaks: AUTO_BREAKS, adjustments: old?.adjustments ?? [], refeeds: old?.refeeds ?? 0, goalKg: s.goal?.kg,
     ...(old?.extraBreaks ? { extraBreaks: old.extraBreaks } : {}), ...(old?.holdUntil ? { holdUntil: old.holdUntil } : {}), ...(old?.measured ? { measured: old.measured } : {}),
   });
   return { profile, plan: keepAdjustments(plan) };

@@ -1,4 +1,5 @@
-/* The weekly check-in, run by the app (2026-12-20, the user: everything automatic except protein). Each change is
+/* The weekly check-in, run by the app (2026-12-23: on the Muscle Ladder engine, ch. 3 and 14: guess and check from
+   two weeks of averages, 500 kcal a day per lb a week, refeed days instead of diet breaks). Each change is
    logged in the plan's adjustments and offered back with an undo. The rules are in logic/review.ts and logic/auto.ts:
    - the weekly decision: ±5% of carbs and fat, never protein;
    - the rate: picked from the body fat (or the goal's date), and the calories follow it;
@@ -9,7 +10,7 @@
 import { ctx, esc, n0 } from '../app.ts';
 import { buildPlan, isBreakWeek, kcalFloor, MAX_RATE, shiftCarbsFat, type Phase, type Plan } from '../logic/calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Review } from '../logic/review.ts';
-import { AUTO_BREAKS, autoRate, earlyBreak, estimateBf, HOLD_WEEKS, leanEnough, wornDown } from '../logic/auto.ts';
+import { AUTO_BREAKS, autoRate, autoRefeeds, estimateBf, HOLD_WEEKS, leanEnough, wornDown } from '../logic/auto.ts';
 import { goalView, paceCap } from '../logic/goal.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { dayMeals, totals } from '../logic/store.ts';
@@ -75,7 +76,7 @@ export function planAuto(force = false): boolean {
   const rebuild = (phase: Phase, extra: Partial<Plan> = {}) => {
     const old = s.plan!;
     const maintenance = dataMaintenance() ?? old.maintenance;
-    s.plan = { ...buildPlan(profile, { phase, startDate: today, ratePct: wantedRate(old, kg), maintenance, breaks: phase === 'cut' ? AUTO_BREAKS : null }), ...extra };
+    s.plan = { ...buildPlan(profile, { phase, startDate: today, ratePct: wantedRate(old, kg), maintenance, breaks: AUTO_BREAKS, goalKg: s.goal?.kg }), ...extra };
   };
 
   // the phase
@@ -96,20 +97,22 @@ export function planAuto(force = false): boolean {
   const plan = s.plan;
 
   if (plan.phase === 'cut') {
-    // an early break when the check-in says the diet is wearing the user down
+    // the refeeds (Table 14.3): the week's average stays, only how it is spread changes
     const c = s.checkins[checkinWeek(today)];
-    const mon = earlyBreak(plan, today, c, (d) => isBreakWeek(plan, d));
-    if (mon) {
-      plan.extraBreaks = [...(plan.extraBreaks ?? []), mon];
-      plan.adjustments = [...plan.adjustments, { date: today, pct: 0, note: `Pauză de dietă: ${wornDown(c)}`, from: plan.macros.kcal, to: plan.maintenance }];
-      done.push(`o săptămână de pauză la mențineri, pentru ${wornDown(c)}`);
+    const bfNow = plan.origin ? estimateBf(plan.origin, kg) : profile.bf;
+    const weeksIn = Math.floor((Date.parse(today) - Date.parse(plan.startDate)) / (7 * 864e5));
+    const want = autoRefeeds(profile.sex, bfNow, weeksIn, !!wornDown(c));
+    if (want > (plan.refeeds ?? 0)) {
+      plan.refeeds = want;
+      plan.adjustments = [...plan.adjustments, { date: today, pct: 0, note: `Refeed: ${want} ${want === 1 ? 'zi' : 'zile'} pe săptămână`, from: plan.macros.kcal, to: plan.macros.kcal }];
+      done.push(`${want === 1 ? 'o zi de refeed duminica' : 'două zile de refeed, sâmbăta și duminica'}${wornDown(c) ? `, pentru ${wornDown(c)}` : ''}; media săptămânii rămâne aceeași`);
     }
     // maintenance from the data: at the start of a break, and every 4 weeks; the steps it replaces go
     const breakStarts = isBreakWeek(plan, today) && !isBreakWeek(plan, addDays(mondayOf(today), -1));
     const due = !plan.measured || plan.measured <= addDays(today, -28);
     const m = (breakStarts || due) ? dataMaintenance() : null;
     if (m && Math.abs(m - plan.maintenance) >= 50 && !plan.adjustments.some((a) => a.date >= mondayOf(today) && a.note.startsWith('Mențineri'))) {
-      const next = buildPlan(profile, { ...plan, maintenance: m, adjustments: [], measured: today });
+      const next = buildPlan(profile, { ...plan, maintenance: m, adjustments: [], measured: today, goalKg: s.goal?.kg });
       s.plan = { ...next, adjustments: [...plan.adjustments, { date: today, pct: 0, note: 'Mențineri din datele tale', from: plan.maintenance, to: m }] };
       s.plan.macros = next.macros;
       done.push(`mențineri măsurate la ${n0(m)} kcal`);
@@ -123,7 +126,7 @@ export function planAuto(force = false): boolean {
   if (cur.phase === 'cut') {
     const want = Math.round(wantedRate(cur, kg) * 100) / 100;
     if (Math.abs(want - (cur.macroRate ?? cur.ratePct)) >= 0.05) {
-      const next = buildPlan(profile, { ...cur, ratePct: want });
+      const next = buildPlan(profile, { ...cur, ratePct: want, goalKg: s.goal?.kg });
       const kept = cur.adjustments.filter((a) => a.date >= (cur.measured ?? cur.startDate)).reduce((mm, a) => shiftCarbsFat(mm, a.pct), next.macros);
       s.plan = { ...cur, ratePct: want, macroRate: want, carbShare: next.carbShare, macros: kept, adjustments: [...cur.adjustments, { date: today, pct: 0, note: `Ritm ${String(want).replace('.', ',')}% pe săptămână`, from: cur.macros.kcal, to: kept.kcal }] };
       done.push(`ritmul trece la ${String(want).replace('.', ',')}% pe săptămână, ținta e ${n0(kept.kcal)} kcal`);
@@ -179,7 +182,7 @@ export function weeklyCard(compact = true): string {
   const r = weeklyReview();
   const applied = s.plan.adjustments.filter((a) => a.date >= mondayOf(today)).at(-1);
   const rebuilt = s.rebuilt && s.rebuilt >= addDays(today, -14)
-    ? '<p class="coach">Planul a fost refăcut după dovezile din 2026: ritmul, pauzele și faza le alege de acum aplicația. Proteina rămâne pe masa slabă.</p>' : '';
+    ? '<p class="coach">Planul merge acum pe motorul din <i>The Muscle Ladder</i>: deficit de 10–20% sub mențineri, proteine din Tabelul 14.4, fibre după carbohidrați și zile de refeed puse de aplicație. Totul se ajustează singur din media săptămânală.</p>' : '';
   const over = overeatLine();
   if (compact && !applied && !over && !rebuilt) return '';
   const head = applied
@@ -188,5 +191,5 @@ export function weeklyCard(compact = true): string {
   const body = r ? `<p>${esc(r.body.replace(/(\d)\.(\d)/g, '$1,$2'))}</p>` : '';
   const level = applied ? 'act' : r?.level ?? 'wait';
   return `<section class="card review ${level}"><h2>${esc(r?.title ?? 'Check-in săptămânal')}</h2>${rebuilt}${head}${body}${over}
-    ${compact ? '' : '<p class="hint">Decizia vine din media săptămânilor încheiate, nu dintr-o singură cântărire, și se aplică singură, o dată pe săptămână, cu opțiunea de a anula. Tot singure vin ritmul, pauzele de dietă și schimbarea fazei. Proteina nu scade niciodată.</p>'}</section>`;
+    ${compact ? '' : '<p class="hint">Decizia vine din media săptămânilor încheiate, nu dintr-o singură cântărire, și se aplică singură, o dată pe săptămână, cu opțiunea de a anula. Tot singure vin ritmul, zilele de refeed și schimbarea fazei. Proteina nu scade niciodată.</p>'}</section>`;
 }

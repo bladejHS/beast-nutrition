@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlan, type Profile } from './calc.ts';
+import { buildPlan, fiberFor, type Profile } from './calc.ts';
 import { dayTarget, DEFAULT_FACTORS, exactCarbs, mealCarbShares, mealFatShares, reconcile } from './carbs.ts';
 import { cycleWeek, freeze, rateDay, type CycleIn } from './cycle.ts';
 import { byClass, insights, MIN_RATINGS, plannedVsActual, type DayRow, type Feedback, type Rated } from './insights.ts';
@@ -266,9 +266,9 @@ test('a day\'s macros add up to its calories, whatever the rounding of the plan'
   }
 });
 
-test('fibre is 25–35 g every day of the cycle', () => {
+test('fibre follows each day\'s carbs (Table 14.6)', () => {
   const days = cycleWeek(input(), MONDAY).days;
-  for (const d of days) assert.deepEqual([d.fiberMin, d.fiberMax], [25, 35]);
+  for (const d of days) assert.deepEqual([d.fiberMin, d.fiberMax], [fiberFor(d.c).fiberMin, fiberFor(d.c).fiberMax]);
 });
 
 test('an easy day before a HIGH day gets a moderate share, and the week stays the same', () => {

@@ -21,9 +21,12 @@ export interface Meal { id: string; name: string; steps: string; time: string; i
 /** The template a meal came from: what variety and the "other options" compare. */
 export const tplOf = (m: Pick<Meal, 'name' | 'base'>) => m.base ?? m.name;
 export interface Macro { kcal: number; p: number; c: number; f: number; fiber: number }
+export interface Grams { p: number; c: number; f: number }
 export interface Prefs { meals: 3 | 4 | 5; exclude: string; allergies: string; maxCook: number; budget: number;
   /** Meals that fall during a shift are portable ones (default on). */
-  atWork?: boolean }
+  atWork?: boolean;
+  /** The menu makes itself and follows the day (logic/mealauto.ts, default on). */
+  auto?: boolean }
 
 interface Template { name: string; sweet: boolean; steps: string; cook: number; protein: string[]; carb: string[]; fat: string[]; veg: string[];
   /** Slow to digest: not the meal before training. */
@@ -186,10 +189,13 @@ export function buildMeal(tpl: Template, target: { p: number; c: number; f: numb
 /** The most anyone would eat of one food in a meal, in grams. */
 const CAP: Record<Role, number> = { protein: 350, carb: 450, fat: 45, veg: 400, extra: 200 };
 const bulk = (items: Item[]) => items.reduce((s, i) => s + Math.max(0, i.g - CAP[i.role]), 0);
+/** No portion clearly past what anyone eats, unless it already was one before. */
+const edible = (items: Item[], before: Item[]) => bulk(items) <= Math.max(20, bulk(before));
 export const PRE_TAG = 'Înainte de antrenament';
 
-/** `recent`: meals of the nearby days. They stay possible, but the day prefers others. */
-type GenOpts = { avoid?: string[]; firstSweet?: boolean; fatShares?: number[]; recent?: string[]; focus?: Focus; work?: boolean[] };
+/** `recent`: meals of the nearby days. They stay possible, but the day prefers others. `hold`: the dish already in each
+ *  slot, kept where it still suits (`reframe`). */
+type GenOpts = { avoid?: string[]; firstSweet?: boolean; fatShares?: number[]; recent?: string[]; focus?: Focus; work?: boolean[]; hold?: (Meal | null)[] };
 
 /**
  * Eight tries, scored by how far the day lands from its macros, in kcal, plus any portion nobody would eat.
@@ -215,8 +221,9 @@ export function generateDay(day: { p: number; c: number; f: number }, carbShares
  * The last word on precision (2026-11-15, the user: "asigură-te de precizia macronutrienților"). Whatever the day still
  * misses after each meal was sized (a fatty fish, rounding to the gram, a portion cap) is handed back to the meals,
  * the last one first: each is solved again for its own macros plus the gap, until the day lands within a gram or two.
+ * `locked`: meals that must not change, beside the eaten and the chosen ones.
  */
-export function polish(meals: Meal[], day: { p: number; c: number; f: number }, db: Map<string, Food>): Meal[] {
+export function polish(meals: Meal[], day: { p: number; c: number; f: number }, db: Map<string, Food>, locked: (m: Meal) => boolean = () => false): Meal[] {
   const out = meals.map((m) => ({ ...m, items: m.items.map((i) => ({ ...i })) }));
   for (let pass = 0; pass < 3; pass++) {
     for (let i = out.length - 1; i >= 0; i--) {
@@ -224,7 +231,7 @@ export function polish(meals: Meal[], day: { p: number; c: number; f: number }, 
       const gap = { p: day.p - got.p, c: day.c - got.c, f: day.f - got.f };
       if (Math.abs(gap.p) < 1 && Math.abs(gap.c) < 1.5 && Math.abs(gap.f) < 1) return out;
       const m = out[i]!;
-      if (m.done || m.snack || m.keep) continue;
+      if (m.done || m.snack || m.keep || locked(m)) continue;
       const own = macros(m.items, db);
       const want = { p: Math.max(0, own.p + gap.p), c: Math.max(0, own.c + gap.c), f: Math.max(0, own.f + gap.f) };
       const next = solve(m.items, want, db);
@@ -260,6 +267,10 @@ function oneDay(day: { p: number; c: number; f: number }, carbShares: number[], 
   const nightAt = slots.indexOf('night');
   const nightP = Math.min(NIGHT_PROTEIN, day.p / n);
   let focus: Focus = opts.focus ?? null;
+  const hold = opts.hold ?? [];
+  const taken = hold.flatMap((m) => (m ? [tplOf(m)] : []));
+  const brings = (m: Meal, need: Focus) => !!need && m.items.some((it) => (need === 'fish' ? OILY_FISH : RED_MEAT).includes(db.get(it.foodId)?.name ?? ''));
+  if (hold.some((m) => m && brings(m, focus))) focus = null;
   const wants = (t: Template) => (focus === 'fish' ? t.protein.some((x) => OILY_FISH.includes(x)) : focus === 'red' ? t.protein.some((x) => RED_MEAT.includes(x)) : false);
   for (let i = 0; i < n; i++) {
     const slot = slots[i]!;
@@ -267,6 +278,8 @@ function oneDay(day: { p: number; c: number; f: number }, carbShares: number[], 
     let pool = (first ? sweet : savory.length ? savory : list).filter((t) => !(t.heavy && tags[i] === PRE_TAG));
     if (slot === 'pre') { const light = list.filter((t) => t.light); if (light.length) pool = light; }
     if (slot === 'night') { const night = list.filter((t) => t.night && t.protein.some((x) => SLOW_PROTEIN.includes(x) && byName.has(x) && allowed(byName.get(x)!, words))); if (night.length) pool = night; }
+    // a dish already here is judged by its place alone, not by what the week still needs
+    const suited = pool;
     if (focus && !first && (slot === 'main' || slot === 'post')) { const need = pool.filter(wants); if (need.length) pool = need; }
     // calcium every day: with no dairy meal at night (training late), the breakfast is the dairy one
     if (first && nightAt < 0) { const dairy = pool.filter((t) => t.protein.some((x) => SLOW_PROTEIN.includes(x))); if (dairy.length) pool = dairy; }
@@ -288,9 +301,15 @@ function oneDay(day: { p: number; c: number; f: number }, carbShares: number[], 
     const later = nightAt > i;
     const pGoal = slot === 'night' ? Math.min(nightP, left.p) : (left.p - (later ? nightP : 0)) / (n - i - (later ? 1 : 0));
     const goal = { p: pGoal, c: (left.c * carbShares[i]!) / shareLeft, f: (Math.max(0, left.f) * fatShares[i]!) / fatLeft };
-    for (let k = 0; k < pool.length; k++) {
+    const held = hold[i];
+    if (held) {
+      const here = atWork ? list.filter((t) => t.portable && (slot !== 'pre' || t.light)) : suited.filter((t) => !t.portable);
+      const same = stay(held, here.find((t) => t.name === tplOf(held)), goal, slot, byName, db, words, seed + i);
+      if (same) { const { work: _was, ...dish } = same; meal = { ...dish, time: times[i] ?? '', tag: tags[i] ?? '' }; }
+    }
+    for (let k = 0; k < pool.length && !(held && meal?.id === held.id); k++) {
       const tpl = pool[(seed + i + k) % pool.length]!;
-      if (avoid.includes(tpl.name) || meals.some((m) => tplOf(m) === tpl.name)) continue;
+      if (avoid.includes(tpl.name) || taken.includes(tpl.name) || meals.some((m) => tplOf(m) === tpl.name)) continue;
       const option = buildMeal(tpl, goal, byName, db, words, seed + i, times[i] ?? '', tags[i] ?? '', { slot, ...(focus ? { prefer: focus === 'fish' ? OILY_FISH : RED_MEAT } : {}) });
       if (!option) continue;
       const got = macros(option.items, db);
@@ -310,20 +329,162 @@ function oneDay(day: { p: number; c: number; f: number }, carbShares: number[], 
   return meals;
 }
 
+/**
+ * A dish already on the day, sized for the place it has now; null when it no longer suits it. Its foods stay, so what
+ * was bought is still used. Only one that enters or leaves the meal before training is put together again (another carb,
+ * fewer vegetables), and one that had lost its fat. What the user chose stays whatever its place is.
+ */
+function stay(held: Meal, tpl: Template | undefined, goal: Grams, slot: Slot, byName: Map<string, Food>, db: Map<string, Food>, words: string[], seed: number): Meal | null {
+  const known = held.items.every((it) => { const f = db.get(it.foodId); return !!f && allowed(f, words); });
+  const moved = (held.tag === PRE_TAG) !== (slot === 'pre');
+  const dry = !!tpl?.fat.length && !held.items.some((it) => it.role === 'fat');
+  if (known && (held.keep || (tpl && !moved && !dry))) {
+    const items = solve(held.items, goal, db);
+    return edible(items, held.items) ? { ...held, items } : held.keep ? held : null;
+  }
+  if (!tpl) return null;
+  const protein = db.get(held.items.find((it) => it.role === 'protein')?.foodId ?? '')?.name;
+  const again = buildMeal(tpl, goal, byName, db, words, seed, held.time, held.tag, { slot, ...(protein ? { prefer: [protein] } : {}) });
+  return again && edible(again.items, held.items) ? { ...again, id: held.id } : null;
+}
+
 /** Rebuilds a day around what was already eaten: logged meals stay exactly as they are, the rest share what is left. */
 export function regenerate(existing: Meal[], day: { p: number; c: number; f: number }, carbShares: number[], times: string[], tags: string[], foods: Food[], prefs: Prefs, seed: number, fatShares?: number[], recent?: string[], focus?: Focus, work?: boolean[]): Meal[] {
   const db = new Map(foods.map((f) => [f.id, f]));
   const kept = existing.filter((m) => m.done || m.snack || m.keep);
   const full = kept.filter((m) => !m.snack);
   const eaten = macros(kept.flatMap((m) => m.items), db);
-  const free = times.map((_, i) => i).filter((i) => !full.some((m) => m.time === times[i]));
-  const open = free.slice(-Math.max(0, times.length - full.length));
+  const open = openSlots(times, full);
   if (!open.length) return kept;
   const left = { p: Math.max(0, day.p - eaten.p), c: Math.max(0, day.c - eaten.c), f: Math.max(0, day.f - eaten.f) };
   const fresh = generateDay(left, open.map((i) => carbShares[i]!), open.map((i) => times[i]!), open.map((i) => tags[i] ?? ''), foods, prefs, seed, { avoid: full.map(tplOf), firstSweet: open[0] === 0, ...(fatShares ? { fatShares: open.map((i) => fatShares[i]!) } : {}), ...(recent ? { recent } : {}), ...(focus ? { focus } : {}), ...(work ? { work: open.map((i) => !!work[i]) } : {}) });
   // in the day's order, also when it runs past midnight (night shift, logic/shift.ts)
   const base = times[0] ? dayBase(times[0]) : 0;
   return [...kept, ...fresh].sort((a, b) => onClock(a.time, base) - onClock(b.time, base));
+}
+
+/** The slots still to fill. Meals kept from other hours match none of them: then the last ones are the open ones. */
+function openSlots(times: string[], full: Meal[]): number[] {
+  const free = times.map((_, i) => i).filter((i) => !full.some((m) => m.time === times[i]));
+  const missing = times.length - full.length;
+  return missing > 0 ? free.slice(-missing) : [];
+}
+
+/** Where a day's meals go: their hours, the ones around training, the ones at work, and each one's part of the day. */
+export interface Frame { times: string[]; tags: string[]; work: boolean[]; shares: number[]; fatShares: number[] }
+
+/** Which slot each dish takes: in the day's order, as near as possible to the hour it had. */
+function seat(dishes: number[], slots: number[]): number[] {
+  const best = (d: number, s: number): { cost: number; at: number[] } => {
+    const hour = dishes[d], slot = slots[s];
+    if (hour == null) return { cost: 0, at: [] };
+    if (slot == null) return { cost: Infinity, at: [] };
+    const skip = best(d, s + 1), rest = best(d + 1, s + 1), cost = Math.abs(hour - slot) + rest.cost;
+    return cost <= skip.cost ? { cost, at: [s, ...rest.at] } : skip;
+  };
+  return best(0, 0).at;
+}
+
+/** More dishes than places (one was moved here from another day): each chosen one takes the place of its nearest. */
+function thin(live: Meal[], places: number, clock: (m: Meal) => number): Meal[] {
+  const out = [...live];
+  for (const chosen of live.filter((m) => m.keep)) {
+    if (out.length <= places) break;
+    const far = (m: Meal) => Math.abs(clock(m) - clock(chosen));
+    const near = out.filter((m) => !m.keep).sort((a, b) => far(a) - far(b))[0];
+    if (near) out.splice(out.indexOf(near), 1);
+  }
+  return out;
+}
+
+/**
+ * The day on a new frame (training moved, another shift, other preferences): what was eaten stays as it is, every dish
+ * that still suits its place stays too, sized again, and only the others are replaced. So the food already bought is
+ * still used (2026-12-23). `locked`: meals that must not change, beside the eaten ones.
+ */
+export function reframe(existing: Meal[], day: Grams, at: Frame, foods: Food[], prefs: Prefs, seed: number, o: { recent?: string[]; focus?: Focus; locked?: (m: Meal) => boolean } = {}): Meal[] {
+  const db = new Map(foods.map((f) => [f.id, f]));
+  const base = at.times[0] ? dayBase(at.times[0]) : 0;
+  const clock = (m: Meal) => onClock(m.time, base);
+  const still = (m: Meal) => m.done || !!m.snack || !!o.locked?.(m);
+  const live = existing.filter((m) => !still(m)).sort((a, b) => clock(a) - clock(b)), full = existing.filter((m) => still(m) && !m.snack);
+  const open = openSlots(at.times, full), hours = open.map((i) => onClock(at.times[i] ?? '', base));
+  const dishes = thin(live, open.length, clock);
+  const seated = dishes.length > open.length ? seat(hours, dishes.map(clock)).flatMap((i) => dishes[i] ?? []) : dishes;
+  const kept = [...existing.filter(still), ...live.filter((m) => m.keep && !seated.includes(m))];
+  const places = seat(seated.map(clock), hours);
+  const eaten = macros(kept.flatMap((m) => m.items), db);
+  const left = { p: Math.max(0, day.p - eaten.p), c: Math.max(0, day.c - eaten.c), f: Math.max(0, day.f - eaten.f) };
+  const pick = <T,>(list: T[], none: T) => open.map((i) => list[i] ?? none);
+  const fresh = open.length ? generateDay(left, pick(at.shares, 0), pick(at.times, ''), pick(at.tags, ''), foods, prefs, seed, {
+    avoid: full.map(tplOf), firstSweet: open[0] === 0, fatShares: pick(at.fatShares, 0), work: pick(at.work, false),
+    recent: o.recent ?? [], focus: o.focus ?? null, hold: open.map((_, k) => seated[places.indexOf(k)] ?? null),
+  }) : [];
+  return [...kept, ...fresh].sort((a, b) => clock(a) - clock(b));
+}
+
+/** A day counts as whole when its meals add up to its target within this; under it, the user took something out. */
+const WHOLE = 0.06;
+/** How far one meal may grow or shrink to follow the day, and how far from the target the day may still land. */
+const LESS = 0.5, MORE = 1.8, OFF = 0.05;
+const energy = (x: Grams) => x.p * 4 + x.c * 4 + x.f * 9;
+
+/**
+ * The same dishes on another target, in other amounts: the meals not eaten yet share the difference between `from`, the
+ * target the day was made for, and `to`. A meal the user took out, or one put in on top, stays that way: only the
+ * difference moves. Null when these dishes cannot get within `off` of it (2026-12-23).
+ */
+export function fitDay(meals: Meal[], from: Grams, to: Grams, db: Map<string, Food>, locked: (m: Meal) => boolean = () => false, off = OFF): Meal[] | null {
+  const live = (m: Meal) => !m.done && !m.snack && !locked(m);
+  if (!meals.some(live)) return null;
+  const sum = (list: Meal[]) => macros(list.flatMap((m) => m.items), db);
+  const all = sum(meals), open = sum(meals.filter(live));
+  const whole = Math.abs(energy(all) - energy(from)) <= energy(from) * WHOLE;
+  const goal = whole ? to : { p: all.p + to.p - from.p, c: all.c + to.c - from.c, f: all.f + to.f - from.f };
+  const by = (k: keyof Grams) => (open[k] > 0 ? Math.min(MORE, Math.max(LESS, (open[k] + goal[k] - all[k]) / open[k])) : 1);
+  const grow = { p: by('p'), c: by('c'), f: by('f') };
+  const sized = meals.map((m) => {
+    if (!live(m)) return m;
+    const own = macros(m.items, db);
+    const items = solve(m.items, { p: own.p * grow.p, c: own.c * grow.c, f: own.f * grow.f }, db);
+    // a meal already as big as it gets stays as it is: the others make up for it
+    return edible(items, m.items) ? { ...m, items } : m;
+  });
+  const out = whole ? polish(sized, goal, db, (m) => !live(m)) : sized;
+  return Math.abs(energy(sum(out)) - energy(goal)) <= energy(goal) * off ? out : null;
+}
+
+/** By meal: its foods as planned and as they are now, on a day when more was eaten than planned. */
+export type Light = Record<string, { from: Item[]; to: Item[] }>;
+const alike = (a: Item[], b: Item[]) => a.length === b.length && a.every((x, i) => x.foodId === b[i]?.foodId && x.g === b[i]?.g);
+/** This meal is smaller than planned, and nothing else changed it since. */
+export const isLight = (m: Meal, light: Light | undefined): boolean => { const l = light?.[m.id]; return !!l && alike(m.items, l.to); };
+/** The meals as they were planned, before the day's other food made them smaller. */
+export const asPlanned = (meals: Meal[], light: Light | undefined, open: (m: Meal) => boolean): Meal[] => meals.map((m) => { const l = light?.[m.id]; return l && open(m) && isLight(m, light) ? { ...m, items: l.from } : m; });
+
+/** Less than this is a coffee with milk, not a reason for another plan. */
+const WORTH = 60;
+
+/**
+ * Something else was eaten than planned: the meals still ahead give the difference back, out of their carbs and fat,
+ * never out of their protein, and none goes under half of them. What is still over after that is let go: the week counts
+ * (2026-12-23). `over`: by how many kcal the day would pass its target if the rest were eaten as planned.
+ */
+export function lighten(meals: Meal[], over: number, db: Map<string, Food>, open: (m: Meal) => boolean): Meal[] {
+  const sum = (list: Meal[]) => macros(list.flatMap((m) => m.items), db);
+  const ahead = sum(meals.filter(open)), can = ahead.c * 4 + ahead.f * 9;
+  if (over < WORTH || can <= 0) return meals;
+  let out = meals;
+  // the vegetables and the fat inside the meat do not go down with the rest, so a first cut may fall short
+  for (let k = Math.min(0.5, over / can); ; k = Math.min(0.5, k + 0.05)) {
+    out = meals.map((m) => {
+      if (!open(m)) return m;
+      const own = macros(m.items, db);
+      const items = solve(m.items, { p: own.p, c: own.c * (1 - k), f: own.f * (1 - k) }, db);
+      return edible(items, m.items) ? { ...m, items } : m;
+    });
+    if (k >= 0.5 || ahead.kcal - sum(out.filter(open)).kcal >= over * 0.95) return out;
+  }
 }
 
 /** Other meals for the same slot, sized to the same macros, best fit first. */

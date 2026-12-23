@@ -145,6 +145,9 @@ export function timingFor(date: string): Timing {
   });
 }
 
+/** The menu that makes itself could not (screens/automenu.ts): the button that makes the day comes back. */
+export const menu = { failed: false };
+
 /** The food database, loaded once when first needed. */
 export const pantry = { foods: [] as Food[], map: new Map<string, Food>(), failed: false };
 export async function loadPantry() {

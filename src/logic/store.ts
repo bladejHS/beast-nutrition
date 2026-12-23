@@ -5,7 +5,7 @@ import { freshGlp1, type Glp1 } from './glp1.ts';
 import type { Rx } from './rx.ts';
 import type { Goal } from './goal.ts';
 import type { LabResult } from './labs.ts';
-import type { CheckIn } from './review.ts';
+import { mondayOf, type CheckIn } from './review.ts';
 import type { Food } from './foods.ts';
 import { freshFasting, type FastState } from './fasting.ts';
 import { DEFAULT_FACTORS, OLD_FACTORS, type Factors } from './carbs.ts';
@@ -15,6 +15,7 @@ import type { Tolerance } from './timing.ts';
 import { DEFAULT_SHIFTS, type Shift, type ShiftDef } from './shift.ts';
 import { MICRO_KEYS, type Drink, type Measure, type MicroKey, type Supp, type SweatTest } from './wellness.ts';
 import type { Meal, Prefs } from './mealplan.ts';
+import type { Made } from './mealauto.ts';
 import type { Report } from './report.ts';
 import type { DayHabits } from './habits.ts';
 import { isTrack, type Track } from './target.ts';
@@ -41,7 +42,10 @@ export interface Fuel {
   trainingHour: string;
   prefs: Prefs;
   plan: Record<string, Meal[]>;
-  shopDone: string[];
+  /** date → what that day's meals were made for (logic/mealauto.ts). */
+  made: Record<string, Made>;
+  /** Monday → what was ticked on that week's shopping list; each week's list starts clean. */
+  shopTicks: Record<string, string[]>;
   /** Pack sizes the user corrected on the shopping list, by the item's name (src/logic/shop.ts). */
   packs: Record<string, number>;
   /** 'manual': only the classes the user sets. */
@@ -123,7 +127,7 @@ const KEY = 'beast-nutrition:v2';
 export const MEALS = ['Masa 1', 'Masa 2', 'Masa 3', 'Masa 4', 'Masa 5'];
 export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, weights: {}, checkins: {}, custom: [], recent: [],
   fast: freshFasting(),
-  fuel: { cycling: true, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, shopDone: [], packs: {},
+  fuel: { cycling: true, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, made: {}, shopTicks: {}, packs: {},
     mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
   drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [], track: 'all', habits: {}, read: [] });
 
@@ -168,7 +172,12 @@ function withDefaults(d: Partial<State> & Record<string, unknown>): State {
   const g = d.fuel?.factors;
   if (g && (Object.keys(rp) as (keyof typeof rp)[]).every((k) => g[k] === rp[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
   // 2026-12-20: carb cycling is the app's, always on
-  return { ...base, ...d, track: isTrack(d.track) ? d.track : base.track, fuel: { ...base.fuel, ...d.fuel, cycling: true } };
+  const fuel: Fuel & { shopDone?: unknown } = { ...base.fuel, ...d.fuel, cycling: true };
+  // 2026-12-23: one list of ticks for every week showed last week's shopping as already bought
+  const ticks = Array.isArray(fuel.shopDone) ? fuel.shopDone.filter((x) => typeof x === 'string') : [];
+  if (ticks.length && !Object.keys(fuel.shopTicks).length) fuel.shopTicks = { [mondayOf(localDay())]: ticks };
+  delete fuel.shopDone;
+  return { ...base, ...d, track: isTrack(d.track) ? d.track : base.track, fuel };
 }
 
 export function load(): State {

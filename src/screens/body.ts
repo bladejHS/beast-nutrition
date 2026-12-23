@@ -10,6 +10,7 @@ import { fatMass, type Measure } from '../logic/wellness.ts';
 import { stopWeeks } from '../logic/goal.ts';
 import { sect, shortDate } from './parts.ts';
 import { goalCard } from './extra.ts';
+import { training } from './state.ts';
 import { planAuto, weeklyCard } from './weekly.ts';
 import { openWeigh } from './weigh.ts';
 import { measureAction, measureChart, winsCard } from './wins.ts';
@@ -17,7 +18,7 @@ import { habitNotes, METHODS, waistRisk } from '../logic/evidence.ts';
 import { weeklyPct } from '../logic/calc.ts';
 import { weeklyChange } from '../logic/scenario.ts';
 import { bookCard } from './book.ts';
-import { absCard, burnCard, scenarioCard } from './reports.ts';
+import { absCard, burnCard, lifted, scenarioCard } from './reports.ts';
 import { lineChart } from './chart.ts';
 
 const FIELDS: ['hips' | 'chest' | 'arm' | 'thigh' | 'bf', string][] = [['hips', 'Șolduri, cm'], ['chest', 'Piept, cm'], ['arm', 'Braț, cm'], ['thigh', 'Coapsă, cm'], ['bf', 'Grăsime, %']];
@@ -74,20 +75,29 @@ function weighCard(points: TrendPoint[]) {
     <p class="hint">Dimineața, după baie, pe același cântar.</p></section>`;
 }
 
+/** The week's sleep from the nights noted in the training app, so nobody types it twice; null under three nights. */
+function nightsOf(week: string): number | null {
+  const { sleep } = training();
+  const hours = Array.from({ length: 7 }, (_, i) => sleep[addDays(week, i)] ?? 0).filter((h) => h > 0);
+  return hours.length >= 3 ? hours.reduce((a, b) => a + b, 0) / hours.length : null;
+}
+
 function checkinCard() {
   const s = ctx.get();
   const week = checkinWeek(ctx.today());
   const c = s.checkins[week] ?? {};
+  const nights = c.sleepH == null ? nightsOf(week) : null, sleepH = c.sleepH ?? nights;
+  const feel = lifted() == null ? FEEL : FEEL.filter(([k]) => k !== 'strength');
   return `<section class="card"><h2>Săptămâna din ${shortDate(week)}</h2><p class="hint">Totul e opțional, ce lași gol nu contează.</p><form id="ci">
     <fieldset class="follow"><legend>Cât din plan ai respectat?</legend><div>${FOLLOW.map(([v, l, f]) => `<label><input type="radio" name="adherence" value="${v}" ${c.adherence === v ? 'checked' : ''}><i class="cup"><u style="transform:scaleY(${f})"></u></i><span>${l}</span></label>`).join('')}</div></fieldset>
     <div class="grid2"><label class="field">Talie, cm<input name="waist" type="text" inputmode="decimal" value="${c.waist != null ? n1(c.waist) : ''}" autocomplete="off"></label>
     <label class="field">Șolduri, cm<input name="hips" type="text" inputmode="decimal" value="${c.hips != null ? n1(c.hips) : ''}" autocomplete="off"></label></div>
     <p class="hint">Talia la nivelul buricului, șoldurile în punctul cel mai lat. Măsoară de 3 ori și scrie media.</p>
-    <div class="grid2"><label class="field">Somn, ore pe noapte<input name="sleepH" type="text" inputmode="decimal" value="${c.sleepH != null ? n1(c.sleepH) : ''}" autocomplete="off"></label>
+    <div class="grid2"><label class="field">Somn, ore pe noapte<input name="sleepH" type="text" inputmode="decimal" value="${sleepH != null ? n1(sleepH) : ''}" autocomplete="off"></label>
     <label class="field">Pași pe zi<input name="steps" type="text" inputmode="numeric" value="${c.steps ?? ''}" autocomplete="off"></label></div>
-    <p class="hint">Media săptămânii, din telefon sau ceas. Ținte: 7–9 ore de somn și 8.000–10.000 de pași.</p>
+    <p class="hint">${nights == null ? 'Media săptămânii, din telefon sau ceas.' : 'Somnul e media nopților notate în aplicația de antrenament, iar pașii îi iei din telefon sau ceas.'} Ținte: 7–9 ore de somn și 8.000–10.000 de pași.</p>
     ${s.profile?.sex === 'f' ? `<label class="check"><input type="checkbox" name="period" ${c.period ? 'checked' : ''}><span>Am avut menstruația săptămâna asta</span></label>` : ''}
-    <details class="sub"><summary>Cum te-ai simțit<small>de la 1 la 10</small></summary>${FEEL.map(([k, l]) => `<label class="range"><span>${l}</span><input type="range" name="${k}" min="1" max="10" value="${c[k] ?? 5}" ${c[k] != null ? 'data-touched' : ''}><output>${c[k] ?? '–'}</output></label>`).join('')}</details>
+    <details class="sub"><summary>Cum te-ai simțit<small>de la 1 la 10</small></summary>${feel.map(([k, l]) => `<label class="range"><span>${l}</span><input type="range" name="${k}" min="1" max="10" value="${c[k] ?? 5}" ${c[k] != null ? 'data-touched' : ''}><output>${c[k] ?? '–'}</output></label>`).join('')}${feel === FEEL ? '' : '<p class="hint">Forța nu o mai notezi: vine din antrenamentele din RUNG.</p>'}</details>
     <button class="primary wide">Salvează check-in-ul</button></form></section>`;
 }
 

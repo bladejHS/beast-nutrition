@@ -1,6 +1,7 @@
 /* Weekly check-in decisions (2026-12-20, the evidence review of December 2026): judged on two finished weeks of
    averages, never on one weigh-in; the rate stays between 0.5 and 1% a week; a stall is checked for water before any
-   cut (a period, short sleep, stress, a waist that still drops). Every step is 5% of carbs and fat; protein stays. */
+   cut (a period, short sleep, stress, a waist that still drops), and every cut against the food log. Every step is 5%
+   of carbs and fat; protein stays. */
 import { GAIN, isBreakWeek, KCAL_PER_KG_WEEK, WEEKS_A_MONTH, type Gain, type Plan } from './calc.ts';
 
 export interface Week { start: string; avg: number; n: number }
@@ -78,8 +79,21 @@ function gainReview(gain: Gain, weeks: Week[]): Review {
   return { level: 'good', title: 'Crești în ritm', body: `${said} Nu schimbi nimic.` };
 }
 
-export function review(plan: Plan, weeks: Week[], checkins: Record<string, CheckIn>): Review {
-  if (plan.phase === 'maintain' && plan.gain && GAIN[plan.gain].month) return gainReview(plan.gain, weeks);
+const surplus = (plan: Plan): Gain | null => (plan.phase === 'maintain' && plan.gain && GAIN[plan.gain].month ? plan.gain : null);
+
+/** The decision, after a look in the food log: when more was eaten than the target asked, a lower target is not the answer.
+ *  `over`: by week, how far over the target the noted days were, %. */
+export function review(plan: Plan, weeks: Week[], checkins: Record<string, CheckIn>, over: Record<string, number> = {}): Review {
+  const r = judge(plan, weeks, checkins);
+  if (r.pct == null || r.pct > 0) return r;
+  const seen = weeks.slice(surplus(plan) ? -GAIN_WEEKS : -2).flatMap((w) => over[w.start] ?? []);
+  const by = seen.reduce((a, b) => a + b, 0) / Math.max(1, seen.length);
+  return by <= 5 ? r : { level: 'watch', title: 'Întâi ținta de acum', body: `În jurnal ai mâncat în medie cu ${comma(by, 0)}% peste țintă, deci nu ținta trebuie scăzută. Rămâne aceeași, iar peste o săptămână verific din nou.` };
+}
+
+function judge(plan: Plan, weeks: Week[], checkins: Record<string, CheckIn>): Review {
+  const gain = surplus(plan);
+  if (gain) return gainReview(gain, weeks);
   const wait: Review = {
     level: 'wait', title: 'Strângem date',
     body: 'Decizia vine din media săptămânii. Sunt necesare două săptămâni încheiate la rând, fiecare cu cel puțin 3 cântăriri.',

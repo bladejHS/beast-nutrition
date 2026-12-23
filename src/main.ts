@@ -29,6 +29,7 @@ import { isEditing, planAction, planHtml, setupBind, setupHtml } from './screens
 import { dataAction, importBackup, importMfp } from './screens/data.ts';
 import { planAuto } from './screens/weekly.ts';
 import { accountAction, cloudChanged, cloudInit } from './screens/account.ts';
+import { autoMenu } from './screens/automenu.ts';
 import { freshFuel, kitchen, syncFuel } from './screens/state.ts';
 import { dayMeals, totals } from './logic/store.ts';
 import { followToday, nextAddSlot, todayAction, todayBar, todayHtml } from './screens/today.ts';
@@ -266,6 +267,7 @@ function render() {
   if (tab === 'corp') { bodyBind(); goalBind(); }
   fuelBind(); fastBind(); labsBind(); bookBind();
   ctx.fresh = false;
+  autoMenu();
 }
 
 /** From one screen to another: sideways between tabs, deeper into a screen, or back out of it. */

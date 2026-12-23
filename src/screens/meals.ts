@@ -35,7 +35,7 @@ export function mealsMenu(d: string, slots: DaySlot[]): string {
         <footer>${pcg(sum)}<button class="lnk" data-add="${x.i}" aria-label="Adaugă la ${esc(where)}">${ic('plus')}Adaugă</button></footer></article>`;
     }
     if (x.planned.length && x.goal) {
-      return `<article class="meal plan" data-key="m:${x.key}">${top(foodArt(x.tag, x.planned), x, `<b class="kc">${n0(x.goal.kcal)}<small> kcal</small></b>`, 'din plan')}
+      return `<article class="meal plan" data-key="m:${x.key}">${top(foodArt(x.tag, x.planned), x, `<b class="kc">${n0(x.goal.kcal)}<small> kcal</small></b>`, x.less ? 'din plan, porție mai mică' : 'din plan')}
         <button class="course" data-az="prep" data-m="${x.mi}"><b>${esc(x.tag || x.title)}</b><small>${esc(x.planned.join(', '))}</small></button>
         <footer>${x.mi >= 0 && !x.mealDone ? `<button class="primary" data-az="eat" data-m="${x.mi}">Am mâncat</button>` : ''}<button class="ghost" data-add="${x.i}">Altceva</button></footer></article>`;
     }

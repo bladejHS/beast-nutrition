@@ -6,14 +6,19 @@ import { estimateBf } from '../logic/auto.ts';
 import { ABS, burnSplit, weightAtBf } from '../logic/bodynumbers.ts';
 import { bmrMifflin } from '../logic/calc.ts';
 import { addDays, finishedWeeks, mondayOf } from '../logic/review.ts';
-import { scenario, strengthOf, weeklyChange, type Scenario, type Strength } from '../logic/scenario.ts';
+import { scenario, strengthBy, strengthOf, weeklyChange, type Scenario, type Strength } from '../logic/scenario.ts';
+import { feedStrength, trainingApp } from '../logic/source.ts';
 import { dish } from './parts.ts';
 import { latestKg } from './state.ts';
 import { DATA_DAYS, DATA_WEEKS, dataSeen } from './weekly.ts';
 
-export interface Reading { rate: number | null; strength: Strength | null; waist: number | null; scenario: Scenario | null }
+/** `lifted`: the strength read from the training in RUNG, %; null when it comes from the check-in. */
+export interface Reading { rate: number | null; strength: Strength | null; lifted: number | null; waist: number | null; scenario: Scenario | null }
 
-/** The scale from the last finished weeks, the strength and the waist from the last two check-ins. */
+/** What the training in RUNG says about strength: then nobody has to score it at the check-in. */
+export const lifted = () => feedStrength(localStorage, ctx.today());
+
+/** The scale from the last finished weeks, the strength from RUNG or the check-in, the waist from the last two check-ins. */
 export function scenarioNow(): Reading {
   const s = ctx.get();
   // the weeks before a change of direction describe the old one; a plan only moved to the new engine kept its direction
@@ -21,9 +26,9 @@ export function scenarioNow(): Reading {
   const rate = weeklyChange(finishedWeeks(s.weights, ctx.today()).filter((w) => w.start >= from));
   const list = Object.entries(s.checkins).sort(([a], [b]) => a.localeCompare(b)).map(([, c]) => c);
   const now = list.at(-1), before = list.at(-2);
-  const strength = strengthOf(now?.strength, before?.strength);
+  const by = lifted(), strength = by == null ? strengthOf(now?.strength, before?.strength) : strengthBy(by);
   const waist = now?.waist != null && before?.waist != null ? now.waist - before.waist : null;
-  return { rate, strength, waist, scenario: scenario(rate, strength, waist) };
+  return { rate, strength, lifted: by, waist, scenario: scenario(rate, strength, waist) };
 }
 
 const SAID: Record<Strength, string> = { up: 'crește', flat: 'se ține', down: 'scade' };
@@ -32,11 +37,11 @@ const signed = (v: number, digits: number) => `${v > 0 ? '+' : v < 0 ? '−' : '
 export function scenarioCard(): string {
   const r = scenarioNow();
   const line = (label: string, value: string) => `<div class="line"><span>${label}</span><b>${value}</b></div>`;
-  const missing = [r.rate == null ? 'două săptămâni încheiate pe planul de acum, cu cântăriri' : '', r.strength == null ? 'forța notată la check-in' : ''].filter(Boolean).join(' și ');
+  const missing = [r.rate == null ? 'două săptămâni încheiate pe planul de acum, cu cântăriri' : '', r.strength == null ? (trainingApp(localStorage) === 'RUNG' ? 'câteva săptămâni de antrenamente în RUNG, sau forța notată la check-in' : 'forța notată la check-in') : ''].filter(Boolean).join(' și ');
   return `<section class="card"><h2>${r.scenario ? esc(r.scenario.title) : 'Ce se schimbă la tine'}</h2>
     ${r.scenario ? `<p>${esc(r.scenario.text)}</p>` : `<p class="hint">${missing ? `Apare după ${missing}.` : 'Semnele nu se potrivesc încă pe unul din cele cinci scenarii: mai așteaptă o săptămână.'}</p>`}
-    ${line('Greutatea', r.rate == null ? 'încă nu' : `${signed(r.rate, 2)}% pe săptămână`)}${line('Forța', r.strength ? SAID[r.strength] : 'încă nu')}${line('Talia', r.waist == null ? 'încă nu' : `${signed(r.waist, 1)} cm`)}
-    <p class="hint">Cântarul singur nu spune ce ai câștigat sau pierdut. Un centimetru în plus la talie e aproape sigur grăsime.</p></section>`;
+    ${line('Greutatea', r.rate == null ? 'încă nu' : `${signed(r.rate, 2)}% pe săptămână`)}${line('Forța', r.strength ? `${SAID[r.strength]}${r.lifted == null ? '' : `, ${signed(r.lifted, 1)}%`}` : 'încă nu')}${line('Talia', r.waist == null ? 'încă nu' : `${signed(r.waist, 1)} cm`)}
+    <p class="hint">${r.lifted == null ? '' : 'Forța vine din RUNG: exercițiile mari, ultimele patru săptămâni față de cele patru dinainte. '}Cântarul singur nu spune ce ai câștigat sau pierdut. Un centimetru în plus la talie e aproape sigur grăsime.</p></section>`;
 }
 
 /** The total comes from the user's own food and scale when there is enough of both; until then, from the formula. */

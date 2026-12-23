@@ -4,7 +4,7 @@
    code pasted last is the one that feeds the plan. */
 import { planAuto } from './weekly.ts';
 import { ctx, esc } from '../app.ts';
-import { linkCode, normalizeCode, pull, push, setLinkCode, setSyncInfo, syncInfo, type Row } from '../logic/cloud.ts';
+import { linkCode, normalizeCode, pull, push, setLinkCode, setSyncInfo, syncInfo, verdict, type Row } from '../logic/cloud.ts';
 import { FEED_KEY, parseFeed, readFeed } from '../logic/hybridfeed.ts';
 import { trainingApp } from '../logic/source.ts';
 import { parseBackup, type State } from '../logic/store.ts';
@@ -30,23 +30,42 @@ function errorText(e: unknown) {
   return `Sincronizarea nu a mers (${e instanceof Error ? e.message : 'eroare'}). Reîncerc automat.`;
 }
 
+let first: Promise<void> = Promise.resolve();
+/** The first look in the cloud after the app opened: what the app changes by itself waits for it. */
+export const firstSync = () => first;
+
+/* 2026-12-23: opening the app changes the saved state by itself (the day's target is frozen, the plan is reviewed, the
+   menu is made). Marked as newer, such a change put a second device's old data over the ones saved meanwhile on the
+   first. So until the user does something here, the cloud is read before anything is sent, and what the app had done
+   by itself is done again on the newer copy. `acted`: the user did something since the app was last opened or looked
+   in the cloud; `own`: the app changed something by itself and the cloud does not have it yet. */
+let acted = false;
+let own = false;
+let lastLook = 0;
+
 /** Called once from main.ts with the way to swap the whole state. */
 export function cloudInit(set: (next: State) => void) {
   replace = set;
-  void syncNow();
+  // the first of these comes before whatever the tap or the typing changes
+  for (const kind of ['pointerdown', 'pointerup', 'keydown', 'click', 'input', 'change']) addEventListener(kind, () => { acted = true; }, true);
+  first = syncNow();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void syncNow();
-    else if (syncInfo().modified > syncInfo().pushed) void pushNow().catch(() => {});
+    if (document.visibilityState === 'visible') { void syncNow(); return; }
+    if (syncInfo().modified > syncInfo().pushed) void pushNow().catch(() => {});
+    acted = false;
   });
+  addEventListener('blur', () => { acted = false; });
+  // a window left open on a computer never becomes hidden, so it looks again when the user comes back to it
+  addEventListener('focus', () => { if (Date.now() - lastLook > 60000) void syncNow(); });
   addEventListener('online', () => { void syncNow(); });
 }
 
 /** After every save: the cloud copy follows a few seconds later. */
 export function cloudChanged() {
   if (!linkCode() || !ctx.get().profile) return;
-  setSyncInfo({ modified: Date.now() });
+  if (acted) setSyncInfo({ modified: Date.now() }); else own = true;
   clearTimeout(timer);
-  timer = window.setTimeout(() => { void pushNow().catch(() => {}); }, 3000);
+  timer = window.setTimeout(() => { void (acted ? pushNow().catch(() => {}) : syncNow()); }, 3000);
 }
 
 async function pushNow() {
@@ -61,6 +80,9 @@ async function pushNow() {
 function adopt(next: State, at: number) {
   replace(next);
   ctx.commit();
+  // saving the copy just taken is not a change to send back
+  clearTimeout(timer);
+  own = false;
   setSyncInfo({ modified: at, pushed: at, at: Date.now() });
 }
 
@@ -82,17 +104,23 @@ async function pullTraining(code = linkCode()): Promise<'none' | 'same' | 'new'>
 
 export async function syncNow() {
   if (!linkCode()) return;
+  clearTimeout(timer);
+  lastLook = Date.now();
   let changed = false;
   const errBefore = ui.err;
   try {
     changed = (await pullTraining()) === 'new';
     const remote = await pull('nutrix');
-    const info = syncInfo();
     const at = savedAtOf(remote);
     const next = stateOf(remote);
-    if (next && at > info.pushed && at > info.modified) { adopt(next, at); changed = true; ctx.toast('Am adus datele noi din cloud.'); }
-    else if (ctx.get().profile && (!remote || info.modified > info.pushed || info.day !== ctx.today())) await pushNow();
-    else setSyncInfo({ at: Date.now() });
+    acted = false;
+    if (next && verdict(at, syncInfo(), ctx.today()) === 'take') { adopt(next, at); changed = true; ctx.toast('Am adus datele noi din cloud.'); }
+    else {
+      if (own) setSyncInfo({ modified: Date.now() });
+      own = false;
+      if (ctx.get().profile && verdict(remote ? at : 0, syncInfo(), ctx.today()) === 'send') await pushNow();
+      else setSyncInfo({ at: Date.now() });
+    }
     ui.err = '';
   } catch (e) { ui.err = errorText(e); }
   if (changed) { freshFuel(); if (planAuto(true)) return; }

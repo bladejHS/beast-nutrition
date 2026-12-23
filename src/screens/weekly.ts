@@ -9,7 +9,7 @@
      reaches the floor, and back into it after. */
 import { ctx, dayLong, esc, n0 } from '../app.ts';
 import { buildPlan, isBreakWeek, kcalFloor, MAX_RATE, shiftCarbsFat, surplusOf, type Phase, type Plan } from '../logic/calc.ts';
-import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Review } from '../logic/review.ts';
+import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Review, type Week } from '../logic/review.ts';
 import { AUTO_BREAKS, autoRate, autoRefeeds, estimateBf, HOLD_WEEKS, leanEnough, wornDown } from '../logic/auto.ts';
 import { goalView, paceCap } from '../logic/goal.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
@@ -49,7 +49,21 @@ export function weeklyReview(): Review | null {
   const step = s.plan.gain ? s.plan.adjustments.filter((a) => a.pct !== 0).at(-1)?.date ?? '' : '';
   const from = mondayOf(addDays(step > s.plan.startDate ? step : s.plan.startDate, 6));
   const weeks = finishedWeeks(s.weights, ctx.today()).filter((w) => w.start >= from);
-  return review(s.plan, weeks, s.checkins);
+  return review(s.plan, weeks, s.checkins, overTarget(weeks));
+}
+
+/** By week, how far over the target the noted days were, %. A week with fewer than four of them says nothing. */
+function overTarget(weeks: Week[]): Record<string, number> {
+  const s = ctx.get(), out: Record<string, number> = {};
+  for (const w of weeks.slice(-4)) {
+    let eaten = 0, asked = 0, days = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(w.start, i), kcal = totals(dayMeals(s, d)).kcal;
+      if (kcal > 0) { eaten += kcal; asked += dayFuel(d).kcal; days++; }
+    }
+    if (days >= 4 && asked > 0) out[w.start] = (eaten / asked - 1) * 100;
+  }
+  return out;
 }
 
 const appliedThisWeek = (plan: Plan, today: string) => plan.adjustments.some((a) => a.date >= mondayOf(today) && a.pct !== 0);

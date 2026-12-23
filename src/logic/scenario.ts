@@ -1,5 +1,6 @@
 /* The five scenarios of Table 3.4 (Muscle Ladder ch. 3): the scale, the strength and the waist read together say
-   whether what changes is muscle or fat. Strength is the check-in's own 1–10 score. Pure. */
+   whether what changes is muscle or fat. Strength comes from the weights lifted in RUNG, or else from the check-in's own
+   1–10 score. Pure. */
 import type { Week } from './review.ts';
 
 export type Strength = 'up' | 'flat' | 'down';
@@ -10,6 +11,10 @@ export function strengthOf(now: number | undefined, before: number | undefined):
   if (now <= 3 || (before != null && now <= before - 2)) return 'down';
   return now >= 7 || (before != null && now > before) ? 'up' : 'flat';
 }
+
+/** The same from what was really lifted, % over a month. A good month in a deficit moves little, and one bad week is not
+ *  yet muscle lost: so it goes up from 1%, and down only from 2%. */
+export const strengthBy = (pct: number): Strength => (pct >= 1 ? 'up' : pct <= -2 ? 'down' : 'flat');
 
 /** The weekly change of the averages, % of body weight, over the last finished weeks (up to four). */
 export function weeklyChange(weeks: Week[]): number | null {

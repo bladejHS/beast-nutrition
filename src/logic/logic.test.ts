@@ -151,6 +151,16 @@ test('low adherence comes before cutting calories', () => {
   assert.equal(r.pct, undefined);
 });
 
+test('a stall with more eaten than the target asked does not lower the target', () => {
+  const w = weeks(100, 99.9, 99.8), at = (a: number, b: number) => ({ [w[1]!.start]: a, [w[2]!.start]: b });
+  assert.equal(review(plan(), w, {}, at(14, 8)).pct, undefined);
+  assert.match(review(plan(), w, {}, at(14, 8)).body, /cu 11% peste țintă/);
+  assert.equal(review(plan(), w, {}, at(2, -6)).pct, -5, 'on target or under it: the target is what has to move');
+  assert.equal(review(plan(), w, {}, { [w[2]!.start]: 9 }).pct, undefined, 'one week noted is enough to wait');
+  assert.equal(review(plan({ phase: 'maintain' }), weeks(80, 81), {}, { '2026-11-09': 12 }).pct, undefined, 'the same when the weight should hold');
+  assert.equal(review(plan(), weeks(100, 98.8, 97.5), {}, { '2026-11-09': 12 }).pct, 5, 'food added for a loss too fast is not held back');
+});
+
 test('on pace there is nothing to change; over 1% two weeks in a row slows down', () => {
   assert.equal(review(plan(), weeks(100, 99.5), {}).level, 'good');
   // one fast week is mostly water, so the first one only warns

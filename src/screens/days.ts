@@ -5,7 +5,9 @@ import { dayMeals, totals } from '../logic/store.ts';
 import { cup } from './parts.ts';
 import { dayFuel } from './state.ts';
 
-export interface DaySlot { key: string; i: number; time: string; title: string; tag: string; goal: { kcal: number; p: number; c: number; f: number } | null; mealDone: boolean; mi: number; planned: string[] }
+export interface DaySlot { key: string; i: number; time: string; title: string; tag: string; goal: { kcal: number; p: number; c: number; f: number } | null; mealDone: boolean; mi: number; planned: string[];
+  /** Smaller than planned, because more was eaten earlier. */
+  less: boolean }
 
 const NAME_KEY = 'bn:name';
 export const userName = () => { try { return localStorage.getItem(NAME_KEY)?.trim() || ''; } catch { return ''; } };

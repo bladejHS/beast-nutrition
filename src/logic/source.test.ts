@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FEED_KEY } from './hybridfeed.ts';
-import { feedSleep, trainingApp } from './source.ts';
+import { feedSleep, feedStrength, trainingApp } from './source.ts';
 import { dayPlan, readTraining } from './training.ts';
 
 const MON = '2027-01-11', TUE = '2027-01-12', WED = '2027-01-13';
@@ -32,6 +32,14 @@ test('RUNG\'s days and log rate the food days: a long leg day is high, easy card
   const mon = dayPlan(t, MON, TUE, 0);
   assert.equal(mon.basis, 'actual');
   assert.equal(mon.rating.demand, 'moderate');
+});
+
+test('strength comes from what was lifted in RUNG, while it is recent', () => {
+  const lifted = (strength: unknown, today: unknown = TUE) => store({ savedAt: 1, app: 'rung', feed: { ...feed, today, strength } });
+  assert.equal(feedStrength(lifted(2.3), TUE), 2.3);
+  assert.equal(feedStrength(lifted(-3), '2027-01-26'), -3);
+  assert.equal(feedStrength(lifted(2.3), '2027-01-27'), null, 'nothing sent for over two weeks');
+  for (const none of [rung, lifted(null), lifted('2'), lifted(2, null), store(null)]) assert.equal(feedStrength(none, TUE), null);
 });
 
 test('nights noted in RUNG reach the recovery screen', () => {

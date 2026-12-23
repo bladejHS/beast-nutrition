@@ -45,6 +45,13 @@ export function syncInfo(): SyncInfo {
 }
 export const setSyncInfo = (patch: Partial<SyncInfo>) => writeJson(SYNC_KEY, { ...syncInfo(), ...patch });
 
+/** After reading the cloud: its copy is taken when another device saved it after both our last sending and our last
+ *  change; ours goes there when it changed since, when there is none yet, and once a day. `at`: when the copy was saved. */
+export function verdict(at: number, info: SyncInfo, today: string): 'take' | 'send' | 'rest' {
+  if (at > info.pushed && at > info.modified) return 'take';
+  return !at || info.modified > info.pushed || info.day !== today ? 'send' : 'rest';
+}
+
 async function rpc(fn: string, body: unknown): Promise<unknown> {
   const res = await fetch(`${CLOUD_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const text = await res.text();

@@ -7,7 +7,7 @@ import { exactCarbs, preMealShares } from './carbs.ts';
 import { goalView } from './goal.ts';
 import { ateOilyFish, fvPortions, runOf } from './habits.ts';
 import { review, type Week } from './review.ts';
-import { scenario, strengthOf, weeklyChange } from './scenario.ts';
+import { scenario, strengthBy, strengthOf, weeklyChange } from './scenario.ts';
 import { onTarget, fatRange, inBand, rulesFor } from './target.ts';
 import { tiers } from './tiers.ts';
 
@@ -123,6 +123,7 @@ test('the five scenarios of Table 3.4', () => {
   assert.equal(scenario(null, 'up', 0), null);
   assert.equal(scenario(0.2, null, 0), null);
   assert.deepEqual([strengthOf(8, undefined), strengthOf(5, 4), strengthOf(5, 5), strengthOf(6, 8), strengthOf(2, undefined), strengthOf(undefined, 5)], ['up', 'up', 'flat', 'down', 'down', null]);
+  assert.deepEqual([4, 1, 0.9, 0, -1.9, -2].map(strengthBy), ['up', 'up', 'flat', 'flat', 'flat', 'down'], 'from the weights lifted in RUNG');
 });
 
 test('the weekly change is read over the last four finished weeks', () => {

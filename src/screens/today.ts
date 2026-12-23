@@ -4,7 +4,7 @@ import { foodArt } from './foodart.ts';
 import { readinessLine } from './account.ts';
 import { ctx, esc, n0, n1, nb, nowMinutes } from '../app.ts';
 import type { DayTarget } from '../logic/calc.ts';
-import type { Meal } from '../logic/mealplan.ts';
+import { macros, type Meal } from '../logic/mealplan.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { dayMeals, entryFrom, MEALS, totals } from '../logic/store.ts';
 import { DEXTRIN } from '../logic/foods.ts';
@@ -13,7 +13,7 @@ import { mealGoal } from '../logic/timing.ts';
 import { nextMeal } from '../logic/today.ts';
 import { CARB_LABEL, type Demand } from '../logic/training.ts';
 import { fastChip } from './fast.ts';
-import { eatPlanned, generateToday, prepHtml, uneatPlanned } from './fuel.ts';
+import { eatPlanned, generateToday, menuComes, prepHtml, smaller, uneatPlanned } from './fuel.ts';
 import { openAdd } from './log.ts';
 import { back, dish, lvl, pcg, sect } from './parts.ts';
 import { dayFuel, fuelWeek, loadPantry, mealSlots, notice, pantry, sessionsOn, timingFor, training, trainingTime } from './state.ts';
@@ -123,8 +123,10 @@ function slotsOf(d: string, t: DayTarget): Slot[] {
   const n = sl.times.length;
   const plan = s.fuel.plan[d] ?? [];
   const goal = (i: number) => (i < n ? mealGoal(t, n, i, sl.shares, sl.fatShares) : null);
+  // a planned meal shows what is on its plate, which is not always its even part of the day
+  const plate = (m: Meal, mi: number) => (pantry.foods.length && m.items.length ? macros(m.items, pantry.map) : goal(mi));
   const rows: Slot[] = plan.length
-    ? plan.map((m, mi) => ({ key: m.id, i: Math.min(mi, MEALS.length - 1), time: m.time || sl.times[mi] || '', title: m.name, dish: m.name, tag: [m.work ? 'La muncă' : '', m.tag].filter(Boolean).join(', '), goal: m.snack ? null : goal(mi), meal: m, mi }))
+    ? plan.map((m, mi) => ({ key: m.id, i: Math.min(mi, MEALS.length - 1), time: m.time || sl.times[mi] || '', title: m.name, dish: m.name, tag: [m.work ? 'La muncă' : '', m.tag].filter(Boolean).join(', '), goal: m.snack ? null : plate(m, mi), meal: m, mi }))
     : sl.times.map((time, i) => ({ key: `s${i}`, i, time, title: MEALS[i] ?? '', dish: '', tag: sl.tags[i] ?? '', goal: goal(i), meal: null, mi: -1 }));
   // Food logged in a slot the day no longer shows must not disappear.
   dayMeals(s, d).forEach((list, i) => { if (list.length && !rows.some((r) => r.i === i)) rows.push({ key: `s${i}`, i, time: sl.times[i] ?? rows.at(-1)?.time ?? '', title: MEALS[i] ?? '', dish: '', tag: '', goal: null, meal: null, mi: -1 }); });
@@ -156,10 +158,10 @@ function nextCard(d: string, slots: Slot[], shown: number | null, next: number |
     ? `<button class="primary" data-az="eat" data-m="${slot.mi}">Am mâncat</button><button class="ghost" data-add="${slot.i}">Altceva</button>`
     : m?.done
       ? `<button class="ghost" data-az="uneat" data-m="${slot.mi}">Scoate din jurnal</button><button class="ghost" data-add="${slot.i}">Adaugă încă ceva</button>`
-      : `<button class="primary" data-add="${slot.i}">${logged ? 'Adaugă încă ceva' : 'Adaugă mâncare'}</button>${(s.fuel.plan[d] ?? []).length ? '' : '<button class="ghost" data-az="gen">Generează mesele</button>'}`;
+      : `<button class="primary" data-add="${slot.i}">${logged ? 'Adaugă încă ceva' : 'Adaugă mâncare'}</button>${s.fuel.plan[d]?.length || menuComes(d) ? '' : '<button class="ghost" data-az="gen">Fă meniul zilei</button>'}`;
   return `<div class="nx">${top(title, `${esc(slot.title)}, ${esc(slot.time)}`)}
     <div class="nx-b ${dir}">${m ? `${foodArt(m.name, m.items.map((it) => pantry.map.get(it.foodId)?.name ?? ''), 'big')}<h3 class="course">${esc(m.name)}</h3>` : ''}
-    ${g ? `<p class="nx-g">${nb(n0(g.kcal), 'kcal')}${pcg(g)}</p>` : ''}${slot.tag ? `<p class="hint">${esc(slot.tag)}</p>` : ''}
+    ${g ? `<p class="nx-g">${nb(n0(g.kcal), 'kcal')}${pcg(g)}</p>` : ''}${slot.tag ? `<p class="hint">${esc(slot.tag)}</p>` : ''}${m && smaller(d, m) ? '<p class="hint">Porție mai mică: azi ai mâncat peste plan.</p>' : ''}
     ${m && pantry.foods.length ? `${m.items.map((it) => dish(esc(pantry.map.get(it.foodId)?.name ?? ''), '', nb(n0(it.g), 'g'))).join('')}${m.done ? '' : `<button class="lnk" data-az="prep" data-m="${slot.mi}">Cum o prepari</button>`}` : ''}</div>
     <div class="btns">${acts}</div>${shown !== next && next != null ? '<button class="lnk back" data-az="mnow">Înapoi la ce urmează</button>' : ''}</div>`;
 }
@@ -212,7 +214,7 @@ export function todayHtml() {
   // the entrance plays once per visit (ctx.fresh), never when an action redraws the screen
   const perfect = d === today && s.track !== 'none' && isPerfect(d);
   const streak = perfect ? perfectStreak() : 0;
-  const menu: DaySlot[] = slots.map((x) => ({ key: x.key, i: x.i, time: x.time, title: x.title, tag: x.dish, goal: x.goal, mealDone: !!x.meal?.done, mi: x.mi, planned: x.meal ? x.meal.items.map((it) => pantry.map.get(it.foodId)?.name ?? '').filter(Boolean) : [] }));
+  const menu: DaySlot[] = slots.map((x) => ({ key: x.key, i: x.i, time: x.time, title: x.title, tag: x.dish, goal: x.goal, mealDone: !!x.meal?.done, mi: x.mi, planned: x.meal ? x.meal.items.map((it) => pantry.map.get(it.foodId)?.name ?? '').filter(Boolean) : [], less: !!x.meal && smaller(d, x.meal) }));
   const now = d === today;
   const details = [now ? weeklyCard() : '', now ? readinessLine(today) : '', s.fuel.intra && timingFor(d).hasSession ? dextrinHtml(timingFor(d), d, true) : '', now ? glp1Card(d) : '', now ? chalTodayCard() : '', weekRow(d), foodTip(d)].join('');
   return `${now ? '' : back('Azi', 'data-az="today"')}
@@ -316,6 +318,8 @@ export function todayAction(el: HTMLElement): boolean {
     // the last food of an eaten planned meal: the meal is not eaten any more, so the card can come back to it
     const meal = gone?.from ? (s.fuel.plan[day] ?? []).find((m) => m.id === gone.from && m.done) : undefined;
     if (meal && !s.days[day].some((l) => l.some((e) => e.from === meal.id))) meal.done = false;
+    // the page of the food just taken out has nothing left to show
+    ctx.close();
     ctx.commit(); ctx.render();
     ctx.toast('Aliment șters.', () => { if (before) s.days[day] = before; if (meal) meal.done = true; ctx.commit(); ctx.render(); });
     return true;

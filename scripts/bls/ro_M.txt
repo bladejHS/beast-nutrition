@@ -1,0 +1,264 @@
+Brânză Roquefort, 50% grăsime în s.u.|f
+Gorgonzola, 48% grăsime în s.u.|f
+Smântână praf|f
+Lapte praf integral|m
+Lapte praf degresat|m
+Lapte bătut praf|m
+Feta, 45% grăsime în s.u.|f
+Brânză cu mucegai albastru, 50% grăsime în s.u.|f
+Brânză cu mucegai albastru, 45% grăsime în s.u.|f
+Brânză cu mucegai albastru, 60% grăsime în s.u.|f
+Zer dulce praf|m
+Telemea de vacă, 45% grăsime în s.u.|f
+Telemea de oaie, 20% grăsime în s.u.|f
+Telemea de capră, 45% grăsime în s.u.|f
+Telemea de oaie, 45% grăsime în s.u.|f
+Brânză Danish Blue, 50% grăsime în s.u.|f
+Lapte proaspăt pasteurizat, 1,5% grăsime|m
+Lapte proaspăt pasteurizat, 3,5% grăsime|m
+Lapte crud controlat, min. 3,5% grăsime|m
+Lapte UHT, 1,5% grăsime|m
+Lapte UHT, 3,5% grăsime|m
+Iaurt blând, 3,5% grăsime|m
+Smântână pentru frișcă, 36% grăsime|f
+Lapte condensat, max. 1% grăsime|m
+Lapte condensat, 8% grăsime|m
+Lapte evaporat, 10% grăsime|m
+Iaurt cu fructe, max. 1% grăsime|m
+Iaurt cu fructe, max. 3,8% grăsime|m
+Emmentaler, 45% grăsime în s.u.|m
+Cașcaval (brânză semitare), 45% grăsime în s.u.|m
+Gouda, 48% grăsime în s.u.|f
+Brânză semimoale, 45% grăsime în s.u.|f
+Brânză Brie, 60% grăsime în s.u.|f
+Camembert, 45% grăsime în s.u.|m
+Brânză Limburger, 40% grăsime în s.u.|f
+Cașcaval din lapte de capră, 50% grăsime în s.u.|m
+Brânză moale din lapte de capră, 45% grăsime în s.u.|f
+Cremă de brânză, 60% grăsime în s.u.|f
+Brânză proaspătă de vaci (quark), sub 10% grăsime în s.u.|f
+Cremă de brânză din lapte de capră, 45% grăsime în s.u.|f
+Brânză topită, 45–52% grăsime în s.u.|f
+Cremă de brânză cu verdeață, 60% grăsime în s.u.|f
+Lapte bătut|m
+Lapte degresat proaspăt pasteurizat, 0,1% grăsime|m
+Lapte proaspăt pasteurizat fără lactoză, 1,5% grăsime|m
+Înlocuitor de smântână (grăsimi vegetale și lapte)|m
+Lapte proaspăt pasteurizat fără lactoză, 3,5% grăsime|m
+Lapte de capră, 3% grăsime|m
+Lapte de oaie, 4,5% grăsime|m
+Iaurt, 1,5–1,8% grăsime|m
+Lapte UHT fără lactoză, 1,5% grăsime|m
+Lapte evaporat, max. 1% grăsime|m
+Lapte UHT fără lactoză, 3,5% grăsime|m
+Lapte evaporat semidegresat, 1–7,5% grăsime|m
+Iaurt cu lapte praf degresat, 3,5% grăsime|m
+Iaurt, 3,5% grăsime|m
+Lapte acru gros, 3,5% grăsime|m
+Iaurt, 10% grăsime|m
+Chefir, 3,5% grăsime|m
+Iaurt din lapte de oaie|m
+Zer dulce|m
+Smântână pentru frișcă, 30% grăsime|f
+Smântână pentru cafea, 10% grăsime|f
+Lapte evaporat, 7,5% grăsime|m
+Iaurt de băut degresat, cu fructe|m
+Iaurt de băut cu fructe, 3,5% grăsime|m
+Cheddar, 50% grăsime în s.u.|m
+Brânză de munte Bergkäse, 45% grăsime în s.u.|f
+Brânză de munte Bergkäse, 50% grăsime în s.u.|f
+Cheddar, 45% grăsime în s.u.|m
+Provolone, 45% grăsime în s.u.|m
+Brânză tare, 45% grăsime în s.u.|f
+Jarlsberg, 45% grăsime în s.u.|m
+Tilsit, 60% grăsime în s.u.|m
+Brânză Wilstermarsch, 45% grăsime în s.u.|f
+Fontina, 50% grăsime în s.u.|f
+Brânză raclette, 45% grăsime în s.u.|f
+Edam, 50% grăsime în s.u.|m
+Edam, 45% grăsime în s.u.|m
+Tilsit, 50% grăsime în s.u.|m
+Tilsit, 45% grăsime în s.u.|m
+Edam, 30% grăsime în s.u.|m
+Edam, 40% grăsime în s.u.|m
+Brânză Danbo, 45% grăsime în s.u.|f
+Halloumi|m
+Brânză Butterkäse, 50% grăsime în s.u.|f
+Brânză Esrom, 45% grăsime în s.u.|f
+Brânză Steinbuscher, 50% grăsime în s.u.|f
+Brânză Weisslacker, 40% grăsime în s.u.|f
+Brânză Butterkäse, 45% grăsime în s.u.|f
+Brânză Steinbuscher, 45% grăsime în s.u.|f
+Brânză Weisslacker, 50% grăsime în s.u.|f
+Brânză Weisslacker, 45% grăsime în s.u.|f
+Brânză Trappist, 50% grăsime în s.u.|f
+Brânză Butterkäse, 60% grăsime în s.u.|f
+Brânză Steinbuscher, 30% grăsime în s.u.|f
+Brânză Trappist, 45% grăsime în s.u.|f
+Camembert, 60% grăsime în s.u.|m
+Brânză moale cu vin, 60% grăsime în s.u.|f
+Brânză moale, 70% grăsime în s.u.|f
+Brânză moale, 60% grăsime în s.u.|f
+Brânză Brie, 50% grăsime în s.u.|f
+Camembert, 50% grăsime în s.u.|m
+Camembert, 30% grăsime în s.u.|m
+Brânză Brie, 45% grăsime în s.u.|f
+Brânză moale, 50% grăsime în s.u.|f
+Brânză moale, 45% grăsime în s.u.|f
+Brânză Munster, 45% grăsime în s.u.|f
+Brânză Romadur, 40% grăsime în s.u.|f
+Brânză Romadur, 50% grăsime în s.u.|f
+Brânză moale cu vin, 45% grăsime în s.u.|f
+Brânză Munster, 50% grăsime în s.u.|f
+Brânză Limburger, 50% grăsime în s.u.|f
+Brânză Romadur, 20% grăsime în s.u.|f
+Brânză Limburger, 20% grăsime în s.u.|f
+Brânză moale, 40% grăsime în s.u.|f
+Cașcaval din lapte de oaie, 50% grăsime în s.u.|m
+Brânză moale din lapte de oaie, 45% grăsime în s.u.|f
+Cremă tartinabilă din grăsimi vegetale, smântână și iaurt|f
+Brânză proaspătă de vaci (quark), 50% grăsime în s.u.|f
+Cremă de brânză, 50% grăsime în s.u.|f
+Mozzarella, 45% grăsime în s.u.|f
+Smântână crème fraîche, 30% grăsime|f
+Brânză topită tartinabilă din cremă de brânză, 60% grăsime în s.u.|f
+Brânză fiartă Kochkäse, sub 10% grăsime în s.u.|f
+Brânză cottage, sub 10% grăsime în s.u.|f
+Brânză cottage, 20% grăsime în s.u.|f
+Brânză proaspătă în straturi, 10% grăsime în s.u.|f
+Brânză proaspătă în straturi, 20% grăsime în s.u.|f
+Brânză proaspătă de vaci (quark), 10% grăsime în s.u.|f
+Brânză proaspătă de vaci (quark), 20% grăsime în s.u.|f
+Brânză din lapte acru (Harzer), sub 10% grăsime în s.u.|f
+Cremă de brânză cu verdeață, 10% grăsime în s.u.|f
+Skyr (iaurt islandez strecurat)|m
+Cremă de brânză din lapte de oaie, 45% grăsime în s.u.|f
+Brânză topită felii, 50% grăsime în s.u.|f
+Brânză topită, 40% grăsime în s.u.|f
+Brânză topită felii, 30% grăsime în s.u.|f
+Brânză topită felii, 45% grăsime în s.u.|f
+Mozzarella light, 20% grăsime în s.u.|f
+Lapte degresat proaspăt fără lactoză, 0,1% grăsime|m
+Lapte degresat UHT, 0,5% grăsime|m
+Iaurt degresat, max. 0,5% grăsime|m
+Chefir, 10% grăsime|m
+Chefir degresat, max. 0,5% grăsime|m
+Chefir, 1,5–1,8% grăsime|m
+Lapte acru gros, 1,5–1,8% grăsime|m
+Iaurt cu lapte praf degresat, 1,5–1,8% grăsime|m
+Lapte acru gros, 10% grăsime|m
+Iaurt cu lapte praf degresat, 10% grăsime|m
+Smântână fermentată, 10% grăsime|f
+Zer acru|m
+Smântână fermentată, 40% grăsime|f
+Smântână fermentată, 20% grăsime|f
+Appenzeller, 50% grăsime în s.u.|m
+Gruyère, 50% grăsime în s.u.|m
+Parmezan, 30% grăsime în s.u.|m
+Gouda, 30% grăsime în s.u.|f
+Tilsit, 30% grăsime în s.u.|m
+Cașcaval (brânză semitare), 30% grăsime în s.u.|m
+Tilsit, 40% grăsime în s.u.|m
+Gouda, 40% grăsime în s.u.|f
+Cașcaval (brânză semitare), 40% grăsime în s.u.|m
+Cașcaval (brânză semitare), 50% grăsime în s.u.|m
+Havarti, 45% grăsime în s.u.|m
+Cașcaval (brânză semitare), 60% grăsime în s.u.|m
+Brânză Wilstermarsch, 50% grăsime în s.u.|f
+Brânză Bel Paese, 50% grăsime în s.u.|f
+Brânză semimoale, 60% grăsime în s.u.|f
+Brânză Steppenkäse, 30% grăsime în s.u.|f
+Brânză semimoale, 30% grăsime în s.u.|f
+Brânză Steppenkäse, 45% grăsime în s.u.|f
+Brânză semimoale, 40% grăsime în s.u.|f
+Brânză semimoale, 50% grăsime în s.u.|f
+Brânză moale, 30% grăsime în s.u.|f
+Brânză moale, 20% grăsime în s.u.|f
+Brânză proaspătă de vaci (quark), 40% grăsime în s.u.|f
+Cremă de brânză cu verdeață, 50% grăsime în s.u.|f
+Brânză proaspătă în straturi, 40% grăsime în s.u.|f
+Cremă de brânză, 10% grăsime în s.u.|f
+Cremă de brânză, sub 10% grăsime în s.u.|f
+Cremă de brânză, 45% grăsime în s.u.|f
+Cremă de brânză, 40% grăsime în s.u.|f
+Cremă de brânză cu verdeață, 20% grăsime în s.u.|f
+Brânză fiartă Kochkäse, 20% grăsime în s.u.|f
+Brânză fiartă Kochkäse, 40% grăsime în s.u.|f
+Brânză topită, 30% grăsime în s.u.|f
+Cremă de brânză cu verdeață, sub 10% grăsime în s.u.|f
+Lapte degresat UHT fără lactoză, 0,5% grăsime|m
+Iaurt degresat cu lapte praf, max. 0,5% grăsime|m
+Lapte acru gros degresat, max. 0,5% grăsime|m
+Mascarpone, 80% grăsime în s.u.|m
+Appenzeller, 20% grăsime în s.u.|m
+Brânză tare, 50% grăsime în s.u.|f
+Brânză tare, 30% grăsime în s.u.|f
+Cremă de brânză cu verdeață, 40% grăsime în s.u.|f
+Ricotta (ca urda), 45% grăsime în s.u.|f
+Brânză topită felii, 20% grăsime în s.u.|f
+Brânză fiartă Kochkäse, 10% grăsime în s.u.|f
+Cașcaval (brânză semitare), 20% grăsime în s.u.|m
+Brânză topită, 20% grăsime în s.u.|f
+Cremă de brânză cu verdeață, 30% grăsime în s.u.|f
+Brânză semimoale, 20% grăsime în s.u.|f
+Iaurt cu ciocolată, 3,5% grăsime|m
+Băutură din lapte probiotică aromată, sub 1% grăsime, cu zahăr și îndulcitori|f
+Băutură din lapte aromată, 3,5% grăsime|f
+Iaurt cu ciocolată, 10% grăsime|m
+Brânză proaspătă de vaci cu ierburi, 30% grăsime în s.u.|f
+Brânză proaspătă de vaci cu ierburi, 40% grăsime în s.u.|f
+Brânză topită cu șuncă, 45–52% grăsime în s.u.|f
+Brânză topită cu nuci, 45–52% grăsime în s.u.|f
+Frișcă la spray, îndulcită, 30% grăsime|f
+Iaurt cu vanilie, 10% grăsime|m
+Brânză proaspătă de vaci cu ierburi, 20% grăsime în s.u.|f
+Brânză proaspătă de vaci cu ierburi, 10% grăsime în s.u.|f
+Lapte cu cacao, 1,5% grăsime|m
+Lapte cu cacao, 3,5% grăsime|m
+Brânză proaspătă de vaci cu vanilie, sub 10% grăsime în s.u.|f
+Spumă de ciocolată din lapte (mousse au chocolat)|f
+Lapte cu cafea și îndulcitori, 1,5% grăsime|m
+Băutură din lapte aromată, sub 1% grăsime, cu zahăr și îndulcitori|f
+Iaurt cu vanilie, 1,5–1,8% grăsime|m
+Milkshake cu ciocolată, 3,5% grăsime|m
+Milkshake, 3,5% grăsime|m
+Băutură din lapte aromată, sub 1% grăsime, cu îndulcitori|f
+Lapte cu cacao, sub 1% grăsime|m
+Lapte cu cafea, 1,5% grăsime|m
+Băutură din lapte aromată, 1,5% grăsime|f
+Pastă bavareză de brânză Obazda, 60% grăsime în s.u.|f
+Iaurt cu vanilie, 3,5% grăsime|m
+Lapte cu cafea, 3,5% grăsime|m
+Lapte cu cacao, sub 1% grăsime, cu zahăr și îndulcitori|m
+Ayran (iaurt de băut)|m
+Iaurt degresat cu vanilie, zahăr și îndulcitori|m
+Brânză proaspătă de vaci cu vanilie, 20% grăsime în s.u.|f
+Iaurt cu cafea, 3,5% grăsime|m
+Băutură din lapte probiotică aromată, peste 1% grăsime|f
+Băutură din lapte aromată, sub 1% grăsime|f
+Iaurt cu fructe, 1,5–1,8% grăsime, cu zahăr și îndulcitori|m
+Iaurt cu fructe, 10% grăsime|m
+Chefir cu fructe, 1,5–1,8% grăsime|m
+Brânză proaspătă de vaci cu fructe, sub 10% grăsime în s.u.|f
+Cremă de brânză cu fructe, 10% grăsime în s.u., cu vitamina D și calciu|f
+Iaurt cu fructe și cereale, 3,5% grăsime|m
+Cremă de brânză cu fructe, 20% grăsime în s.u., cu calciu|f
+Brânză proaspătă de vaci cu fructe, 40% grăsime în s.u.|f
+Desert cu iaurt, cremă de brânză și fructe|m
+Lapte bătut cu fructe|m
+Iaurt cu fructe și ciocolată, 3,5% grăsime|m
+Brânză proaspătă de vaci cu fructe, 20% grăsime în s.u.|f
+Chefir cu fructe, 10% grăsime|m
+Budincă de griș cu smântână|f
+Iaurt degresat cu fructe, zahăr și îndulcitori|m
+Desert din lapte bătut cu smântână și fructe|m
+Iaurt cu musli crocant, 3,5% grăsime|m
+Iaurt cu fructe, 1,5–1,8% grăsime|m
+Zer cu suc de fructe, zahăr și îndulcitori|m
+Iaurt cu nuci, 3,5% grăsime|m
+Iaurt de băut cu fructe, 1,5–1,8% grăsime|m
+Brânză proaspătă de vaci cu fructe, sub 10% grăsime în s.u., cu zahăr și îndulcitori|f
+Iaurt cu fructe și îndulcitori, 10% grăsime|m
+Iaurt cu fructe și cereale, 1,5–1,8% grăsime|m
+Iaurt cu ciocolată și cereale, 3,5% grăsime|m
+Budincă de griș cu smântână și sos de fructe|f

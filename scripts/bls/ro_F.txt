@@ -1,0 +1,186 @@
+Căpșuni|F
+Zmeură|f
+Dude|F
+Fragi|M
+Loganberry (hibrid de zmeură și mure)|m
+Mure|F
+Mure galbene de tundră|F
+Coacăze roșii|F
+Boysenberry (hibrid de mure)|m
+Afine|F
+Zmeură de pădure|f
+Mure de pădure|F
+Merișor mic|m
+Merișoare europene (lingonberry)|F
+Coacăze albe|F
+Coacăze negre|F
+Porumbe|F
+Soc|m
+Rubarbă|f
+Măr|m
+Caisă|f
+Piersică|f
+Vișine|F
+Prune uscate|F
+Măceșe|F
+Cătină albă|f
+Merișoare|F
+Ananas|m
+Avocado|m
+Banană|f
+Curmale|F
+Smochine|F
+Rodie|f
+Kaki|m
+Fructul pasiunii (maracuja)|m
+Acerola|f
+Kiwi|m
+Lychee|m
+Mango|m
+Papaya|f
+Fructul arborelui de pâine|m
+Pepene galben (cantalup)|m
+Jackfruit|m
+Carambola|f
+Fruct de cactus (Opuntia)|m
+Feijoa|f
+Suc de portocale|m
+Mandarine|F
+Chipsuri de banane|F
+Gutuie|f
+Pară|f
+Piure (compot) de mere|m
+Măr decojit|m
+Scoruș dulce|m
+Moșmon japonez (loquat)|m
+Moșmoane|F
+Prune|F
+Nectarină|f
+Plantain (banană de gătit)|m
+Cherimoya|f
+Stafide|F
+Tamarillo|m
+Physalis|m
+Mangostan|m
+Rambutan|m
+Pepene Honeydew|m
+Pepene verde (roșu la interior)|m
+Guava|f
+Suc de fructul pasiunii|m
+Portocală|f
+Suc de grepfrut|m
+Suc de mandarine|m
+Suc de mere|m
+Unt de caju (100%)|m
+Suc de mere cu vitamina C adăugată|m
+Suc de struguri|m
+Suc de ananas|m
+Prune vinete|F
+Cireșe|F
+Struguri|M
+Renclode (prune verzi)|F
+Mirabele|F
+Agrișe|F
+Lămâie|f
+Pomelo|m
+Clementine|F
+Grepfrut|m
+Naranjilla|f
+Stafide Corint|F
+Struguri roșii|M
+Struguri albi|M
+Suc de struguri cu fier adăugat|m
+Lime|f
+Kumquat|m
+Tangerine|F
+Mandarine Satsuma|F
+Suc de zmeură|m
+Amestec de fructe|m
+Suc de mure|m
+Suc de caise|m
+Nectar de fructul pasiunii|m
+Suc de kiwi|m
+Nectar de portocale cu îndulcitori|m
+Suc de tangerine|m
+Suc de pomelo|m
+Sos de fructe|m
+Jeleu de fructe roșii (Rote Grütze)|m
+Suc de coacăze negre|m
+Suc de merișoare europene|m
+Suc de acerola|m
+Suc de physalis|m
+Nectar de mere cu îndulcitori|m
+Nectar de mere|m
+Amestec de fructe de pădure cu vișine|m
+Suc de lămâie|m
+Suc de pere|m
+Suc de porumbe|m
+Suc de cireșe|m
+Nectar de portocale|m
+Suc de soc|m
+Suc de căpșuni|m
+Suc de lime|m
+Suc de struguri albi|m
+Suc de cătină|m
+Suc de lychee|m
+Suc de mandarine Satsuma|m
+Suc de afine|m
+Suc de coacăze roșii|m
+Suc de kaki|m
+Suc de clementine|m
+Suc de prune|m
+Suc de struguri roșii|m
+Suc de gutui|m
+Kiwi|m
+Suc de rubarbă|m
+Suc de mango|m
+Suc de mangostan|m
+Suc de dude|m
+Suc de vișine|m
+Suc de pepene Honeydew|m
+Suc multifruct|m
+Suc multifruct roșu|m
+Smoothie din fructe mov|m
+Nectar de banane|m
+Suc multifruct roșu cu vitamine (multivitamine)|m
+Baton de fructe|m
+Nectar de vișine|m
+Smoothie din fructe și legume verzi|m
+Nectar de coacăze negre|m
+Smoothie din fructe galbene|m
+Suc multifruct cu vitamine (multivitamine)|m
+Merișoare europene cu zahăr și pectină|F
+Compot de rubarbă cu zahăr și îndulcitori|m
+Merișoare europene cu zahăr, îndulcitori și pectină|F
+Nectar de vișine cu îndulcitori|m
+Nectar de mango|m
+Nectar de coacăze negre cu îndulcitori|m
+Piure (compot) de mere cu îndulcitori|m
+Concentrat de lime|m
+Nectar de piersici|m
+Concentrat de lămâie|m
+Prune cu îndulcitori|F
+Pere în suc propriu|F
+Nectar multifruct cu îndulcitori|m
+Cocktail de fructe în suc propriu|m
+Nectar multifruct|m
+Vișine cu îndulcitori|F
+Piersici cu îndulcitori|F
+Zmeură cu îndulcitori|f
+Nectar multifruct cu vitamine (multivitamine)|m
+Caise cu îndulcitori|F
+Caise în suc propriu|F
+Ananas în suc propriu|m
+Ananas cu îndulcitori|m
+Nectar multifruct cu îndulcitori și vitamine|m
+Cireșe cu îndulcitori|F
+Afine cu îndulcitori|F
+Mandarine cu îndulcitori|F
+Căpșuni cu îndulcitori|F
+Agrișe cu îndulcitori|F
+Cocktail de fructe cu îndulcitori|m
+Mirabele cu îndulcitori|F
+Pere cu îndulcitori|F
+Cocktail de fructe|m
+Piersici în suc propriu|F
+Mandarine în suc propriu|F

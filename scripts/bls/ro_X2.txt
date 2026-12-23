@@ -1,0 +1,561 @@
+Terci crud de cereale neîndulcit, cu fructe|m
+Mazăre verde cu porumb dulce|f
+Piure de cartofi dulci, fără sare (pentru bebeluși)|m
+Mazăre dulce păstăi, trasă în unt|f
+Găluște din pâine albă|F
+Salată crudă de sfeclă roșie și morcovi cu oțet|f
+Salată de cârnați și brânză cu oțet|f
+Sos dulce de vin roșu|m
+Supă cremă de țelină|f
+Supă cremă de ciuperci champignon, cu supă de carne|f
+Sos cu șuncă|m
+Nasi goreng (orez prăjit cu legume și porc)|m
+Clătite umplute cu spanac cu smântână|F
+Supă de legume cu ou|f
+Ceapă înăbușită, cu bacon|f
+Salată de varză roșie crudă cu marinată caldă de oțet|f
+Supă de carne cu felii de chiflă|f
+Sos béchamel cu smântână|m
+Piure de cartofi din praf instant, cu apă|m
+Orez cu curry și migdale|m
+Supă de brânză din Allgäu, cu crutoane|f
+Varză albă fiartă, cu sos alb|f
+Sos brun cu ardei|m
+Tocană de roșii cu bacon, bob și legume|f
+Salată de radicchio cu oțet|f
+Cartofi cu smântână Niedernauer|M
+Supă de legume cu paste|f
+Piure de cartofi cu spanac, fără sare (pentru bebeluși)|m
+Piure de morcov, cartof și porc, fără sare (pentru bebeluși)|m
+Bob cu bacon, în sos alb|m
+Orez cu lapte 3,5%, îndulcit, cu fructe|m
+Salată crudă de morcovi cu oțet|f
+Chifteluțe din vânat|F
+Gulie umplută cu piept de pui, orez și legume|f
+Salată verde cu ridichi și oțet|f
+Antipasti din ardei copt|F
+Ardei umpluți cu bulgur și legume, copți|M
+Supă de morcovi|f
+Tocană de fasole verde cu cartofi|f
+Supă de carne cu paste fără ou|f
+Dressing din smântână acră|m
+Supă de soc cu mere și găluște de griș|f
+Sfeclă roșie înăbușită, cu smântână|f
+Tocană de legume cu berbec|f
+Găluște de griș|F
+Salată de fasole verde cu hribi și prosciutto, cu marinată caldă|f
+Paste cu patru feluri de brânză|F
+Piure de cartofi cu fenicul, fără sare (pentru bebeluși)|m
+Morcovi în aluat cu bere|M
+Budincă de cartofi la bain-marie|f
+Chiftele de legume|F
+Supă rece de vișine, îngroșată cu amidon|f
+Roșii înăbușite, cu rozmarin și salvie|F
+Chiflă baghetă cu salam, roșii și dressing|f
+Supă de carne cu legume și orez|f
+Orez cu lapte, smântână și vișine (Kaiserreis)|m
+Supă rece de mere|f
+Sos de roșii din pastă de roșii|m
+Paste aglio e olio (cu usturoi și ulei)|F
+Salată de varză crudă cu oțet|f
+Cartofi dulci cu broccoli, carne de vită fiartă și sos alb|M
+Varză de Bruxelles cu unt topit|f
+Paste cu ou, la tigaie|F
+Dressing din brânză de vaci și hrean|m
+Salată mixtă cu iaurt|f
+Tocană la cuptor cu cartofi, ceafă de porc și pere|f
+Salată iceberg cu oțet|f
+Supă limpede din coadă de vită|f
+Salată de sfeclă roșie fiartă cu oțet|f
+Salată verde cu oțet|f
+Găluște mici din pâine albă|F
+Tocană de varză albă|f
+Marinată cu vin roșu pentru salată|f
+Varză de Bruxelles cu șuncă|f
+Supă de mazăre verde cu găluște de griș|f
+Pateuri cu somon și smântână|F
+Sos din caise proaspete|m
+Supă de vin îndulcită, îngroșată cu amidon|f
+Salată de varză roșie crudă cu oțet|f
+Granola îndulcită, cu iaurt 3,5% și fructe|f
+Dressing din smântână dulce|m
+Sos de dovlecei și vinete|m
+Aluat din cartofi fierți|m
+Supă de sparanghel|f
+Salată de castraveți cu oțet|f
+Cușcuș|m
+Varză creață înăbușită, cu smântână|f
+Sushi vegan cu legume|m
+Supă de carne cu ou|f
+Varză murată cu mere|f
+Budincă de orez|f
+Amestec de legume Leipziger Allerlei|m
+Supă de pâine neagră, cu supă de legume|f
+Piure de cartofi cu dovlecel, fără sare (pentru bebeluși)|m
+Morcovi fierți, cu sos alb|M
+Terci de orez îndulcit, cu lapte 3,5%|m
+Tocană de varză creață cu cartofi și morcovi|f
+Piure de morcov, păstârnac și cartof dulce, fără sare (pentru bebeluși)|m
+Țelină apio (tulpini)|f
+Nap suedez înăbușit, cu sos alb|m
+Sos maltez (olandez cu portocale)|m
+Cocktail de fructe de mare cu oțet|m
+Găluște de bezea pentru supă dulce|F
+Orez cu ceapă prăjită|m
+Supă de carne cu găluște de griș|f
+Cicoare (andive)|f
+Orez cu ardei înăbușit|m
+Pesto verde|m
+Inele de ceapă în aluat cu bere|F
+Orez cu lapte 3,5%, îndulcit, cu fructe de pădure|m
+Piure de morcov, cartof și vită, fără sare (pentru bebeluși)|m
+Sos alb cu ceapă|m
+Terci crud de cereale neîndulcit, cu iaurt 3,5% și fructe|m
+Găluște mici de ficat cu pesmet|F
+Scorțoneră fiartă, cu suc de lămâie și sare|f
+Sos din gem de măceșe|m
+Spanac înăbușit, în sos alb|m
+Supă de măceșe cu mere, îngroșată cu amidon|f
+Fasole verde fiartă, în sos alb|f
+Granola îndulcită, cu băutură de soia și fructe|f
+Piure de mere cu fulgi de ovăz (pentru bebeluși)|m
+Salată crudă de sfeclă roșie cu iaurt|f
+Sos de smântână pe bază de sos brun|m
+Supă cremă de dovleac|f
+Sfeclă roșie dulce-acrișoară|f
+Tocană de năut|f
+Orez fiert cu pui|m
+Gratin de cartofi|m
+Supă de pâine albă cu roșii, ciuperci și brânză|f
+Tocană de linte cu legume și cartofi|f
+Supă cremă fină de legume|f
+Salată de varză chinezească cu oțet|f
+Salată de fenicul fiert cu oțet|f
+Sos de smântână cu dovlecei|m
+Rösti bernez (cartofi rași prăjiți)|m
+Cartofi cu sos béchamel|M
+Fulgi de ovăz îndulciți, cu iaurt 3,5% și fructe|M
+Orez cu lapte 3,5%, zahăr și scorțișoară|m
+Mazăre verde fiartă, în sos alb|f
+Porridge îndulcit, cu unt și ou|m
+Broccoli înăbușit, cu sos béchamel|m
+Sos din roșii proaspete|m
+Sos Robert (brun, cu ceapă și muștar)|m
+Pilaf cu ceapă și brânză|m
+Sos fin de homar|m
+Supă de legume cu arpacaș|f
+Salată mixtă cu oțet|f
+Supă de carne cu ou|f
+Tocană de legume cu vită|f
+Piure de broccoli cu lapte 1,5%|m
+Orez cu mazăre (risi-pisi)|m
+Sos curry indian|m
+Sos brun cu vin roșu|m
+Paste cu sos Roquefort|F
+Paste cu sos de midii|F
+Tocană de kale cu cartofi|f
+Sos brun cu piper|m
+Țelină fiartă, cu suc de lămâie și sare|f
+Cartofi în straturi cu varză murată și șuncă|M
+Găluște cu șuncă pentru supă|F
+Praz înăbușit, cu unt și brânză|m
+Sos brun cu ceapă|m
+Paste cu gulaș de vițel|F
+Piure de cartofi din praf instant, cu lapte 3,5%|m
+Salată de praz fiert cu oțet|f
+Maioneză diluată cu smântână|f
+Conopidă fiartă, cu sos alb|f
+Sos de vin alb|m
+Supă de lapte cu vanilie și ou, îngroșată cu amidon|f
+Sos brun cu ciuperci champignon|m
+Sos brun cu stafide|m
+Piure de morcov, dovleac și cartof, fără sare (pentru bebeluși)|m
+Sos alb cu chimen|m
+Sos de roșii proaspete cu smântână|m
+Salată de conopidă fiartă cu oțet|f
+Conopidă înăbușită, cu sos béchamel|f
+Salată de ridiche cu oțet|f
+Cartofi fierți, decojiți|M
+Tocană de legume cu carne de vită|f
+Sos alb cu hrean|m
+Coroană de orez fiert (Reisrand)|f
+Bigos (varză murată cu porc și cartofi)|m
+Supă de carne cu găluște de ficat|f
+Gălbiori în sos alb cu smântână|M
+Ciuperci champignon în sos alb cu smântână|F
+Lăstari de bambus|M
+Sos vânătoresc cu ciuperci pentru șnițel|m
+Supă rece de lapte cu vanilie, ou și fructe|f
+Dovleac copt, în sos alb|m
+Supă cremă de cartofi și legume|f
+Paste proaspete cu șuncă și sos alb|F
+Salată bavareză de cârnați cu marinată caldă|f
+Anghinare fiartă, cu unt|f
+Supă de fulgi de ovăz prăjiți, cu supă de legume|f
+Rulouri din aluat de cartofi (Wickelklöße)|F
+Varză de Bruxelles cu bacon și ceapă|f
+Sos rusesc (maioneză cu roșii)|m
+Chiflă Brezel cu unt|f
+Roșii umplute cu brânză și ierburi|F
+Musli neîndulcit, cu iaurt 3,5% și fructe|m
+Gustare din năut|f
+Sarma cu orez și șuncă|f
+Supă de căprioară cu bacon și vin roșu|f
+Clătite cu orez, cu compot|F
+Sos alb cu legume|m
+Tartă șvabă cu ceapă și bacon|f
+Supă de pui cu tăiței cu ou|f
+Pachețele de primăvară vegetariene|F
+Salată de conopidă crudă cu smântână|f
+Supă de bere în stil Berlin|f
+Salată verde cu lămâie|f
+Salată de fructe exotice|f
+Clătite umplute cu ciuperci și smântână|F
+Salată de cartofi cu supă de legume|f
+Salată în straturi cu legume, fructe, brânză, ouă, șuncă și maioneză|f
+Sos alb cu capere|m
+Vinete înăbușite cu roșii și ardei|F
+Salată de varză murată crudă cu măr, ardei, bacon și smântână|f
+Salată de hering cu sfeclă, măr, castraveți murați, maioneză și smântână|f
+Sos remoulade cu smântână|m
+Baghetă pizza cu roșii și brânză|f
+Legume cu sos de brânză|F
+Paste integrale proaspete cu sos de roșii|F
+Salată de ridiche cu smântână|f
+Salată de legume fierte cu iaurt|f
+Paste cu sos de roșii proaspete|F
+Salată de fetică cu lămâie|f
+Conopidă înăbușită, cu pesmet|f
+Salată iceberg cu lămâie|f
+Budincă de sparanghel|f
+Sos mousseline|m
+Salată de varză murată crudă cu măr, ardei, bacon și oțet|f
+Supă de fasole albă cu parizer|f
+Paste cu broccoli și anșoa|F
+Pachețele de primăvară cu legume și porc|F
+Supă rece de agrișe, îngroșată cu amidon|f
+Orez cu mazăre și creveți|m
+Salată de varză murată crudă cu smântână|f
+Cartofi zdrobiți|M
+Cartofi prăjiți din cartofi fierți, cu ceapă|M
+Supă de linte cu legume|f
+Sos salsa|m
+Felii de țelină în aluat cu bere|F
+Sos cu carne tocată și ardei|m
+Paste integrale proaspete cu sos Roquefort|F
+Salată de fructe cu cicoare și smântână|f
+Paste cu sos de roșii și anșoa|F
+Supă de ciuperci|f
+Maultaschen șvabe cu carne tocată și spanac|F
+Sos Cumberland cu vin roșu și Porto|m
+Baghetă pizza cu legume și brânză de oaie|f
+Cartofi cu șuncă, smântână și brânză|M
+Tocană de varză albă cu berbec|f
+Piure de dovleac și cartofi cu lapte 1,5%|m
+Budincă de paste cu sos de brânză și Cheddar|f
+Sos de roșii proaspete cu cremă de brânză|m
+Dovleac copt, în sos de roșii|m
+Tocană de linte cu legume și Spätzle|f
+Salată de legume fierte cu oțet|f
+Sos aioli|m
+Salată de vinete fierte cu lămâie|f
+Supă de pâine neagră cu legume și bacon|f
+Musli îndulcit, cu băutură de soia și fructe|m
+Sos cu hering și ierburi|m
+Clătite renane din cartofi, cu piure de mere și merișoare|F
+Salată de cartofi cu bacon și supă de legume|f
+Paste la tigaie cu cârnați și ouă|F
+Clătite umplute cu legume|F
+Găluște franconiene din făină|F
+Sos de ciuperci champignon cu vin alb|m
+Ragu de ciuperci champignon|m
+Linte fiartă, în sos alb|f
+Maioneză din brânză de vaci|f
+Spätzle cu brânză (Käsespätzle)|M
+Rădăcină de pătrunjel în sos alb cu smântână|f
+Sos curry cu smântână și fructe|m
+Hribi în sos alb cu smântână|M
+Găluște dospite cu magiun de prune și mac (Germknödel)|F
+Burger mic din cartofi cu brânză|m
+Sos tartar|m
+Salată de mere și țelină cu lămâie|f
+Sos béchamel cu ardei|m
+Conopidă umplută cu carne tocată și brânză|f
+Paste cu ricotta, roșii și spanac|F
+Sos de ciuperci champignon cu smântână și vin alb|m
+Legume mixte în sos alb cu smântână|F
+Salată crudă de fenicul cu lămâie|f
+Musli îndulcit, cu lapte 3,5% și fructe|m
+Supă minestrone|f
+Musli îndulcit, cu iaurt 3,5% și fructe|m
+Orez cu lapte Trauttmansdorff (cu frișcă și fructe)|m
+Budincă de conopidă|f
+Paste cu pesto verde|F
+Țelină în sos alb cu smântână|f
+Schinkenfleckerl (budincă de paste cu șuncă și smântână)|m
+Paste cu sos de roșii și bacon|F
+Supă de pâine neagră cu stafide, măr și smântână|f
+Supă de carne cu găluște cu măduvă|f
+Piure din mazăre uscată|m
+Salată de andive creță cu smântână|f
+Kale înăbușit, cu bacon|f
+Cicoare înăbușită, cu unt|f
+Salată grecească țărănească|f
+Chifteluțe|F
+Supă de țelină|f
+Crochete de cartofi din aluat choux|F
+Tocană de fasole albă cu vită|f
+Sos de roșii proaspete cu vinete, dovlecel și ardei|m
+Musli neîndulcit, cu băutură de soia și fructe|m
+Spätzle cu gulaș de vită|M
+Tocană de paste cu legume și pui|f
+Salată de castraveți și roșii cu smântână|f
+Tocană olandeză cu cartofi, morcovi și cârnăciori|f
+Supă de varză murată cu ardei și cartofi|f
+Salată de porc cu maioneză|f
+Crochete de cartofi cu brânză|F
+Morcovi și mazăre în sos alb cu smântână|M
+Sos alb cu anșoa|m
+Sos de roșii proaspete cu parizer|m
+Tăiței din cartofi (Schupfnudeln)|M
+Club sandwich cu piept de pui, roșii, bacon și maioneză|m
+Burrito cu legume, ciuperci și brânză|m
+Salată Waldorf cu maioneză|f
+Supă de pui cu legume|f
+Salată de cicoare cu lămâie|f
+Salată verde cu smântână|f
+Nap suedez înăbușit, cu bacon|m
+Sos alb cu muștar|m
+Supă din roșii proaspete, cu paste|f
+Salată de varză chinezească cu mandarine și smântână|f
+Supă de carne cu Maultaschen (carne de porc și spanac)|f
+Supă de mazăre cu rădăcinoase|f
+Salată de praz crud cu smântână|f
+Salată de castraveți și ridiche cu smântână|f
+Salată de vită cu maioneză și smântână|f
+Musli neîndulcit, cu lapte 3,5% și fructe|m
+Supă de cartofi cu praz|f
+Sos olandez (hollandaise)|m
+Pernițe de cartofi umplute cu cremă de brânză și ierburi|F
+Orez cu lapte 3,5%, unt rumenit, zahăr și scorțișoară|m
+Sufleu de cartofi cu bacon|m
+Sos de smântână cu șuncă|m
+Marinată cu bacon și oțet pentru salată|f
+Salată crudă de gulie cu smântână|f
+Sos brun cu ardei și smântână|m
+Dressing cu hrean|m
+Tocană de kale cu cartofi și burtă de porc|f
+Salată de roșii și ardei cu lămâie|f
+Spätzle cu varză murată|M
+Salată crudă de gulie și morcovi cu lămâie|f
+Ciuperci champignon în sos de ierburi|F
+Supă de arpacaș Mecklenburg cu prune uscate și rață|f
+Salată mixtă cu lămâie|f
+Cușcuș prăjit cu legume|m
+Salată elvețiană de cârnați cu brânză|f
+Supă de anghilă Hamburg cu fructe uscate|f
+Salată de țelină fiartă cu măr, maioneză și smântână|f
+Paste integrale cu pesto de anșoa și ierburi|F
+Varză de Bruxelles cu sos béchamel cu smântână|f
+Supă de roșii cu orez|f
+Supă de fasole albă cu porc afumat|f
+Sos fin de pește|m
+Sos béchamel cu legume|m
+Pernițe din cartofi umplute cu prune|F
+Sos béchamel cu ciuperci|m
+Sos brun cu bacon|m
+Budincă sărată de griș cu brânză și pătrunjel|f
+Salată crudă de țelină cu smântână|f
+Salată de cicoare cu smântână|f
+Salată de varză murată crudă cu măr și bacon|f
+Cartofi și mere zdrobite, cu bacon (Himmel und Erde)|M
+Sos olandez simplu|m
+Salată de legume fierte cu maioneză (salată de boeuf fără carne)|f
+Sos de vin alb și smântână cu somon|m
+Salată de roșii cu lămâie|f
+Salată de ridiche cu smântână dulce|f
+Tocană de mazăre cu rădăcinoase și cartofi|f
+Sos béchamel cu brânză|m
+Piure din inimi de anghinare|m
+Supă de spelta verde|f
+Paste cu sos Gorgonzola|F
+Tocană de varză creață cu cartofi, morcovi și bacon|f
+Tocană de fasole verde cu cartofi, pere și bacon|f
+Tocană de varză creață cu vită, cartofi și morcovi|f
+Găluște cu șuncă|F
+Supă din coadă de vită|f
+Dressing de iaurt și smântână cu ierburi|m
+Brezel cu unt|m
+Piure de fasole albă|m
+Paste verzi proaspete cu sos Gorgonzola|F
+Maultaschen cu spanac|F
+Sos carbonara|m
+Linte fiartă, cu rădăcinoase și bacon|f
+Salată crudă de morcovi cu smântână|f
+Salată de varză (coleslaw) cu smântână|f
+Tocană de fasole verde cu cartofi și berbec|f
+Tocană de fasole verde cu cartofi, vită și bacon|f
+Supă de carne cu Spätzle de ficat|f
+Cartofi fierți cu pui prăjit și sos de ierburi|M
+Ravioli cu carne tocată, în sos de roșii|M
+Cartofi cu sos de ierburi|M
+Supă cremă de legume|f
+Supă din pastă de roșii, cu paste|f
+Paste integrale proaspete cu legume înăbușite|F
+Tocană de fasole albă cu bacon|f
+Sos béarnaise|m
+Salată mixtă cu smântână|f
+Cușcuș cu unt|m
+Salată de sfeclă roșie fiartă cu lămâie|f
+Găluște din cartofi fierți|F
+Salată de castraveți cu smântână|f
+Piure de cartofi și varză de Bruxelles cu lapte 3,5%|m
+Salată de orez cu curry, legume, fructe și lămâie|f
+Sos alb cu ciuperci|m
+Sos brun cu muștar|m
+Sos alb cu midii|m
+Țelină fiartă, cu smântână|f
+Tocană de linte cu legume, cartofi și crenvurști|f
+Tocană de linte cu bacon|f
+Supă de fasole albă cu bacon|f
+Crochete de cartofi|F
+Broccoli înăbușit, cu pesmet prăjit|m
+Piure de cartofi și morcovi cu lapte 3,5%|m
+Paste integrale proaspete cu pesto de migdale|F
+Salată crudă de morcovi cu lămâie|f
+Supă de legume cu cartofi și vită|f
+Supă de fasole albă cu morcovi|f
+Maioneză diluată cu frișcă|f
+Budincă dulce de orez cu mere|f
+Supă rece de mere cu stafide Corint|f
+Ravioli vegetarieni cu legume în sos alb|M
+Sos brun cu carne tocată de vită|m
+Clătite cu bacon|F
+Cartofi cu pătrunjel|M
+Kale înăbușit, cu cârnat Mettwurst|f
+Paste la tigaie cu ou, ardei și pui|F
+Salată mixtă cu smântână acră|f
+Supă cu găluște de ficat|f
+Salată de homar cu maioneză și smântână|f
+Salată de pui cu maioneză și smântână|f
+Chiflă baghetă cu ou și sos remoulade|f
+Bolognese din linte|m
+Sos brun Madeira|m
+Salată de ton cu maioneză și iaurt|f
+Supă de cartofi cu cârnați|f
+Salată de fasole verde fiartă cu bacon și oțet|f
+Supă de linte cu legume și porc sărat|f
+Chili con carne simplu|m
+Salată de anghinare fiartă cu lămâie|f
+Salată de orez cu legume, șuncă și oțet|f
+Supă acră de cartofi|f
+Chiflă baghetă cu șuncă, brânză, roșii și sos remoulade|f
+Maultaschen șvabe cu carne și spanac, cu ceapă prăjită|F
+Scorțoneră fiartă, cu sos olandez|f
+Pirog cu carne tocată|m
+Orez cu sos de ciuperci|m
+Inimi de anghinare umplute cu carne|F
+Supă de linte cu legume și crenvurști|f
+Sos de vânat|m
+Labskaus (carne sărată cu cartofi și sfeclă)|m
+Salată Budapesta|f
+Găluște cu vișine, zahăr și scorțișoară|F
+Chili sin carne (vegetarian)|m
+Salată de orez cu pui, ou și maioneză|f
+Cocktail de creveți cu maioneză și smântână|m
+Castraveți umpluți cu carne tocată|M
+Supă de linte roșie cu coriandru|f
+Supă de mazăre cu rădăcinoase și bacon|f
+Chifle dulci dospite la cuptor (Rohrnudeln), aluat cu apă|F
+Tocană de năut cu roșii|f
+Antipasti mixte cu ton și prosciutto|F
+Bami goreng (tăiței prăjiți cu legume și pui)|m
+Roșii umplute cu carne tocată|F
+Ceapă umplută cu ciuperci și carne tocată|f
+Dovlecel umplut cu carne tocată și brânză|m
+Găluște franconiene din făină, cu compot de fructe uscate|F
+Paste integrale proaspete cu spanac și roșii|F
+Supă de griș prăjit, cu gălbenuș|f
+Sos de roșii italian|m
+Salată de hering cu măr, castraveți murați, maioneză și frișcă|f
+Supă cu carne tocată|f
+Cicoare înăbușită, cu sos de brânză|f
+Sarma cu carne tocată|f
+Tăiței prăjiți cu legume și ou|M
+Porridge prăjit, cu supă de legume și ou|m
+Găluște din cartofi fierți, prăjite cu ou și lapte|F
+Sos picant diavolo pentru grătar|m
+Cartofi și mere zdrobite, cu sângerete (Himmel und Erde)|M
+Tocană de fasole albă cu ardei, roșii și ajvar|f
+Supă cremă de cartofi și praz|f
+Salată de hering matjes cu sfeclă, măr, cartofi și maioneză|f
+Paste proaspete cu dovleac copt, în sos alb cu smântână|F
+Spätzle cu roșii|M
+Supă rece de castraveți cu lapte bătut și iaurt|f
+Chili con carne cu carne tocată de vită|m
+Ardei umpluți cu carne tocată|M
+Varză de Bruxelles cu sos de brânză|f
+Budincă de paste cu sos de ciuperci și Gouda|f
+Tăiței germani din cartofi (Schupfnudeln)|M
+Maultaschen șvabe cu carne și spanac, prăjite cu ou|F
+Pâine prăjită cu sparanghel, șuncă și brânză|f
+Sos de merișoare cu vin roșu|m
+Bolognese din tofu|m
+Salată de cartofi cu maioneză|f
+Orez cu lapte 3,5% și compot de fructe uscate|m
+Sparanghel fiert, cu sos olandez|m
+Salată de roșii și ton cu oțet|f
+Cartofi prăjiți cu bacon și ceapă|M
+Maultaschen cu spanac, fierte în supă de legume|F
+Tocană de linte cu cârnați și Spätzle|f
+Salată de conopidă fiartă cu maioneză din brânză de vaci|f
+Maultaschen șvabe cu carne și spanac, fierte în supă|F
+Fasole roșie kidney|f
+Salată de cartofi cu castraveți murați și supă de legume|f
+Supă de mazăre cu legume, cârnăciori și burtă de porc|f
+Sos alb cu somon și spanac|m
+Paste carbonara|F
+Tocană de paste cu carne tocată|f
+Salată de praz fiert cu bacon și oțet|f
+Crochete de cartofi cu morcovi și mazăre în sos alb|F
+Tocană de linte cu prune uscate și sângerete|f
+Găluște cu prune, zahăr și scorțișoară|F
+Salată de cartofi cu castraveți și supă de legume|f
+Tocană de varză creață cu chifteluțe, cartofi și morcovi|f
+Conopidă cu sos de brânză|f
+Nap suedez înăbușit cu bacon, în sos alb|m
+Salată de varză fiartă cu oțet|f
+Dovleac copt, în sos de ardei|m
+Budincă de orez cu morcovi, mazăre și ciuperci|f
+Găluște de cartofi prăjite cu ou și lapte, cu pesmet și compot|F
+Musaca (cartofi, vinete, béchamel și carne tocată)|f
+Sos din roșii la conservă|m
+Paste integrale proaspete cu sos bolognese|F
+Ardei umpluți cu carne și orez, în sos de roșii|M
+Burrito cu legume, carne tocată de vită și brânză|m
+Sos brun cu ciuperci|m
+Supă acră de cartofi cu sângerete și lebervurst|f
+Cannelloni al forno (cu sos bolognese și brânză)|M
+Tocană de kale cu cartofi și cârnați|f
+Supă de mazăre cu rădăcinoase, bacon și crenvurști|f
+Ardei umpluți cu carne tocată, la cuptor, în sos de roșii|M
+Sandviș cu cocktail de creveți|m
+Paste bolognese (cu carne tocată)|F
+Supă cremă de cartofi și praz cu bacon|f
+Lasagna al forno (cu sos bolognese și béchamel)|f
+Sandviș cu salată de pui|m
+Pizza integrală cu legume, mozzarella și ciuperci|f
+Pizza Margherita|f
+Pizza Quattro Stagioni (anghinare, ciuperci, ardei, șuncă)|f
+Pizza integrală cu mozzarella, roșii, ceapă și măsline|f
+Fasole albă fiartă, în sos de roșii|f
+Felii de vinete prăjite, cu sos de roșii și brânză|F
+Pizza Marinara (cu fructe de mare)|f
+Pizza Siciliana (cu anșoa și măsline)|f
+Pizza Napoli (cu anșoa, măsline și capere)|f
+Pizza Speciale (cu șuncă și salam)|f
+Pizza Funghi (cu ciuperci)|f
+Pizza Prosciutto (cu șuncă)|f
+Pizza Salame (cu salam, măsline și ardei iute)|f
+Pizza Hawaii (cu ananas și șuncă)|f
+Pizza Tonno (cu ton, anșoa, măsline și ceapă)|f

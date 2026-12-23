@@ -1,0 +1,1328 @@
+snacks|Gustare
+sweet-snacks|Gustare dulce
+dairies|Produs lactat
+beverages|Băutură
+meats-and-their-products|Produs din carne
+fermented-milk-products|Produs lactat fermentat
+cereals-and-their-products|Produs din cereale
+desserts|Desert
+condiments|Condiment
+meals|Mâncare gata
+biscuits-and-cakes|Biscuiți și prăjituri
+meats|Carne
+cheeses|Brânză
+sauces|Sos
+confectioneries|Dulciuri
+frozen-foods|Produs congelat
+spreads|Produs tartinabil
+prepared-meats|Mezeluri
+vegetables-based-foods|Produs din legume
+plant-based-beverages|Băutură din plante
+cocoa-and-its-products|Produs din cacao
+seafood|Fructe de mare
+biscuits|Biscuiți
+canned-foods|Conservă
+dairy-desserts|Desert lactat
+breads|Pâine
+biscuits-and-crackers|Biscuiți
+salty-snacks|Gustare sărată
+fermented-dairy-desserts|Desert lactat fermentat
+plant-based-spreads|Cremă tartinabilă din plante
+fishes-and-their-products|Produs din pește
+pastas|Paste făinoase
+yogurts|Iaurt
+fats|Grăsime
+appetizers|Aperitiv
+sweet-spreads|Cremă tartinabilă dulce
+fishes|Pește
+seeds|Semințe
+frozen-desserts|Desert înghețat
+fruit-based-foods|Produs din fructe
+nuts-and-their-products|Produs din nuci
+legumes-and-their-products|Produs din leguminoase
+chocolates|Ciocolată
+fruit-based-beverages|Băutură din fructe
+cakes|Prăjitură
+poultries|Carne de pasăre
+vegetable-fats|Grăsime vegetală
+dried-products|Produs uscat
+fatty-fishes|Pește gras
+breakfast-cereals|Cereale pentru micul dejun
+vegetable-oils|Ulei vegetal
+vegetables|Legume
+juices-and-nectars|Suc sau nectar
+chips-and-fries|Chipsuri și cartofi prăjiți
+chocolate-candies|Bomboane de ciocolată
+carbonated-drinks|Băutură carbogazoasă
+crisps|Chipsuri
+dietary-supplements|Supliment alimentar
+chicken-and-its-products|Produs din pui
+fruit-and-vegetable-preserves|Conservă de fructe sau legume
+pastas-and-dumplings|Paste și găluște
+cow-cheeses|Brânză de vacă
+legumes|Leguminoase
+nuts|Nuci
+candies|Bomboane
+milks|Lapte
+ice-creams-and-sorbets|Înghețată
+non-alcoholic-beverages|Băutură fără alcool
+cereal-grains|Cereale boabe
+sodas|Suc carbogazos
+sausages|Cârnați
+hams|Șuncă
+pork-and-its-products|Produs din porc
+fruit-juices|Suc de fructe
+tomatoes-and-their-products|Produs din roșii
+sweeteners|Îndulcitor
+chickens|Pui
+jams|Gem
+salted-spreads|Pastă tartinabilă sărată
+soups|Supă
+farming-products|Produs de la fermă
+dairy-substitutes|Înlocuitor de lactate
+pizzas-pies-and-quiches|Pizza și plăcinte
+canned-vegetables|Conservă de legume
+bars|Baton
+fruits|Fructe
+bodybuilding-supplements|Supliment pentru sportivi
+meals-with-meat|Mâncare cu carne
+pasta-dishes|Mâncare cu paste
+ice-creams|Înghețată
+olive-oils|Ulei de măsline
+milks-liquid-and-powder|Lapte
+pastries|Patiserie
+potatoes-and-their-products|Produs din cartofi
+pizzas|Pizza
+hot-beverages|Băutură caldă
+sweet-pastries-and-pies|Patiserie dulce și plăcinte
+viennoiseries|Patiserie dospită
+meat-alternatives|Înlocuitor de carne
+sweetened-beverages|Băutură îndulcită
+beverage-preparations|Preparat pentru băuturi
+dried-fruits|Fructe uscate
+meat-preparations|Preparat din carne
+french-cheeses|Brânză franțuzească
+waters|Apă
+dips|Sos pentru înmuiat
+soft-drinks|Băutură răcoritoare
+italian-cheeses|Brânză italiană
+tomato-sauces|Sos de roșii
+canned-fishes|Conservă de pește
+milk-substitutes|Lapte vegetal
+rices|Orez
+cured-sausages|Salam crud-uscat
+extra-virgin-olive-oils|Ulei de măsline extravirgin
+dark-chocolates|Ciocolată neagră
+legume-seeds|Leguminoase boabe
+potato-crisps|Chipsuri de cartofi
+pickles|Murături
+processed-vegetables|Legume procesate
+pulses|Leguminoase uscate
+plant-based-pickles|Murături
+bonbons|Praline
+virgin-olive-oils|Ulei de măsline virgin
+pork|Carne de porc
+frozen-plant-based-foods|Legume sau fructe congelate
+dairy-drinks|Băutură lactată
+prepared-pork-meats|Mezeluri din porc
+plant-based-milk-alternatives|Lapte vegetal
+flavoured-soft-drinks|Băutură răcoritoare aromată
+tunas|Ton
+sandwiches|Sandviș
+teas|Ceai
+bee-products|Produs apicol
+eggs|Ouă
+chocolate-biscuits|Biscuiți cu ciocolată
+spreadable-fats|Grăsime tartinabilă
+fruit-preserves|Dulceață de fructe
+beef-and-its-products|Produs din vită
+fruit-jams|Gem de fructe
+crackers-appetizers|Biscuiți sărați crackers
+oilseed-purees|Unt din semințe oleaginoase
+hard-cheeses|Brânză tare
+honeys|Miere
+salmons|Somon
+syrups|Sirop
+prepared-salads|Salată preparată
+canned-legumes|Conservă de leguminoase
+fermented-dairy-desserts-with-fruits|Desert lactat cu fructe
+meat-analogues|Înlocuitor de carne
+noodles|Tăiței
+breaded-products|Produs pane
+fermented-drinks|Băutură fermentată
+tea-based-beverages|Băutură din ceai
+mueslis|Musli
+flours|Făină
+coffees|Cafea
+turkey-and-its-products|Produs din curcan
+milk-chocolates|Ciocolată cu lapte
+dry-pastas|Paste uscate
+frozen-vegetables|Legume congelate
+white-hams|Șuncă fiartă
+artificially-sweetened-beverages|Băutură cu îndulcitori
+brioches|Brioșă cozonac
+stuffed-pastas|Paste umplute
+fruit-yogurts|Iaurt cu fructe
+cereal-pastas|Paste din cereale
+smoked-fishes|Pește afumat
+fish-fillets|File de pește
+turkeys|Curcan
+mayonnaises|Maioneză
+durum-wheat-pasta|Paste din grâu dur
+animal-fats|Grăsime animală
+unsweetened-beverages|Băutură neîndulcită
+compotes|Piure de fructe
+berry-jams|Gem de fructe de pădure
+protein-powders|Proteină pudră
+alcoholic-beverages|Băutură alcoolică
+firm-ripened-cheeses|Brânză maturată
+fish-preparations|Preparat din pește
+dairy-spreads|Cremă tartinabilă din lapte
+uncooked-pressed-cheeses|Cașcaval presat
+special-breads|Pâine specială
+canned-seafood|Conservă de fructe de mare
+butters|Unt
+spices|Condimente
+beef|Carne de vită
+canned-tunas|Conservă de ton
+legume-butters|Unt de leguminoase
+peanut-butters|Unt de arahide
+cooked-charcuterie|Mezeluri fierte
+tomatoes|Roșii
+olives|Măsline
+creams|Smântână
+protein-bars|Baton proteic
+flakes|Fulgi
+prepared-vegetables|Legume preparate
+herbs-and-spices|Ierburi și condimente
+baby-foods|Hrană pentru copii mici
+canned-meals|Mâncare la conservă
+vegan-products|Produs vegan
+vegetable-soups|Supă de legume
+ice-cream-tubs|Înghețată la cutie
+cereal-flakes|Fulgi de cereale
+smoked-salmons|Somon afumat
+salad-dressings|Dressing pentru salată
+chicken-eggs|Ouă de găină
+canned-fruits|Conservă de fructe
+salted-snacks|Gustare sărată
+mustards|Muștar
+fermented-milk-drinks|Lapte bătut sau chefir
+cereal-flours|Făină de cereale
+chicken-breasts|Piept de pui
+meals-with-chicken|Mâncare cu pui
+dessert-mixes|Praf pentru desert
+frozen-seafood|Fructe de mare congelate
+pastry-helpers|Ingredient pentru prăjituri
+instant-beverages|Băutură instant
+stretched-curd-cheeses|Brânză cu pastă întinsă
+iced-teas|Ceai rece
+sugars|Zahăr
+emulsified-sauces|Sos emulsionat
+ketchup|Ketchup
+extruded-cereals|Cereale expandate
+energy-drinks|Băutură energizantă
+nut-butters|Unt de nuci
+cereal-bars|Baton de cereale
+eggs-and-their-products|Produs din ouă
+chicken-preparations|Preparat din pui
+corn-chips|Chipsuri de porumb
+apple-compotes|Piure de mere
+rice-dishes|Mâncare cu orez
+sliced-breads|Pâine feliată
+meals-with-poultry|Mâncare cu carne de pasăre
+fruit-nectars|Nectar de fructe
+hummus|Humus
+cured-hams|Șuncă crud-uscată
+greek-style-yogurts|Iaurt grecesc
+vinegars|Oțet
+meals-with-fish|Mâncare cu pește
+pasta-sauces|Sos pentru paste
+microwave-meals|Mâncare la microunde
+herbal-teas|Ceai de plante
+canned-common-beans|Conservă de fasole
+gummi-candies|Jeleuri
+flatbreads|Lipie
+coconuts-and-their-products|Produs din cocos
+christmas-sweets|Dulciuri de Crăciun
+products-for-specific-diets|Produs dietetic
+flavoured-syrups|Sirop aromat
+leaf-vegetables|Legume cu frunze
+pestos|Sos pesto
+peanuts|Arahide
+shortbread-cookies|Biscuiți fragezi cu unt
+mozzarella|Mozzarella
+long-grain-rices|Orez cu bob lung
+french-sausages|Cârnați franțuzești
+spring-waters|Apă de izvor
+shelled-nuts|Nuci decojite
+orange-juices|Suc de portocale
+salami|Salam
+homogenized-milks|Lapte omogenizat
+terrines|Pate terină
+apple-juices|Suc de mere
+soft-cheeses|Brânză moale
+popcorn|Floricele de porumb popcorn
+baking-mixes|Amestec pentru copt
+chocolate-cakes|Prăjitură cu ciocolată
+crustaceans|Crustacee
+colas|Cola
+instant-noodles|Tăiței instant
+chocolate-spreads|Cremă tartinabilă de ciocolată
+madeleines|Madlene
+cream-cheeses|Cremă de brânză
+pies|Plăcintă
+sunflower-seeds-and-their-products|Semințe de floarea-soarelui
+broths|Supă limpede
+common-beans|Fasole
+panettone|Panettone cozonac italian
+almonds|Migdale
+simple-syrups|Sirop
+tropical-fruits|Fructe tropicale
+wafers|Napolitane
+rillettes|Pastă de carne rillettes
+puffed-cereal-cakes|Rondele din cereale expandate
+semi-skimmed-milks|Lapte semidegresat
+sardines|Sardine
+foies-gras|Foie gras
+canned-soups|Supă la conservă
+vegetable-rods|Tulpini de legume
+frozen-ready-made-meals|Mâncare gata congelată
+sweet-pies|Tartă dulce
+non-dairy-desserts|Desert vegetal
+pickled-vegetables|Legume murate
+products-without-gluten|Produs fără gluten
+sheep-s-milk-cheeses|Brânză de oaie
+combination-meals|Mâncare combinată
+cooked-pork-charcuterie|Mezeluri fierte din porc
+uht-milks|Lapte UHT
+cocoa-and-chocolate-powders|Cacao pudră
+raw-cured-meats|Carne crud-uscată
+cake-mixes|Amestec pentru prăjituri
+cooked-poultries|Carne de pasăre gătită
+whole-milks|Lapte integral
+comte|Brânză Comté
+dried-hams|Șuncă uscată
+pound-cake|Chec
+soft-cheeses-with-bloomy-rind|Brânză moale cu coajă albă
+canned-sardines|Conservă de sardine
+chocolate-cereals|Cereale cu ciocolată
+rolled-flakes|Fulgi de cereale
+hazelnut-spreads|Cremă de alune
+dehydrated-beverages|Băutură pudră
+mineral-waters|Apă minerală
+shrimps|Creveți
+salads|Salată
+mushrooms-and-their-products|Produs din ciuperci
+foies-gras-from-ducks|Foie gras de rață
+plain-yogurts|Iaurt simplu
+pasteurized-cheeses|Brânză pasteurizată
+cured-pork-meats|Carne de porc crud-uscată
+cashew-nuts|Caju
+wheat-flours|Făină de grâu
+mollusc|Moluște
+meals-with-beef|Mâncare cu vită
+pate|Pate
+squeezed-fruit-juices|Suc de fructe stors
+frozen-pizzas-and-pies|Pizza congelată
+white-breads|Pâine albă
+candy-chocolate-bars|Baton de ciocolată
+goat-cheeses|Brânză de capră
+diet-beverages|Băutură fără zahăr
+tunas-in-oil|Ton în ulei
+turron|Halva spaniolă turron
+spaghetti|Spaghete
+cheeses-from-the-united-kingdom|Brânză britanică
+fresh-vegetables|Legume proaspete
+aromatic-rices|Orez aromat
+fromages-blancs-petit-suisses-and-skyr|Brânză proaspătă de vaci
+functional-drinks|Băutură funcțională
+cereal-based-drinks|Băutură din cereale
+cheeses-from-england|Brânză englezească
+breadsticks|Grisine
+italian-meat-products|Mezeluri italiene
+fresh-eggs|Ouă proaspete
+filled-biscuits|Biscuiți umpluți
+green-olives|Măsline verzi
+indica-rices|Orez cu bob lung
+ducks|Rață
+strawberry-jams|Gem de căpșuni
+dried-meats|Carne uscată
+berries|Fructe de pădure
+lentils|Linte
+cereals-with-fruits|Cereale cu fructe
+dry-biscuits|Biscuiți
+emmentaler|Brânză Emmentaler
+rolled-oats|Fulgi de ovăz
+cheeses-of-the-netherlands|Brânză olandeză
+barbecue-sauces|Sos barbecue
+meal-sauces|Sos pentru gătit
+puddings|Budincă
+fruit-and-fruit-seed-oils|Ulei din fructe sau semințe
+cheddar-cheese|Brânză Cheddar
+breaded-chicken|Pui pane
+dates|Curmale
+food-additives|Aditiv alimentar
+kombuchas|Kombucha
+grated-cheese|Brânză rasă
+flavoured-milks|Lapte aromat
+cereal-based-dishes|Mâncare din cereale
+vegetarian-pizzas|Pizza vegetariană
+mixed-vegetables|Amestec de legume
+mushrooms|Ciuperci
+beef-preparations|Preparat din vită
+cocoa-and-hazelnuts-spreads|Cremă de alune cu cacao
+canned-tomato-products|Conservă de roșii
+flavoured-potato-crisps|Chipsuri de cartofi cu arome
+chocolate-desserts|Desert cu ciocolată
+frozen-pizzas|Pizza congelată
+beers|Bere
+gingerbreads|Turtă dulce
+soy-sauces|Sos de soia
+margarines|Margarină
+cheese-spreads|Brânză tartinabilă
+gouda|Brânză Gouda
+doughnuts|Gogoși
+frozen-meats|Carne congelată
+plant-based-creams|Smântână vegetală
+poultry-meals|Mâncare cu carne de pasăre
+multifruit-juices|Suc multifruct
+poultry-hams|Șuncă de pasăre
+prepared-poultry-meats|Mezeluri din pasăre
+dry-sausages|Salam uscat
+sorbets|Sorbet
+pie-dough|Aluat pentru plăcintă
+sardines-in-oil|Sardine în ulei
+chewing-gums|Gumă de mestecat
+ice-cream-bars|Înghețată pe băț
+chocolate-based-cakes|Prăjitură cu ciocolată
+baking-decorations|Ornamente pentru prăjituri
+hot-sauces|Sos iute
+pickled-cucumbers|Castraveți murați
+plant-based-creams-for-cooking|Smântână vegetală pentru gătit
+chickpeas|Năut
+fruit-soft-drinks|Băutură răcoritoare cu fructe
+capsules|Capsule
+roasted-nuts|Nuci prăjite
+fresh-pasta|Paste proaspete
+extruded-flakes|Fulgi expandați
+crepes-and-pancakes|Clătite
+cereal-semolinas|Griș
+croissants|Croissant
+diet-sodas|Suc carbogazos fără zahăr
+wheat-breads|Pâine de grâu
+drop-cookies|Fursecuri
+sliced-cheeses|Brânză felii
+wholemeal-breads|Pâine integrală
+citrus-jams|Gem de citrice
+puffed-rice-cakes|Rondele de orez expandat
+cooked-chicken|Pui gătit
+potato-crisps-in-sunflower-oil|Chipsuri de cartofi
+grana-padano|Brânză Grana Padano
+carbonated-waters|Apă carbogazoasă
+mackerels|Macrou
+corns-and-their-products|Produs din porumb
+gnocchi|Gnocchi
+potatoes|Cartofi
+entremets-mousses-and-creamy-puddings|Spumă și budincă
+prepared-beef-meats|Mezeluri din vită
+mueslis-with-fruits|Musli cu fructe
+cream-soups|Supă cremă
+stuffed-wafers|Napolitane umplute
+dried-meals|Mâncare instant uscată
+blue-veined-cheeses|Brânză cu mucegai
+fruit-sodas|Suc carbogazos cu fructe
+oat-based-drinks|Băutură de ovăz
+basmati-rices|Orez basmati
+coconut-oils|Ulei de cocos
+bacon|Bacon
+coconut-milks-and-creams|Lapte de cocos
+smoothies|Smoothie
+non-dairy-fermented-foods|Desert vegetal fermentat
+offals|Organe
+prepared-lasagne|Lasagna
+fresh-cheeses|Brânză proaspătă
+yogurt-drinks|Iaurt de băut
+raviolis|Ravioli
+instant-coffees|Cafea instant
+lean-fishes|Pește slab
+breaded-fish|Pește pane
+fruits-in-syrup|Fructe în sirop compot
+non-dairy-yogurts|Iaurt vegetal
+marmalades|Marmeladă
+filled-chocolates|Ciocolată umplută
+non-alcoholic-beers|Bere fără alcool
+nut-confectioneries|Dulciuri cu nuci
+semi-hard-cheeses|Brânză semitare
+fruit-juices-from-concentrate|Suc de fructe din concentrat
+waffles|Vafe
+creamer|Pudră pentru cafea
+cow-milk-yogurts|Iaurt din lapte de vacă
+parmigiano-reggiano|Parmezan
+walnuts|Nuci
+salted-nuts|Nuci sărate
+chorizos|Chorizo cârnați picanți
+tuna-in-olive-oil|Ton în ulei de măsline
+green-teas|Ceai verde
+sunflower-seeds|Semințe de floarea-soarelui
+bakery-products|Produs de brutărie
+mackerel-fillets|File de macrou
+fermented-creams|Smântână fermentată
+nut-based-drinks|Băutură din nuci
+onions-and-their-products|Produs din ceapă
+pistachios|Fistic
+potato-dishes|Mâncare cu cartofi
+turkey-cutlets|Șnițel de curcan
+coffee-drinks|Băutură cu cafea
+whole-foies-gras|Foie gras
+sunflower-oils|Ulei de floarea-soarelui
+natural-mineral-waters|Apă minerală naturală
+asparagus|Sparanghel
+cream-of-vegetable-soups|Supă cremă de legume
+legume-based-drinks|Băutură din leguminoase
+apricot-jams|Gem de caise
+creamy-puddings|Budincă cremoasă
+soy-based-drinks|Băutură de soia
+vegetarian-patties|Chiftele vegetariene
+white-chocolates|Ciocolată albă
+pumpkin-and-squash-plant-products|Produs din dovleac
+cheese-preparations|Preparat cu brânză
+poultry-nuggets|Nuggets de pasăre
+plant-based-meals|Mâncare vegetală
+coffee-capsules|Capsule de cafea
+quarks|Brânză proaspătă quark
+green-pestos|Pesto verde
+extra-hard-cheeses|Brânză foarte tare
+fresh-fruits|Fructe proaspete
+flavored-waters|Apă aromată
+toasts|Pâine prăjită
+canned-tomatoes|Roșii la conservă
+nougats|Nuga
+dehydrated-broths|Supă concentrată
+purees|Piure
+reheatable-soups|Supă de încălzit
+chicken-thighs|Pulpe de pui
+quinoa|Quinoa
+free-range-chicken-eggs|Ouă de găini crescute liber
+meals-with-pork|Mâncare cu porc
+chocolate-eggs|Ouă de ciocolată
+balsamic-vinegars|Oțet balsamic
+spanish-meat-products|Mezeluri spaniole
+frozen-fried-potatoes|Cartofi prăjiți congelați
+carrots|Morcovi
+chipolatas|Cârnați subțiri
+mussels|Midii
+aromatic-plants|Plante aromatice
+baguettes|Baghetă
+raw-doughs|Aluat crud
+kefir|Chefir
+chia|Semințe de chia
+chocolates-with-hazelnuts|Ciocolată cu alune
+wines|Vin
+chicken-nuggets|Nuggets de pui
+potato-preparations|Preparat din cartofi
+steaks|Friptură
+dehydrated-soups|Supă la plic
+chocolate-bars|Ciocolată tabletă
+sugar-free-chewing-gum|Gumă fără zahăr
+prepared-chicken-meats|Mezeluri din pui
+potted-meats|Carne la borcan
+potato-gnocchi|Gnocchi din cartofi
+flavoured-fermented-dairy-desserts|Desert lactat aromat
+fish-rillettes|Pastă de pește
+lemonades|Limonadă
+cow-milks|Lapte de vacă
+vegetable-based-beverages|Băutură din legume
+egg-pastas|Paste cu ou
+pork-pates|Pate de porc
+beef-jerkies|Carne uscată de vită
+fresh-meals|Mâncare proaspătă
+poultry-sausages|Cârnați de pasăre
+cocoa-powders|Cacao pudră
+raisins|Stafide
+green-peas|Mazăre verde
+shelled-almonds|Migdale decojite
+muffins|Brioșe
+chocolate-milks|Lapte cu ciocolată
+vegetable-juices|Suc de legume
+almond-based-drinks|Băutură de migdale
+dates-and-their-products|Produs din curmale
+frozen-fishes|Pește congelat
+serrano-ham|Jamón serrano
+green-beans|Fasole verde
+sushi-and-maki|Sushi
+corn-flakes|Fulgi de porumb
+hamburger-buns|Chifle pentru hamburger
+cooked-chicken-breast-slices|Piept de pui feliat
+roasted-peanuts|Arahide prăjite
+tortellini|Tortellini
+chocolate-molds|Figurine de ciocolată
+dried-vegetables|Legume uscate
+salts|Sare
+salted-pies|Plăcintă sărată
+wheat-semolinas|Griș de grâu
+whole-foies-gras-from-ducks|Foie gras de rață
+easter-eggs|Ouă de Paște
+rusks|Pesmet pâine crocantă
+crepes|Clătite
+flavoured-yogurts|Iaurt aromat
+chocolate-chip-cookies|Fursecuri cu ciocolată
+skyrs|Skyr
+sweet-fritters|Gogoși
+pumpkin-seeds-and-their-products|Semințe de dovleac
+wheat-flatbreads|Lipie de grâu
+raw-cured-ham|Șuncă crud-uscată
+cereal-oils|Ulei din cereale
+dried-tomatoes|Roșii uscate
+herbs|Ierburi aromatice
+tapenades|Pastă de măsline
+penne|Paste penne
+energy-bars|Baton energizant
+beef-steaks|Friptură de vită
+tea-bags|Ceai la plic
+tripe-dishes|Mâncare de burtă
+dehydrated-sauces|Sos la plic
+stews|Tocană
+protein-shakes|Băutură proteică
+dried-apricots|Caise uscate
+vinaigrettes|Dressing vinegretă
+assorted-chocolate-candies|Bomboane de ciocolată asortate
+corn|Porumb
+processed-cheeses|Brânză topită
+refrigerated-meals|Mâncare refrigerată
+pitted-olives|Măsline fără sâmburi
+laminated-dough-pastries|Patiserie din foietaj
+canned-cereals|Conservă de cereale
+french-blue-veined-cheeses|Brânză cu mucegai
+cheese-pizzas|Pizza cu brânză
+canned-corn|Porumb la conservă
+diet-cola-soft-drink|Cola fără zahăr
+skimmed-milks|Lapte degresat
+wraps|Wrap
+durum-wheat-semolinas|Griș din grâu dur
+brownies|Negresă
+bifidus-yogurts|Iaurt cu bifidus
+mueslis-with-chocolate|Musli cu ciocolată
+pickled-gherkins|Cornișoni murați
+hamburgers|Hamburger
+raspberry-jams|Gem de zmeură
+unpasteurised-cheeses|Brânză din lapte crud
+chocolate-croissant|Croissant cu ciocolată
+porridge|Terci porridge
+frozen-fruits|Fructe congelate
+sushis|Sushi
+fresh-meats|Carne proaspătă
+mixed-fruit-compotes|Piure de fructe amestecate
+dry-durum-wheat-pasta|Paste din grâu dur
+ice-cream-cones|Înghețată la cornet
+macarons|Macarons
+artichokes|Anghinare
+sardines-in-olive-oil|Sardine în ulei de măsline
+hazelnuts|Alune de pădure
+applesauces|Piure de mere
+camemberts|Brânză Camembert
+puffed-salty-snacks|Pufuleți
+fries|Cartofi prăjiți
+gratins|Gratin
+tabbouleh|Tabbouleh
+fermented-vegetables|Legume fermentate
+cucurbitacea-seeds|Semințe de dovleac
+pumpkin-seeds|Semințe de dovleac
+canned-meats|Conservă de carne
+maple-syrups|Sirop de arțar
+instant-chocolate-powders|Cacao instant
+bagel-breads|Covrig bagel
+cold-soups|Supă rece
+stirred-yogurts|Iaurt cremos
+almond-butters|Unt de migdale
+caramels|Caramele
+oats-and-their-products|Produs din ovăz
+stuffed-olives|Măsline umplute
+soured-milks|Lapte bătut
+rice-puddings|Orez cu lapte
+ground-steaks|Carne tocată
+pasta-in-sauce|Paste cu sos
+greek-cheeses|Brânză grecească
+cottage-cheeses|Brânză cottage
+quiches|Tartă sărată quiche
+sweet-mousses|Spumă dulce
+cods|Cod
+sour-creams|Smântână
+dried-prunes|Prune uscate
+black-olives|Măsline negre
+vegetarian-balls|Chiftele vegetariene
+chocolates-with-almonds|Ciocolată cu migdale
+white-beans|Fasole albă
+pizzas-with-meat|Pizza cu carne
+squeezed-orange-juices|Suc de portocale stors
+marshmallows|Bezele marshmallow
+flower-honeys|Miere de flori
+bread-loaves|Pâine
+bread-rolls|Chifle
+salmon-fillets|File de somon
+ground-beef-steaks|Carne tocată de vită
+guacamoles|Guacamole
+mountain-cheeses|Brânză de munte
+red-beans|Fasole roșie
+risottos|Risotto
+trouts|Păstrăv
+rapeseed-oils|Ulei de rapiță
+spinachs|Spanac
+feta|Brânză Feta
+anchovy|Hamsii anșoa
+chocolate-covered-nuts|Nuci în ciocolată
+country-terrines|Pate țărănesc
+sugar-substitutes|Înlocuitor de zahăr
+herring|Hering
+surimi|Surimi
+white-rices|Orez alb
+apples|Mere
+nut-bars|Baton cu nuci
+buffalo-cheeses|Brânză de bivoliță
+sauerkrauts|Varză murată
+canned-mussels|Midii la conservă
+penne-rigate|Paste penne
+ice-cream-bars-coated-with-chocolate|Înghețată pe băț cu ciocolată
+snacks-and-desserts-for-babies|Gustare pentru copii mici
+canned-sweet-corn|Porumb dulce la conservă
+groats|Crupe
+cheese-substitutes|Înlocuitor de brânză
+seaweeds-and-their-products|Alge
+vegetarian-sausages|Cârnați vegetarieni
+baby-milks|Lapte praf pentru bebeluși
+flax-seeds|Semințe de in
+ground-meat-preparations|Preparat din carne tocată
+milk-chocolate-biscuits|Biscuiți cu ciocolată cu lapte
+barn-chicken-eggs|Ouă de găină
+pork-roasts|Friptură de porc
+tomato-pastes|Pastă de tomate
+meat-lasagnas|Lasagna cu carne
+salads-with-egg-or-meat-or-fish|Salată cu ou, carne sau pește
+turkey-preparations|Preparat din curcan
+tomato-purees|Piure de roșii
+cheeses-from-switzerland|Brânză elvețiană
+meat-spreads|Pate tartinabil
+pizza-dough|Aluat de pizza
+dessert-sauces|Topping pentru desert
+cherry-jams|Gem de cireșe
+dried-figs|Smochine uscate
+pretzel|Covrigei
+whole-milk-yogurts|Iaurt din lapte integral
+rye-breads|Pâine de secară
+canned-chickpeas|Năut la conservă
+french-emmentaler|Brânză Emmentaler
+poultry-rillettes|Pastă de pasăre
+sweet-peppers|Ardei
+spice-blends|Amestec de condimente
+puff-pastry-meals|Foietaj umplut
+squeezed-apple-juices|Suc de mere stors
+durum-wheat-semolinas-for-couscous|Cușcuș
+bread-crumbs|Pesmet
+balsamic-vinegars-of-modena|Oțet balsamic de Modena
+main-meals-for-babies|Mâncare pentru bebeluși
+white-asparagus|Sparanghel alb
+potato-fries|Cartofi prăjiți
+lamb-meat|Carne de miel
+sweetened-yogurts|Iaurt îndulcit
+bolognese-lasagne|Lasagna bolognese
+mixed-fruit-jams|Gem de fructe amestecate
+duck-breasts|Piept de rață
+crispbreads|Pâine crocantă
+meat-based-sauces|Sos cu carne
+country-style-pates|Pate țărănesc
+dark-chocolate-bars|Ciocolată neagră tabletă
+fruit-pastes|Jeleu de fructe
+anchovy-fillets|File de anșoa
+low-fat-yogurts|Iaurt slab
+pasta-salads|Salată de paste
+buffalo-mozzarella|Mozzarella de bivoliță
+citrus|Citrice
+frozen-cones|Înghețată la cornet
+stacked-extruded-potato-crisps|Chipsuri de cartofi la tub
+coated-ice-cream-bars|Înghețată glazurată
+legume-dishes|Mâncare de leguminoase
+tomme-cheese-from-cow-s-milk|Brânză Tomme
+blueberries|Afine
+unsalted-butters|Unt nesărat
+gluten-free-pasta|Paste fără gluten
+cordons-bleus|Cordon bleu
+chutneys|Chutney
+merguez|Cârnați merguez
+vegetable-broths|Supă limpede de legume
+bouillon-cubes|Cuburi de supă
+yule-log|Ruladă de Crăciun
+puffed-grains|Cereale expandate
+black-pudding|Sângerete caltaboș
+gazpacho|Gazpacho
+fish-soups|Supă de pește
+bean-dishes|Mâncare de fasole
+lardons|Cubulețe de bacon
+lactose-free-milk|Lapte fără lactoză
+preparations-made-from-fish-meat|Preparat din carne de pește
+mashed-potatoes|Piure de cartofi
+canned-peas|Mazăre la conservă
+common-wheat-flours|Făină de grâu
+orange-jams|Gem de portocale
+ground-coffees|Cafea măcinată
+colomba|Colomba cozonac de Paște
+telemea|Telemea
+kashkaval|Cașcaval
+kaszanka|Caltaboș
+buttermilks|Lapte bătut
+halva|Halva
+bulgur|Bulgur
+couscous|Cușcuș
+buckwheat|Hrișcă
+millet|Mei
+polenta|Mălai
+liver-pates|Pate de ficat
+chicken-wings|Aripi de pui
+turkey-breasts|Piept de curcan
+pork-sausages|Cârnați de porc
+pork-loin|Mușchi de porc
+frankfurter-sausages|Crenvurști
+frankfurters|Crenvurști
+hot-dogs|Hot dog
+meatballs|Chiftele
+gyros|Gyros
+pollocks|Pollock
+herring-fillets|File de hering
+caviars|Icre negre
+octopus|Caracatiță
+sour-cherries|Vișine
+cherries|Cireșe
+strawberries|Căpșuni
+raspberries|Zmeură
+bananas|Banane
+oranges|Portocale
+mandarin-oranges|Mandarine
+lemons|Lămâi
+grapes|Struguri
+pears|Pere
+peaches|Piersici
+apricots|Caise
+plums|Prune
+kiwis|Kiwi
+mangoes|Mango
+pineapples|Ananas
+avocados|Avocado
+watermelons|Pepene roșu
+melons|Pepene
+pomegranates|Rodii
+cranberries|Merișoare
+dried-cranberries|Merișoare uscate
+canned-pineapples|Ananas la conservă
+canned-peaches|Piersici la conservă
+cucumbers|Castraveți
+cabbages|Varză
+broccoli|Broccoli
+cauliflowers|Conopidă
+zucchini|Dovlecei
+eggplants|Vinete
+onions|Ceapă
+garlic|Usturoi
+beetroot|Sfeclă roșie
+celery|Țelină
+radishes|Ridichi
+sweet-potatoes|Cartofi dulci
+lettuces|Salată verde
+peas|Mazăre
+edamame|Edamame
+tofu|Tofu
+tempeh|Tempeh
+seitan|Seitan
+falafels|Falafel
+spring-rolls|Pachețele de primăvară
+samosas|Samosa
+burritos|Burrito
+tacos|Taco
+tortillas|Tortilla
+corn-tortillas|Tortilla de porumb
+macaroni|Macaroane
+fusilli|Paste fusilli
+farfalle|Paste farfalle
+tagliatelle|Paste tagliatelle
+linguine|Paste linguine
+lasagna-sheets|Foi de lasagna
+vermicelli|Fidea
+brown-rices|Orez brun
+jasmine-rice|Orez iasomie
+parboiled-rices|Orez parboiled
+oat-flours|Făină de ovăz
+almond-flours|Făină de migdale
+starches|Amidon
+corn-starch|Amidon de porumb
+baking-powder|Praf de copt
+powdered-sugars|Zahăr pudră
+brown-sugars|Zahăr brun
+agave-syrups|Sirop de agave
+date-syrups|Sirop de curmale
+black-teas|Ceai negru
+fruit-teas|Ceai de fructe
+coffee-beans|Cafea boabe
+cappuccino|Cappuccino
+hot-chocolate-drinks|Ciocolată caldă
+isotonic-drinks|Băutură izotonică
+tonic-water|Apă tonică
+coconut-waters|Apă de cocos
+tomato-juices|Suc de roșii
+grape-juices|Suc de struguri
+pineapple-juices|Suc de ananas
+multivitamin-juices|Suc multivitamine
+ciders|Cidru
+red-wines|Vin roșu
+white-wines|Vin alb
+sparkling-wines|Vin spumant
+liqueurs|Lichior
+rums|Rom
+lagers|Bere blondă
+lollipops|Acadele
+liquorice-candies|Lemn dulce
+hard-candies|Bomboane tari
+truffles|Trufe
+pralines|Praline
+marzipan|Marțipan
+meringues|Bezele
+tiramisu|Tiramisu
+cheesecakes|Cheesecake
+strudels|Ștrudel
+apple-pies|Plăcintă cu mere
+eclairs|Ecler
+baklava|Baclava
+whipped-creams|Frișcă
+mascarpone|Mascarpone
+ricotta|Ricotta urdă
+halloumi|Halloumi
+edam|Brânză Edam
+maasdam|Brânză Maasdam
+roquefort|Brânză Roquefort
+pecorino|Brânză Pecorino
+string-cheeses|Brânză fire
+coconut-yogurts|Iaurt de cocos
+condensed-milks|Lapte condensat
+evaporated-milks|Lapte evaporat
+milk-powders|Lapte praf
+coconut-based-drinks|Băutură de cocos
+hazelnut-based-drinks|Băutură de alune
+ghee|Unt clarifiat
+lards|Untură
+curry-sauces|Sos curry
+bechamel-sauces|Sos béchamel
+bolognese-sauces|Sos bolognese
+salsa|Sos salsa
+capers|Capere
+pickled-peppers|Ardei murați
+gherkins|Cornișoni
+kidney-beans|Fasole roșie
+split-peas|Mazăre uscată
+mixed-nuts|Amestec de nuci
+trail-mixes|Amestec de nuci și fructe uscate
+macadamia-nuts|Nuci macadamia
+brazil-nuts|Nuci braziliene
+pecan-nuts|Nuci pecan
+pine-nuts|Semințe de pin
+hemp-seeds|Semințe de cânepă
+puffed-rice|Orez expandat
+corn-puffs|Pufuleți
+prawn-crackers|Chipsuri de creveți
+vegetable-chips|Chipsuri de legume
+lentil-chips|Chipsuri de linte
+multigrain-breads|Pâine cu cereale
+gluten-free-breads|Pâine fără gluten
+pitas|Lipie pita
+focaccia|Focaccia
+ciabatta|Ciabatta
+creatine|Creatină
+whey-proteins|Proteină din zer
+mass-gainers|Supliment pentru masă musculară
+bcaa|Aminoacizi BCAA
+collagen|Colagen
+vitamins|Vitamine
+meal-replacements|Înlocuitor de masă
+puffed-cereals|Cereale expandate
+canned-mushrooms|Ciuperci la conservă
+canned-green-beans|Fasole verde la conservă
+filled-milk-chocolates|Ciocolată cu lapte umplută
+peeled-tomatoes|Roșii decojite la conservă
+ravioli|Ravioli
+frozen-potato-fries|Cartofi prăjiți congelați
+roasted-pistachios|Fistic prăjit
+chocolate-mousses|Spumă de ciocolată
+tartlets|Tarte mici
+croutons|Crutoane
+bries|Brânză Brie
+dijon-mustards|Muștar de Dijon
+potato-salads|Salată de cartofi
+meat-patties|Chiftele de carne
+curry-pastes|Pastă de curry
+burrata|Burrata
+smoked-trouts|Păstrăv afumat
+poultry-terrines|Pate de pasăre
+vanilla-yogurt|Iaurt cu vanilie
+oat|Ovăz
+strawberry-yogurts|Iaurt cu căpșuni
+salads-with-fish|Salată cu pește
+breaded-meat-cutlets|Șnițel pane
+tomato-ketchup|Ketchup
+skewers|Frigărui
+chocolate-truffles|Trufe de ciocolată
+mochi|Mochi
+nems|Pachețele de primăvară
+german-sausages|Cârnați germani
+puffed-corn-cakes|Rondele de porumb expandat
+sandwich-biscuits|Biscuiți cu cremă
+smoked-sausages|Cârnați afumați
+fruit-confectioneries|Jeleuri de fructe
+chestnut-spreads|Cremă de castane
+soft-cheeses-with-washed-rind|Brânză moale maturată
+fried-tomato-sauces|Sos de roșii prăjite
+mortadella|Mortadella
+soy-milk-yogurts|Iaurt de soia
+taralli|Covrigei taralli
+condiment-pastes|Pastă condimentată
+raclette|Brânză Raclette
+sesame-oils|Ulei de susan
+frozen-berries|Fructe de pădure congelate
+tunas-in-brine|Ton în saramură
+artichoke-hearts|Inimi de anghinare
+fruit-jellies|Jeleu de fructe
+walnut-kernels|Miez de nucă
+champignon-mushrooms|Ciuperci champignon
+green-pitted-olives|Măsline verzi fără sâmburi
+prawns|Creveți
+meals-with-salmon|Mâncare cu somon
+ice-pops|Înghețată de apă
+advent-calendars|Calendar de Advent
+fish-eggs|Icre de pește
+milk-chocolates-with-hazelnuts|Ciocolată cu lapte și alune
+pasta-stuffed-with-meat|Paste umplute cu carne
+lemon-juice|Suc de lămâie
+wholemeal-sliced-breads|Pâine integrală feliată
+cooked-turkey-breast-slices|Piept de curcan feliat
+frozen-legumes|Leguminoase congelate
+pasteurised-milks|Lapte pasteurizat
+nut-oils|Ulei de nuci
+red-pestos|Pesto roșu
+durum-wheat-spaghetti|Spaghete din grâu dur
+ice-cream-sandwiches|Înghețată sandviș
+tahini|Pastă de susan tahini
+prepared-turkey-meats|Mezeluri din curcan
+fruit-tarts|Tartă cu fructe
+crunchy-mueslis|Musli crocant
+salted-pistachios|Fistic sărat
+tunas-in-sunflower-oil|Ton în ulei de floarea-soarelui
+chocolate-cereal-bars|Baton de cereale cu ciocolată
+leaf-salads|Salată verde
+lentil-dishes|Mâncare de linte
+sesame|Semințe de susan
+club-sandwiches|Sandviș
+peppers|Ardei
+pancake-mixes|Amestec pentru clătite
+sheep-milk-yogurts|Iaurt din lapte de oaie
+pandoro|Pandoro cozonac italian
+oatmeal-biscuits|Biscuiți cu ovăz
+filled-cereals|Cereale umplute
+rices-for-risotto|Orez pentru risotto
+dairy-mousses|Spumă de lapte
+grated-emmentaler|Emmentaler ras
+half-salted-butter|Unt ușor sărat
+tuna-salads|Salată de ton
+potato-gratin|Gratin de cartofi
+ratatouille|Ghiveci de legume ratatouille
+wheat-groats|Bulgur crupe de grâu
+figs-jams|Gem de smochine
+pancakes|Clătite pancakes
+margherita-pizzas|Pizza Margherita
+plum-jams|Gem de prune
+tuna-fillets|File de ton
+arrabbiata-sauces|Sos arrabbiata
+canned-asparagus|Sparanghel la conservă
+chicken-sandwiches|Sandviș cu pui
+canned-peas-and-carrots|Mazăre cu morcovi la conservă
+baked-beans-in-tomato-sauce|Fasole în sos de roșii
+fresh-milks|Lapte proaspăt
+puff-pastry-sheets|Foietaj
+aloe-vera-drinks|Băutură cu aloe vera
+chicken-sausages|Cârnați de pui
+coconuts|Nucă de cocos
+dried-bananas|Banane uscate
+tzatzikis|Tzatziki
+sardines-in-tomato-sauce|Sardine în sos de roșii
+meat-ravioli|Ravioli cu carne
+roquefort-cheeses|Brânză Roquefort
+rice-based-drinks|Băutură de orez
+plant-based-ice-creams|Înghețată vegetală
+frozen-mixed-vegetables|Amestec de legume congelate
+corn-semolinas|Mălai griș de porumb
+tomato-sauces-with-basil|Sos de roșii cu busuioc
+chili-peppers|Ardei iute
+cider-vinegars|Oțet de mere
+strained-tomatoes|Passata roșii pasate
+meat-balls|Chiftele
+coleslaw|Salată coleslaw
+gummy-bears|Jeleuri ursuleți
+veal-meat|Carne de vițel
+tortelloni|Tortelloni
+dried-goji|Goji uscat
+grated-carrots|Morcovi rași
+meat-skewers|Frigărui de carne
+bresaola|Bresaola
+green-lentils|Linte verde
+chicken-wraps|Wrap cu pui
+petit-beurre|Biscuiți Petit Beurre
+butter-croissants|Croissant cu unt
+milk-bread-rolls|Chifle cu lapte
+paella|Paella
+mixed-dried-fruits|Amestec de fructe uscate
+instant-noodle-soups|Supă instant cu tăiței
+gorgonzolas|Brânză Gorgonzola
+energy-drink-with-sugar|Băutură energizantă cu zahăr
+energy-drink-without-sugar-and-with-artificial-sweeteners|Băutură energizantă fără zahăr
+dark-chocolates-with-almonds|Ciocolată neagră cu migdale
+pineapple|Ananas
+blueberry-jams|Gem de afine
+dark-chocolate-bars-with-70-cocoa-or-more|Ciocolată neagră 70% cacao
+teriyaki-sauces|Sos teriyaki
+meat-broths|Supă limpede de carne
+peach-jams|Gem de piersici
+breaded-turkey|Curcan pane
+flavored-sparkling-waters|Apă carbogazoasă aromată
+cod-fillets|File de cod
+fruits-cereal-bars|Baton de cereale cu fructe
+snails|Melci
+drinkable-yogurts|Iaurt de băut
+tinned-mackerels|Macrou la conservă
+fish-fingers|Batoane de pește
+cremes-fraiches|Smântână crème fraîche
+protein-energy-bars|Baton proteic
+lemonade|Limonadă
+flavoured-teas|Ceai aromat
+dark-chocolate-biscuits|Biscuiți cu ciocolată neagră
+corn-semolinas-for-polenta|Mălai pentru mămăligă
+hot-dog-buns|Chifle pentru hot dog
+bilberry-jams|Gem de afine
+salted-peanuts|Arahide sărate
+sea-salts|Sare de mare
+pepperoni-pizzas|Pizza pepperoni
+spanish-omelettes|Omletă spaniolă
+salted-butters|Unt sărat
+cooked-sausages|Cârnați fierți
+fruit-cakes|Prăjitură cu fructe
+sprouts|Germeni
+filled-cakes|Prăjitură umplută
+industrial-cheese|Brânză
+taramasalata|Salată de icre
+shelled-hazelnuts|Alune de pădure decojite
+breaded-cheeses|Brânză pane
+cantucci|Biscuiți cu migdale cantucci
+tilapia|Tilapia
+pizza-sauces|Sos de pizza
+sultana-raisins|Stafide sultanine
+vegetable-salads|Salată de legume
+rice-vermicelli|Tăiței de orez
+ham-sandwiches|Sandviș cu șuncă
+flans|Cremă caramel
+spanish-cheeses|Brânză spaniolă
+chocolates-with-sweeteners|Ciocolată fără zahăr adăugat
+mashed-vegetables|Piure de legume
+red-lentils|Linte roșie
+mixed-nuts-and-dried-fruits|Amestec de nuci și fructe uscate
+decaffeinated-coffees|Cafea decofeinizată
+fruit-salads|Salată de fructe
+salads-with-meat|Salată cu carne
+soy-beans|Boabe de soia
+short-grain-rices|Orez cu bob rotund
+cane-sugars|Zahăr din trestie
+crunchy-peanut-butters|Unt de arahide crocant
+turkish-delight|Rahat
+salted-popcorn|Popcorn sărat floricele
+fruit-smoothies|Smoothie de fructe
+garlics|Usturoi
+sweet-corn|Porumb dulce
+whole-durum-wheat-pasta|Paste integrale
+instant-mashed-potatoes|Piure de cartofi instant
+multigrain-sliced-breads|Pâine feliată cu cereale
+tea-leaves|Ceai frunze
+black-beans|Fasole neagră
+ginger|Ghimbir
+aiolis|Sos aioli
+white-basmati-rices|Orez basmati alb
+plant-based-pates|Pate vegetal
+whole-chickens|Pui întreg
+distilled-beverages|Băutură spirtoasă
+hard-liquors|Băutură spirtoasă
+burger-sauces|Sos pentru burger
+wine-vinegars|Oțet din vin
+pinto-beans|Fasole pestriță
+tropical-fruit-jams|Gem de fructe tropicale
+calamari|Calamari
+spirulina|Spirulină
+canned-peppers|Ardei la conservă
+pork-belly|Piept de porc
+egg-noodles|Tăiței cu ou
+chicken-drumsticks|Ciocănele de pui
+chocolate-covered-biscuits|Biscuiți înveliți în ciocolată
+peaches-in-syrup|Compot de piersici
+grilling-cheeses|Brânză pentru grătar
+pork-salami|Salam de porc
+milk-jams|Dulce de leche
+pasta-stuffed-with-cheese|Paste umplute cu brânză
+avocado-oils|Ulei de avocado
+crunchy-cereal-clusters|Granola crocantă
+tartare-sauces|Sos tartar
+dried-mushrooms|Ciuperci uscate
+jaffa-cakes|Biscuiți Jaffa cu portocale
+acacia-honeys|Miere de salcâm
+bran|Tărâțe
+cereal-brans|Tărâțe
+frozen-spinachs|Spanac congelat
+rigatoni|Paste rigatoni
+chili-con-carne|Chili con carne
+mint-syrups|Sirop de mentă
+chicken-cutlets|Șnițel de pui
+semi-skimmed-milk-uht|Lapte semidegresat UHT
+whole-milk-uht|Lapte integral UHT
+macaroni-and-cheese|Macaroane cu brânză
+shortbread|Biscuiți fragezi cu unt
+pork-ribs|Coaste de porc
+fried-onions|Ceapă prăjită
+pickled-capers|Capere murate
+cereals-with-nuts|Cereale cu nuci
+canned-lentils|Linte la conservă
+dried-mangoes|Mango uscat
+salted-cashews|Caju sărat
+cheese-sandwiches|Sandviș cu brânză
+tomato-pulps|Pulpă de roșii
+coppa|Coppa ceafă uscată
+dumplings|Găluște
+brussels-sprouts|Varză de Bruxelles
+legume-flours|Făină de leguminoase
+canned-red-kidney-beans|Fasole roșie la conservă
+eggplant-caviar|Salată de vinete
+harissa-sauces|Sos harissa
+roast-chicken|Pui la rotisor
+speculoos|Biscuiți speculoos
+smoked-bacon|Bacon afumat
+infant-formulas|Lapte praf pentru bebeluși
+black-pitted-olives|Măsline negre fără sâmburi
+cherry-tomatoes|Roșii cherry
+tripe|Burtă
+gluten-free-biscuits|Biscuiți fără gluten
+beef-broth|Supă de vită
+blueberry-yogurts|Iaurt cu afine
+dry-egg-pastas|Paste uscate cu ou
+light-mayonnaises|Maioneză light
+kiwifruits|Kiwi
+iced-coffees|Cafea rece
+chocolate-covered-almonds|Migdale în ciocolată
+cornmeal|Mălai
+cream-puff|Choux cu cremă
+tomato-soups|Supă de roșii
+spelt-flours|Făină de spelta
+grapefruit-juices|Suc de grapefruit
+salted-almonds|Migdale sărate
+pancetta|Pancetta
+cervelat|Cervelat
+sweet-buns|Chifle dulci
+cannelloni|Cannelloni
+salmon-steaks|Somon cotlet
+rabbit-meat|Carne de iepure
+smetana|Smântână
+blackberry-jams|Gem de mure
+rice-flours|Făină de orez
+canned-herrings|Hering la conservă
+strawberry-syrups|Sirop de căpșuni
+sports-drinks|Băutură pentru sportivi
+tabletop-sweeteners|Îndulcitor de masă
+chocolate-covered-peanuts|Arahide în ciocolată
+margherita-pizza|Pizza Margherita
+carrot-salads|Salată de morcovi
+granulated-sugars|Zahăr
+roasted-cashew-nuts|Caju prăjit
+candied-fruits|Fructe confiate
+sliced-bacon|Bacon feliat
+fresh-tomatoes|Roșii proaspete
+white-sauces|Sos alb
+oyster-sauces|Sos de stridii
+pecorino-romano|Brânză Pecorino
+chestnuts|Castane
+fruit-muffins|Brioșe cu fructe
+coconut-macaroons|Fursecuri de cocos
+black-peppers|Piper negru
+whole-wheat-flours|Făină integrală de grâu
+vitamin-supplements|Supliment cu vitamine
+textured-vegetable-protein|Proteină vegetală texturată
+plain-tofu|Tofu simplu
+beef-patties|Chiftele de vită
+crackers|Biscuiți sărați crackers
+plum-cakes|Prăjitură cu prune
+arabica-coffees|Cafea arabica
+carrot-juices|Suc de morcovi
+corned-beef|Carne de vită la conservă
+grated-coconut|Cocos ras
+chicken-curry|Pui curry
+ground-meats|Carne tocată
+cherries-in-syrup|Compot de cireșe
+head-cheese|Tobă
+cooking-sauces|Sos pentru gătit
+canola-oils|Ulei de rapiță
+powdered-cappucino|Cappuccino pudră
+rice-crackers|Crackers de orez
+roasted-sunflower-seeds|Semințe de floarea-soarelui prăjite
+coconutmilk-yogurts|Iaurt de cocos
+parma-ham|Prosciutto di Parma
+fruit-skyrs|Skyr cu fructe
+red-cabbage|Varză roșie
+tuna-sandwiches|Sandviș cu ton
+marble-cakes|Chec marmorat
+vanilla-creamy-puddings|Budincă de vanilie
+almond-paste|Pastă de migdale
+shortcrust-pastry|Aluat fraged
+frozen-green-beans|Fasole verde congelată
+milkshakes|Milkshake
+pomegranate-juices|Suc de rodii
+vegetarian-lasagne|Lasagna vegetariană
+rostis|Rösti chiftele de cartofi
+beef-stews|Tocană de vită
+mueslis-with-nuts|Musli cu nuci
+gizzards|Pipote
+nori-seaweeds|Alge nori
+cotton-candy|Vată de zahăr
+cooked-meats|Carne gătită
+cereal-bars-with-nuts|Baton de cereale cu nuci
+ham-pizzas|Pizza cu șuncă
+frozen-blueberries|Afine congelate
+provolone|Brânză Provolone
+caesar-salads|Salată Caesar
+cheese-sauces|Sos de brânză
+linseed-oils|Ulei de in
+oils|Ulei
+stollen|Stollen cozonac german
+rice-vinegars|Oțet de orez
+sweet-and-sour-sauces|Sos dulce-acrișor
+blackcurrant-jams|Gem de coacăze negre
+grape-seed-oils|Ulei din semințe de struguri
+buckwheat-flours|Făină de hrișcă
+pollock-fillets|File de pollock
+sponge-fingers-biscuit|Pișcoturi
+greek-style-yogurts-plain|Iaurt grecesc simplu
+peanut-bars|Baton cu arahide
+sausage-meat|Carne pentru cârnați
+smoked-herrings|Hering afumat
+baby-dishes|Mâncare pentru bebeluși
+cheeseburgers|Cheeseburger
+arborio-rices|Orez arborio
+paprika|Boia de ardei
+chips|Chipsuri
+fish-spreads|Pastă de pește
+coconut-sugar|Zahăr de cocos
+meat-pies|Plăcintă cu carne
+doogh-and-ayran|Ayran
+vegetarian-hamburgers|Burger vegetarian
+bouillon-powders|Supă pudră
+roasted-almonds|Migdale prăjite
+milk-chocolate-with-caramel|Ciocolată cu lapte și caramel
+canned-white-common-beans|Fasole albă la conservă
+young-goudas|Brânză Gouda
+lean-quark|Brânză de vaci slabă quark
+ayran|Ayran

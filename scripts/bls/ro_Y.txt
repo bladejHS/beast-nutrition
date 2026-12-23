@@ -1,0 +1,840 @@
+Supă concentrată de vită (fond)|f
+Găluște cu smântână|F
+Înghețată de vanilie cu ou|f
+Medalioane de somon|F
+Înghețată de ciocolată cu smântână|f
+Gogoși cu brânză de vaci|F
+Ouă jumări|F
+Friptură de porc|f
+Ficat de vițel dat prin făină|m
+Cotlet de porc|m
+Pui|m
+Sufleu cu chifle, mere și stafide|m
+Ouă jumări cu gălbiori|F
+Gulaș Debrețin cu fasole și porc|m
+Piept de pui în crustă de fulgi de porumb|m
+Fructe în rom cu zahăr (Rumtopf)|F
+Înghețată de căpșuni cu smântână|f
+Omletă cu roșii|f
+Gulaș de vită cu legume|m
+Brânză de vaci slabă, cu ierburi|f
+Tocană de vită Pfefferpotthast cu sos|f
+Pui la cuptor|m
+Gulaș de vită cu varză albă|m
+Sufleu de cireșe|m
+Budincă de pâine albă cu brânză|f
+Tocană de berbec cu varză (Irish stew)|f
+Brânză de vaci cu piersici|f
+Brânză de vaci cu zmeură|f
+Brânză de vaci cu căpșuni|f
+Fondue de brânză cu alcool|m
+Grepfrut|m
+Brânză de vaci grasă, cu arpagic|f
+Frigăruie de miel cu legume|f
+Sepie dată prin făină|f
+Fleischkäse|m
+Budincă de vanilie cu gălbenuș|f
+Jeleu de fructe roșii (Rote Grütze)|m
+Brânză de vaci cu vișine|f
+Rulade de pește-spadă|F
+Mușchiuleț de miel|m
+Friptură din mușchi de vită|f
+Friptură de vită|f
+Sufleu de prăjitură|m
+Mușchiuleț de berbec|m
+Compot de zmeură cu mai puțin zahăr|m
+Șnițel de vițel dat prin făină|m
+File de halibut fiert ușor, fără sos|m
+Brânză de vaci simplă cu căpșuni|f
+Compot de zmeură|m
+Mușchi de vită|m
+Gulaș de vițel|m
+Cotlet de vițel dezosat|m
+Biban dat prin făină|m
+Afine|F
+Mușchiuleț de vițel|m
+Mușchiuleț de porc|m
+Pulpă de miel la cuptor, în stil provensal|f
+Gulaș de vită simplu|m
+Ficat de pui|m
+Căpșuni|F
+Kaiserschmarren (clătită groasă ruptă, cu lapte 3,5%)|m
+Gulaș de porc|m
+Friptură de vițel|f
+Budincă de ciocolată|f
+Înghețată de vanilie cu smântână|f
+Hering matjes cu ceapă|m
+Știucă umplută|f
+Gulaș de vită Esterházy|m
+File de hering dat prin făină|m
+Gyros din porc|m
+Budincă de ciocolată la cuptor|f
+Crap fiert în zeamă cu oțet|m
+Piept de rață|m
+Frigăruie din vițel și porc|f
+Ou ochi|m
+Brânză de oaie coaptă cu roșii și măsline|f
+Salzburger Nockerl (sufleu dulce din ou)|m
+Chifteluțe din pește (sebastă)|F
+Aluat fraged|m
+Roastbeef|m
+Compot de merișoare|m
+Apfelschmarren (clătită groasă ruptă, cu mere)|m
+Cotlete de miel|F
+Păstrăv fiert în zeamă cu oțet|m
+Ragu de vită|m
+Friptură din carne de porc|f
+Căpșuni cu frișcă|F
+Șnițel de porc|m
+Zmeură|f
+Gulaș de vițel cu smântână|m
+Ragu de vită cu vin alb|m
+Gulaș de porc Szeged (cu varză murată)|m
+Ragu de sebastă|m
+File de hering marinat, umplut, rulat (Rollmops)|m
+Păstrăv dat prin făină|m
+Înghețată de ciocolată cu ou|f
+Compot de coacăze roșii|m
+Ficat de vită|m
+Clătite mici cu brânză de vaci|F
+Ragu de porc|m
+Cotlet de porc afumat (Kassler)|m
+Pulpă de căprioară|f
+Clătite mici dospite cu brânză de vaci|F
+Omletă|f
+Rulou de hering matjes|m
+Friptură de berbec|f
+Brânză coaptă la cuptor cu usturoi și cimbru|f
+Cremă de budincă cu gălbenuș|f
+Brânză de vaci cu vanilie|f
+Ou ochi în unt|m
+Brânză de vaci cu cireșe|f
+File de cod cu legume, copt în folie|m
+Brânză de vaci slabă, cu arpagic|f
+Gulaș de vită cu smântână|m
+Unt cu hrean|m
+Brânză de vaci cu vișine, ciocolată și vișinată|f
+Friptură de vită la cuptor|f
+Mușchiuleț de porc întreg|m
+File de hering|m
+Șnițel de curcan|m
+Friptură de vițel la tigaie|f
+Cotlet de vită|m
+Brânză de vaci cu ananas|f
+Cotlet de miel|m
+Spumă de căpșuni|f
+Curry de miel cu sos|m
+Gulaș de porc cu roșii și ceapă|m
+Compot de cireșe|m
+Cremă de brânză cu somon și mărar|f
+File de piept de pui|m
+File de calcan fiert ușor, fără sos|m
+Ragu de căprioară|m
+Aluat dulce pentru prăjit, cu lapte 3,5%|m
+Frigăruie de vițel|f
+Brânză de vaci simplă cu ciocolată|f
+Carne de vițel|f
+Cotlet de vițel|m
+Melci fierți în supă|M
+Compot de renclode|m
+Compot de prune|m
+Piure de mere|m
+Compot de mure|m
+Compot de agrișe|m
+Friptură din crupă de vită (rump steak)|f
+Umplutură din cremă de unt|f
+Ou ochi cu șuncă fiartă|m
+Burtă de porc (piept)|f
+Ficat de porc dat prin făină|m
+Omletă cu brânză|f
+Compot de prune cu mai puțin zahăr|m
+Compot de rubarbă|m
+Iaurt cu căpșuni și smântână|m
+Budincă de griș fără ou|f
+Friptură de miel|f
+File de sebastă fiert ușor, fără sos|m
+Pulpă superioară de pui|f
+Medalion de porc|m
+Kaiserschmarren (clătită groasă ruptă, cu lapte 1,5%)|m
+Compot de caise|m
+Ciolan de porc|m
+Compot de rubarbă cu mai puțin zahăr|m
+Rață la cuptor cu portocale și sos|f
+Ouă|F
+Cod fiert ușor, fără sos|m
+Compot de piersici|m
+Compot de afine|m
+Limbă de vită fiartă în supă|f
+Compot de vișine|m
+Iaurt 1,5% cu căpșuni|m
+Compot de prune uscate|m
+Coacăze roșii|F
+Brânză fiartă Kochkäse|f
+File de cod negru dat prin făină|m
+Crêpes Suzette (clătite cu portocale)|F
+Crochete de cod negru|F
+Felii de griș|F
+Budincă de vanilie cu sabayon de vin (Welfencreme)|f
+Ragu de cerb cu sos brun și vin roșu|m
+Burtă de vită acră, fiartă, cu sos brun|f
+Înghețată de alune cu ou|f
+Döner vegetarian (lipie cu salată, brânză de oaie și sos)|m
+Friptură de vită înăbușită cu bacon și sos|f
+Budincă de brânză de vaci|f
+Falafel|m
+Găluște Karthäuser din chifle, cu zahăr și scorțișoară|F
+Sorbet de lămâie|m
+Compot de gutui|m
+Budincă englezească|f
+Budincă englezească cu prune (plum pudding)|f
+Coadă de vită|f
+Cambulă dată prin făină|f
+Piure de mere cu scorțișoară|m
+Budincă de griș cu stafide, la cuptor|f
+Chifteluțe de miel|F
+Pește undițar (monkfish)|m
+Cremă bavareză|f
+Ruladă de vită|f
+Friptură rulată de porc|f
+Calcan dat prin făină|m
+Creier de vițel|m
+Sufleu cu fructe|m
+Gulaș picant de porc (Schweinepfeffer)|m
+Ragu de berbec cu fasole verde|m
+Friptură de vițel cu sos brun|f
+Aluat dospit dulce, cu apă|m
+Cremă de fructe cu gelatină|f
+Halibut dat prin făină|m
+Chifteluțe de pui cu ciuperci|F
+Măr copt fără umplutură|m
+Chifteluțe de porc|F
+Chiftele de pește (cod negru)|F
+Ciolan de vițel|m
+Piure de mere cu mango|m
+Somon înăbușit pe legume|m
+Stomac de porc umplut|m
+Ruladă de porc|f
+Melci la cuptor în stil Burgundia|M
+Clătite cu lapte 3,5% și mere|F
+Cremă de cafea cu gelatină|f
+Jeleu de lapte bătut cu căpșuni|m
+Sardine umplute cu spanac|F
+Compot de nectarine|m
+Budincă de nuci|f
+Cartofi prăjiți cu ketchup|M
+Inimă de vită|f
+Budincă din chifle la cuptor|f
+Gogoși cu mere|F
+Pate de ficat de gâscă, copt în formă|m
+Creier de vițel cu ou|m
+Friptură de vită marinată Sauerbraten renană|f
+Budincă de griș cu ou|f
+Budincă de mere la cuptor|f
+Compot de mere cu vin alb|m
+Compot de fructe uscate, îngroșat cu amidon|m
+Aspic de fructe cu vin alb|m
+Momițe de vițel fierte, cu sos alb|F
+Rondele de ananas în aluat cu lapte|F
+Compot de piersici cu îndulcitor|m
+Friptură de porc cu morcovi și mazăre|f
+Cotlet de porc afumat în foietaj|m
+Unt cu verdeață|m
+Șnițel de vițel la grătar cu șuncă și brânză|m
+Înghețată de caise|f
+File de cambulă dat prin făină|m
+Sufleu cu păstrăv afumat|m
+Boeuf à la mode (vită înăbușită cu vin)|m
+Chifteluțe de curcan|F
+Budincă de caramel simplă|f
+Jeleu de fructe|m
+Clătite mici din brânză de vaci și cartofi|F
+Budincă Frankfurt|f
+Ragu din inimă de vită|m
+Friptură de vițel cu sos de smântână|f
+Mușchiuleț de porc marinat la grătar, cu portocală|m
+Budincă de ciocolată din praf, cu băutură de soia|f
+Curry de pește cu arahide|m
+Cremă de lămâie cu gelatină și vin alb|f
+Crap|m
+Coaste de porc|F
+Sardine în vin alb|F
+Budincă de griș cu ciocolată|f
+File de cod negru|m
+File de păstrăv|m
+Cotlet de miel la cuptor, cu rozmarin și sos|m
+File de hering matjes|m
+Spumă de ciocolată cu rom|f
+Burger de pui|m
+Carne de vită|f
+Tiramisu light cu lichior|m
+File de limbă de mare|m
+Gulaș de vită|m
+Jeleu de rubarbă|m
+Burtă de porc umplută|f
+Gulaș de berbec|m
+Cordon bleu de curcan|m
+Papricaș de pui|m
+Merluciu în sos alb (fricassée)|m
+Salată de mere, banane și pere cu miere|f
+Budincă de vanilie din praf, cu lapte 1,5%|f
+Omletă sufleu dulce cu suc de lămâie|f
+Omletă cu ierburi|f
+Pirog cu cotlet de porc afumat|m
+File de șalău dat prin făină|m
+Budincă de griș cu sos de ciocolată|f
+Cremă de portocale cu gelatină și vin alb|f
+Cremă de budincă cu fructe|f
+Șnițel de căprioară|m
+File de cod în aluat cu bere|m
+Compot de coacăze roșii cu îndulcitor|m
+Budincă din praf, cu lapte 3,5% și smântână|f
+Frigăruie de ficat de vițel|f
+Jeleu de fructe cu mai puțin zahăr|m
+Cremă de brânză de vaci|f
+Compot de banane|m
+Panna cotta|f
+Compot de fructe|m
+Chifteluțe din porc și vițel|F
+Ouă în aluat|F
+Creveți mari|M
+Burtă de vită prăjită cu ou|f
+Sufleu de brânză|m
+Budincă din pâine neagră cu ciocolată|f
+Camembert|m
+Budincă de carne tocată cu varză|f
+Jeleu de mere|m
+Sardine cu semințe de fenicul|F
+Unt cu busuioc|m
+Budincă de ciocolată din praf, cu lapte 3,5%|f
+Felii de cod negru|F
+Anghilă în vin roșu|f
+Cremă de lămâie cu gelatină|f
+Friptură din crupă de vită cu ceapă prăjită|f
+Cotlet de vițel cu ciuperci prăjite|m
+Mozzarella|f
+Rață în aluat cu bere|f
+Limbă de mare dată prin făină|f
+Înghețată de vanilie cu frișcă, căpșuni și rom|f
+Pate de vițel în aluat fraged, cu bacon și șuncă|m
+Crupe de hrișcă cu lapte 3,5%|F
+Cremă din smântână acră cu rom|f
+Crap fiert în supă de rădăcinoase|m
+Crocant de migdale|m
+Cambulă cenușie dată prin făină|f
+Ragu de miel cu morcovi|m
+Brânză de vaci cu banane|f
+Salată de mere și banane cu miere|f
+Saltimbocca (șnițel de vițel cu prosciutto) cu sos|f
+Camembert din lapte de oaie|m
+File de sebastă în aluat cu lapte|m
+Compot de fructe amestecate|m
+File de merluciu fiert ușor, fără sos|m
+Tocană saxonă de vită cu ceapă|f
+Ragu de miel în stil oriental|m
+Budincă de vanilie din praf, cu băutură de soia|f
+Clătite mici din hrișcă|F
+Limbă de mare|f
+Carne de porc fiartă, în aspic|f
+File de cod|m
+Brânză în foietaj|f
+Chifteluțe din vânat|F
+Clătite cu lapte 3,5% și afine|F
+Clătite cu lapte 3,5% și gem|F
+Brânză de vaci cu fructe|f
+File de hering marinat, în sos de smântână|m
+Friptură de iepure|f
+Fleischkäse prăjit cu ou ochi|m
+Cremă de budincă cu sos de caramel|f
+Șnițel de porc cu sos brun|m
+Unt cu lămâie|m
+Clătite cu lapte 3,5%|F
+Omletă cu cartofi și șuncă|f
+Orez cu lapte 3,5% și banană|m
+Budincă de caramel|f
+Șașlâc de porc|m
+Crenvurști cu chiflă și muștar|M
+Ragu din ficat de vită, cu sos brun|m
+Aluat dospit dulce, cu lapte 3,5%|m
+Budincă de brânză de vaci la cuptor|f
+Pulpă de miel înăbușită cu ceapă și muștar, cu sos brun|f
+Cremă de ou cu ierburi, cuburi|f
+Pastă de ton cu maioneză|f
+Jeleu de vin|m
+Chifteluțe de vită|F
+Budincă de brânză de vaci cu griș|f
+Pastă din brânză de oaie|f
+Chifle gratinate cu Tilsit și smântână|F
+Piure crud de mere și banane cu stafide|m
+Găluște mici dospite din cartofi|F
+Tuburi de sepie umplute|F
+Ouă jumări cu ardei|F
+Creier de porc cu ou|m
+Aspic din lapte bătut cu arac|m
+Friptură tocată germană (chiftea mare)|f
+Budincă de ciocolată din praf, cu lapte 1,5%|f
+Compot de gutui cu îndulcitor|m
+Cambulă prăjită cu bacon|f
+Ragu de curcan cu ardei și smântână|m
+Medalion de porc cu mere și sos|m
+Crap în aluat cu bere|m
+File de eglefin fiert ușor, fără sos|m
+Savarină cu vin alb|f
+Foietaj umplut cu carne de vită și brânză|m
+Vițel în sos alb (fricassée)|m
+Cotlet de porc afumat, copt în aluat de pâine|m
+Medalioane din mușchi de vită cu legume prăjite|F
+Înghețată de zmeură|f
+Cremă de mocha cu gelatină|f
+Felii de brânză|F
+Ragu din plămâni de vită|m
+Frigănele cu zahăr și scorțișoară|F
+Înghețată de căpșuni cu ou|f
+Jeleu de fructe roșii cu mai puțin zahăr|m
+Gulaș de vită unguresc|m
+Cremă de iaurt cu gelatină|f
+Crenvurști cu muștar|M
+Cordon bleu de porc|m
+Cremă de portocale cu amidon|f
+Ragu din rinichi de vițel, cu sos brun|m
+Sufleu de cireșe cu vin alb|m
+Piure de mere cu îndulcitor|m
+Cartofi prăjiți cu maioneză|M
+Ouă jumări cu ierburi|F
+Cremă simplă de cafea cu amidon|f
+File de cod negru înăbușit cu vin alb|m
+Plămâni de porc acri, fierți, cu sos alb|M
+Mușchiuleț de porc învelit în varză creață|m
+Sushi cu somon|m
+Budincă de vanilie cu sos de caramel|f
+Piure de mere, banane și pere|m
+Compot de pere|m
+Pulpă de mistreț înăbușită, cu sos de vânat|f
+Budincă de griș cu sos de vanilie|f
+Ouă jumări cu roșii|F
+Budincă de alune de pădure|f
+Frigăruie de vită|f
+Compot de caise cu îndulcitor|m
+Lin fiert în supă de rădăcinoase|m
+Ragu din inimă de porc|m
+File de sebastă|m
+Cotlet de porc înăbușit, cu sos brun|m
+Găluște cu brânză de vaci, zahăr și scorțișoară|F
+Compot de dovleac|m
+Pilaf cu piept de pui înăbușit și sos|m
+Ouă jumări cu șuncă fiartă|F
+Ragu de vânat cu sos brun|m
+Jeleu roșu din suc de fructe|m
+Clătite mici dospite|F
+Omletă sufleu|f
+Friptură de cerb|f
+Înghețată de vanilie cu ou și frișcă|f
+Pui fiert, cu sos alb cu smântână|m
+Tartufo (înghețată de vanilie în ciocolată, cu alcool)|m
+Spumă rece de căpșuni|f
+Cremă simplă de vanilie|f
+Savarină cu suc de fructe|f
+Măr copt în aluat fraged|m
+Ou ochi cu bacon|m
+Piept de pui prăjit, cu castraveți înăbușiți|m
+Cotlet de berbec cu os|m
+Coregon fiert ușor, fără sos|m
+Pește-spadă fiert ușor, fără sos|m
+Tiramisu fără ou, cu lichior|m
+Cremă de brânză de vaci cu mocha|f
+Ouă jumări cu somon afumat|F
+Piept de vițel înăbușit, cu sos brun|m
+Compot de căpșuni|m
+Cremă de ciocolată cu gelatină și rom|f
+Clătite cu miere|F
+Amestec de carne tocată pentru chiftele|m
+Ficat de vițel cu ceapă prăjită|m
+Cremă de căpșuni cu gelatină|f
+Cremă de unt cu vanilie|f
+Compot de prune cu îndulcitor|m
+Brânză de vaci slabă, cu gem|f
+Ouă cu brânză|F
+Pește-spadă|m
+Cârnat Bratwurst|m
+Budincă de vanilie cu ou|f
+Unt cu muștar|m
+Pere|F
+Găluște cu mere|F
+Înghețată de vanilie cu sos cald de ciocolată|f
+Compot de piersici cu mai puțin zahăr|m
+Budincă de vanilie din praf, cu lapte 3,5%|f
+Budincă de vanilie cu sos de ciocolată|f
+Compot de mirabele|m
+Carpaccio de căpșuni cu vin alb|m
+Budincă de ficat (pate copt)|f
+Cotlet de vițel cu sos de smântână|m
+Limbă de bou|f
+Omletă umplută cu ciuperci|f
+File de halibut|m
+Înghețată de căpșuni|f
+Cartofi copți cu brânză de vaci și ierburi|M
+Compot de mere|m
+Pulpă de pui marinată, cu sos de iaurt și curry|f
+Jeleu de agrișe cu frișcă|m
+Jeleu de ananas|m
+Ficat de porc cu sos brun|m
+Rață la cuptor cu sos brun|f
+Compot de rubarbă cu îndulcitor|m
+Piersici Melba|F
+Gâscă la cuptor cu sos brun|f
+Friptură de ton|f
+Parfe de vanilie|m
+Compot de vișine cu îndulcitor|m
+Cremă simplă de rubarbă|f
+Cremă de alune de pădure cu amidon|f
+Budincă de griș cu sos de caramel|f
+Cremă de vanilie cu gelatină|f
+Chiftele de vițel|F
+Ouă jumări cu gălbiori și șuncă|F
+Înghețată mocha cu smântână|f
+Mușchiuleț de porc la cuptor, cu sos brun|m
+Compot de cireșe cu mai puțin zahăr|m
+Brânză de vaci semigrasă, cu gem|f
+Compot de mango|m
+Ragu de vită cu ardei|m
+Ouă jumări cu ceapă|F
+Crème brûlée|f
+Jeleu de cireșe|m
+Ciolan de porc sărat (Eisbein)|m
+Midii la abur în vin alb|F
+File de coregon în crustă de migdale|m
+Budincă de ciocolată cu sos de vanilie|f
+Cartofi fierți cu brânză de vaci, ierburi și unt|M
+Înghețată de vanilie cu lichior de portocale|f
+Orez cu lapte 3,5% și compot de agrișe|m
+Budincă cremoasă cu sos de ciocolată|f
+Zabaione (spumă de ou cu vin)|f
+Ouă jumări cu ciuperci champignon|F
+Friptură de miel înăbușită|f
+Cheeseburger dublu|m
+Ton cu sos de vin alb|m
+Măr copt umplut|m
+Friptură de ton cu șuncă|f
+Burger cu două etaje|m
+Ficat de vită în stil Berlin (cu mere și ceapă)|m
+Ruladă de porc cu varză murată|f
+Sângereți încălziți|M
+Clătite mici dospite cu mere|F
+Lin|m
+Cafea cu gheață (ice coffee)|f
+Rasol de vită cu legume|m
+Homar Thermidor, gratinat cu brânză și sos|m
+Budincă de griș cu mere, la cuptor|f
+Hering fiert, cu sos de hrean|m
+Sebastă la cuptor cu cartofi și spanac|f
+Jeleu de coacăze roșii cu frișcă|m
+File de limbă de mare în sos de vin alb|m
+Ou copt pe spanac cu roșii|m
+File de cod cu unt cu lămâie și sos|m
+Lahmacun simplu|m
+Budincă de somon cu spanac|f
+Chiftele Königsberg|F
+Burger de pește (cod negru)|m
+Friptură de iepure cu sos de smântână|f
+Ruladă de cod negru cu bacon|f
+Ouă poșate cu maioneză și hrean|F
+Jeleu de fructe roșii cu sos de vanilie|m
+Chiftele|F
+Ragu de vită cu ciuperci|m
+Înghețată napolitană|f
+Anghilă în sos de ierburi|f
+Omletă umplută cu legume și șuncă|f
+Pui în aluat|m
+Ciolan de vițel la cuptor, cu sos brun|m
+Ficat de vită cu sos de vin roșu|m
+Tort de înghețată cu bezea|m
+Cheeseburger|m
+Inimă de vițel înăbușită, cu sos de smântână|f
+Gulaș de pește unguresc|m
+Jeleu de fructe verzi|m
+Somon în foietaj|m
+Jeleu cu bucăți de fructe și frișcă|m
+Budincă de sebastă la cuptor|f
+File de cod umplut, cu sos alb cu smântână|m
+Hamburger|m
+Budincă de fulgi de ovăz cu cacao|f
+Ouă jumări cu gălbiori și bacon|F
+Ciolan de porc sărat, în aspic|m
+Anghilă cu bacon|f
+Budincă de brânză la bain-marie|f
+Chifteluțe de vițel|F
+Rinichi de vițel acri, cu sos de smântână|M
+Cotlet de vițel la grătar, cu unt cu busuioc|m
+Ouă jumări cu parizer și ceapă|F
+Ceafă de porc înăbușită, cu sos brun|f
+Cârnăciori Berner cu brânză, înveliți în bacon|M
+Compot de mere cu stafide și rom|m
+Carne de vită afumată, fiartă, cu sos de smântână|f
+Pere fierte cu sos de ciocolată|F
+Hering prăjit|m
+Măr copt umplut, cu sos de vanilie|m
+Cambulă|f
+Döner kebab de pasăre, în lipie, cu salată și sos|m
+Compot de căpșuni cu îndulcitor|m
+Somon cu sos alb cu smântână|m
+Inimă de vită fiartă, cu sos de ierburi|f
+Păstrăv|m
+Ragu de pui cu legume|m
+Budincă de pesmeți cu mere|f
+Găluște dospite la abur (Dampfnudeln)|F
+Chiftele umplute cu brânză de oaie|F
+Cremă de alune de pădure cu gelatină|f
+Chifteluțe de miel cu curry, în sos de roșii|F
+Trifle (pandișpan cu cremă și fructe)|m
+Budincă de griș cu ou și suc de cireșe|f
+Piept de vită sărat, fiert, cu sos de hrean|m
+Cremă rusească cu alcool și frișcă|f
+Salată de pește-spadă cu muștar|f
+Spumă de mere cu rom|f
+File de cod negru în sos de vin alb cu smântână|m
+Orez cu lapte, migdale și stafide|m
+Friptură de vită la grătar, cu unt cu verdeață|f
+Ragu de limbă de vită cu ciuperci|m
+Știucă la cuptor în stil Baden|f
+Gogoși cu mere, cu sos de vanilie|F
+Rasol de vită (Tafelspitz) cu sos de hrean|m
+Rață sălbatică înăbușită, cu bacon și sos brun|f
+Ragu acru din rinichi de porc, cu sos brun|m
+Curcan umplut la cuptor, cu sos brun|m
+Budincă de ficat cu carne tocată|f
+Compot de mere cu sos de caramel|m
+Döner kebab de vițel și vită, în lipie, cu salată și sos|m
+Ragu de vițel în stil Zürich|m
+Burtă de porc fiartă, cu varză murată și mere|f
+Umplutură de carne tocată cu orez pentru legume|f
+Budincă de sebastă cu legume|f
+Compot de ananas cu îndulcitor|m
+Budincă de brânză de vaci cu mere|f
+Știucă|f
+Cârnat Bratwurst cu sos de bere|m
+Hot dog|m
+Spată de vițel înăbușită, cu sos de smântână|f
+Pandișpan cu cremă bavareză|m
+Sebastă fiartă în stil polonez|f
+Ragu acru din ficat de vită|m
+File de cod în sos de vin alb cu smântână|m
+Friptură tocată Hamburg|f
+Felii de griș cu zahăr și scorțișoară|F
+Burger de tofu|m
+Friptură de vițel cu sos de vin alb și smântână|f
+Friptură de miel cu sos de vin roșu|f
+Friptură din cotlet de vițel, cu sos brun|f
+Umplutură de carne tocată pentru legume|f
+Scoici Saint-Jacques în stil provensal|F
+Rasol de vită cu hrean cu mere și smântână|m
+Ouă jumări cu bacon|F
+Calcan|m
+Halibut|m
+Crap fiert în stil polonez|m
+Currywurst cu ketchup cu curry și chiflă|m
+Friptură din mușchi de vită, cu unt cu verdeață|f
+Jeleu de ananas cu frișcă|m
+Gulaș de pește cu ardei|m
+File de sebastă în sos de ierburi|m
+Compot de mere cu sos de vanilie|m
+Ciolan de vițel la cuptor, cu sos de portocale|m
+Cremă de vin alb cu gelatină|f
+Sos cald de zmeură|m
+Inele de sepie în aluat cu bere|F
+Piept de pui cu sparanghel fiert și sos alb|m
+Friptură de vită marinată Sauerbraten|f
+Coaste de porc sărate la cuptor, cu sos de vin roșu|F
+Leberkäse|m
+Pui în sos alb cu vin (fricassée)|m
+Burger gyros|m
+Ragu de curcan cu vin alb și smântână|m
+File de sebastă în sos de roșii|m
+Șuncă Bierschinken|f
+File de cambulă cu pătrunjel|m
+Medalioane de vițel în sos de vin alb|F
+Cotlet de porc înăbușit, cu legume și sos|m
+Halibut prăjit în stil american|m
+Șnițel vienez|m
+Roastbeef la cuptor cu legume|m
+Rostbratwurst cu chiflă și muștar|m
+Cremă de lămâie și iaurt cu gelatină|f
+Falafel în lipie, cu legume|m
+Friptură de vită cu piper|f
+Sebastă cu sos alb cu smântână|f
+Chifle dulci dospite la cuptor (Rohrnudeln)|F
+Rostbratwurst cu muștar|m
+Compot de mere cu cremă de vanilie|m
+File de cod negru la abur, cu sos de ierburi|m
+Găluște de ficat de porc|F
+Rinichi de vită acri|M
+Carne de vită înăbușită cu ceapă și sos|f
+Ruladă de vițel cu sos de vin alb și smântână|f
+Cârnat Bratwurst cu chiflă și muștar|m
+Jeleu de vin cu fructe|m
+Cremă de vin roșu cu gelatină|f
+Coaste de porc sărate la cuptor, cu sos de smântână|F
+Ficat de vițel în stil Berlin (cu mere și ceapă)|m
+Raci fierți, în sos alb cu smântână|M
+Hering fiert, în sos de roșii|m
+Cârnat Bratwurst cu muștar|m
+Mihalț de mare|m
+Omletă cu ierburi și gălbiori|f
+Jeleu de lămâie|m
+Budincă din aluat dospit|f
+Găluște cu brânză de vaci și compot de cireșe|F
+Cambulă cenușie|f
+Ragu acru din plămâni de vițel|m
+Limbă de mare în unt, cu legume și cartofi fierți|f
+File de șalău|m
+Ruladă de porc înăbușită, cu sos brun|f
+Ossobuco alla milanese (rasol de vițel)|m
+Cartofi prăjiți cu file de cod la tigaie|M
+Compot de mere cu vin alb și stafide|m
+Cotlet de porc sărat la cuptor, cu sos brun|m
+Pulpă de pui fiartă, în sos de curry|f
+Ruladă de vițel cu sos brun|f
+Budincă de griș cu sos crud de căpșuni|f
+Limbă de vită fiartă, cu sos de stafide|f
+File de limbă de mare în sos de roșii|m
+Ragu din ficat de porc cu mere și ceapă|m
+Somon la abur cu sos de iaurt și rozmarin|m
+Sebastă|f
+Tartufo di Pizzo (înghețată de nuci și ciocolată)|m
+Compot de mere cu stafide și migdale|m
+Pește-spadă cu ardei, roșii și castraveți înăbușiți|m
+Ragout fin cu sebastă|m
+Ouă jumări cu brânză și șuncă|F
+Pulpă de vițel înăbușită, cu sos de smântână|f
+Cod cu ardei și roșii înăbușite|m
+Înghețată de vanilie cu frișcă și căpșuni|f
+Limbă de vițel fiartă, cu sos de vin alb și smântână|f
+Orez cu lapte 3,5% și compot de caise|m
+Coaste de porc sărate, fierte, cu varză murată|F
+Lebervurști încălziți|M
+Găluște cu brânză de vaci umplute cu caise|F
+Fish and chips (cu sebastă)|m
+Rasol de vită cu sos de vin roșu|m
+Budincă de vanilie din praf, cu lapte 3,5% și îndulcitor|f
+Omletă sufleu umplută cu gem|f
+Homar în sos de curry|m
+Budincă de griș cu sos de cireșe|f
+Cotlet de porc înăbușit, cu sos de friptură|m
+Ruladă de vițel înăbușită, cu sos de vin roșu|f
+Inimă de porc împănată, cu sos de smântână|f
+Șașlâc cu cartofi prăjiți și ketchup|m
+Jeleu de vin cu ananas|m
+Friptură de porc cu sos brun|f
+Limbă de porc fiartă, cu sos de vin alb|f
+Currywurst cu ketchup cu curry|m
+Batoane de pește (pollock de Alaska)|F
+Pește prăjit Hamburg, cu cartofi și sos de muștar|m
+Ouă în sos alb cu conopidă și sparanghel, cu risotto|F
+Budincă de caramel cu sos de vanilie|f
+Inimă de vițel umplută, cu sos de smântână|f
+Budincă de griș cu ou și migdale|f
+Felii de ficat de porc cu sos de smântână|F
+Budincă de griș cu ou și sos de cireșe|f
+Cordon bleu de pui|m
+Compot de banane cu îndulcitor|m
+Spată de porc fiartă, cu sos de ierburi|f
+Budincă de brânză de vaci cu sos de fructe|f
+Cârnat Pfälzer Bratwurst cu sos brun|m
+Rulou de pește cu cod, copt|m
+Macrou înăbușit, picant|m
+Jeleu de fructe roșii cu îndulcitor|m
+Șașlâc cu chiflă și ketchup|m
+Clătite cu lapte 3,5% și stafide|F
+Știucă înăbușită, cu sos de vin alb și smântână|f
+Budincă cremoasă cu sos de cireșe|f
+Tiramisu fără ou, cu lichior și fructe|m
+Inimi de pui înăbușite, în sos de vin alb|F
+Risotto cu cod negru|m
+Budincă de vanilie din praf, cu lapte 1,5% și fructe|f
+Compot de rubarbă cu sos de vanilie|m
+Piept de pui cu legume înăbușite|m
+Friptură de iepure de câmp cu sos brun și smântână|f
+Cremă de migdale (cremă bavareză cu crocant)|f
+Cambulă înăbușită, cu sos de vin alb|f
+Cordon bleu de vițel|m
+Curcan la cuptor, cu sos de smântână|m
+Compot de fructe cu îndulcitor|m
+Inimă de vițel împănată, cu sos de smântână|f
+Orez cu lapte 3,5% și jeleu de fructe roșii|m
+Rinichi de vițel cu sos de muștar|M
+Omletă sufleu cu legume|f
+Pate din carne tocată în aluat fraged|m
+Ouă jumări cu Leberkäse|F
+Merluciu cu sos de muștar|m
+Curcan umplut cu castane, cu merișoare și sos brun|m
+Inele de sepie în aluat cu bere, cu tzatziki|F
+Chiftea cu chiflă și ketchup|f
+Sos bolognese cu carne de vită|m
+Cârnat Knackwurst cu muștar|m
+Piept de vițel umplut cu carne tocată|m
+Ouă rusești (umplute)|F
+Chiftele umplute cu roșii, cu sos de roșii|F
+File de hering marinat în sos de smântână cu mere și ceapă|m
+Cod înăbușit pe legume asiatice|m
+Cremă de caise|f
+Budincă de vițel cu șuncă și ciuperci|f
+Rasol de vită cu sos de capere|m
+Chiftea cu cartofi prăjiți și ketchup|f
+Sebastă cu sos de ciuperci|f
+Măruntaie de vită și porc cu sos de smântână|F
+Chiftele cu roșii înăbușite|F
+Chiftea cu muștar|f
+Cârnat Knackwurst cu chiflă și muștar|m
+Înghețată de vanilie cu frișcă și fructe din conservă|f
+Ragout fin de vițel|m
+Baba cu rom (savarină)|f
+Burtă de porc fiartă, cu sângerete, lebervurst și varză murată|f
+Ouă moi cu sos de muștar|F
+Drob de carne tocată cu sos de legume|m
+Cârnat Bockwurst cu muștar|m
+Lahmacun cu salată și sos|m
+Friptură de porc cu sos, legume și cartofi fierți|f
+Ouă în sos alb cu ciuperci|F
+Înghețată de vanilie cu sos cald de zmeură|f
+Somon în sos alb cu smântână, cu orez și mazăre|m
+Budincă de vanilie din praf, cu lapte 3,5%, fructe și îndulcitor|f
+File de cod cu sos de legume|m
+Ouă moi cu sos de bacon|F
+Lin înăbușit, cu sos de muștar|m
+Cârnat Bockwurst cu chiflă și muștar|m
+Drob de carne tocată cu sos brun|m
+Pară Belle Hélène|f
+Chiftea cu cartofi prăjiți din cartofi cruzi și ketchup|f
+Somon în foietaj, cu sparanghel și sos alb|m
+Chifteluțe de sebastă cu sos de legume|F
+Chiftele Königsberg cu sos de capere|F
+Ouă fierte cu sos remoulade și smântână|F
+Currywurst cu cartofi prăjiți|m
+Friptură de căprioară cu sos de vânat|f
+Cârnat Bratwurst cu salată de cartofi și muștar|m
+Gulaș picant de căprioară (Rehpfeffer)|m
+Lahmacun cu carne de pasăre, salată și sos|m
+Wrap cu salată și piept de pui prăjit|m
+Friptură de mistreț cu bacon și sos de vânat|f
+Cârnat Knackwurst cu salată de cartofi și muștar|m
+Ragout fin de pui|m
+Ragu de iepure de câmp|m
+Rostbratwurst cu salată de cartofi și muștar|m
+Cârnat opărit cu muștar|m
+Gulaș de vânat cu hribi și sos de vânat|m
+Piept de porc umplut cu carne tocată, cu sos de smântână|m
+Pui în sos alb cu ciuperci (fricassée)|m
+Chiftea cu salată de cartofi și muștar|f
+Cârnat Bockwurst cu salată de cartofi și muștar|m
+Crenvurști cu salată de cartofi și muștar|M
+Friptură de cerb cu sos de vânat|f
+Ragu de curcan cu roșii și ciuperci|m
+Pirog cu carne tocată și varză murată cu mere|m
+Cârnat opărit cu salată de cartofi și muștar|m
+Cârnat opărit cu chiflă și muștar|m
+Ragu de porc cu legume|m
+Spinare de căprioară la cuptor, cu sos de vânat|f
+Friptură de iepure de câmp marinată|f
+Ragu din inimă de vită cu ciuperci|m
+Rinichi de porc cu ciuperci și sos brun|M
+Scampi în sos picant de roșii|M
+Șnițel de porc cu sos de ciuperci (Jägerschnitzel)|m
+Anghilă în sos de roșii|f

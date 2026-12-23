@@ -1,0 +1,106 @@
+Carne de iepure de casă|f
+Carne de iepure de câmp|f
+Creier de porc|m
+Creier de oaie|m
+Carne de iepure sălbatic|f
+Creier de berbec|m
+Carne de capră|f
+Melci (escargots)|M
+Pui întreg|m
+Inimă de porc|f
+Creier de vițel|m
+Ficat de vită|m
+Ficat de vițel|m
+Ficat de porc|m
+Plămâni de vită|M
+Plămâni de oaie|M
+Splină de oaie|f
+Splină de miel|f
+Rinichi de miel|M
+Momițe de oaie|F
+Limbă de porc|f
+Inimi de pui|F
+Ficat de pui|m
+Pipote de pui|F
+Carne de mistreț|f
+Carne de găină pentru supă|f
+File de piept de pui|m
+Aripi de pui|F
+Carne de rață sălbatică|f
+Carne de pulardă|f
+Carne de pui|f
+Carne de curcan|f
+Carne de potârniche|f
+Inimă de miel|f
+Ficat de miel|m
+Plămâni de vițel|M
+Plămâni de porc|M
+Plămâni de berbec|M
+Splină de porc|f
+Splină de vită|f
+Splină de berbec|f
+Rinichi de oaie|M
+Rinichi de vită|M
+Rinichi de porc|M
+Rinichi de berbec|M
+Momițe de miel|F
+Limbă de miel|f
+Ficat de gâscă|m
+Măruntaie de găină|F
+Ficat de rață|m
+Burtă de vită|f
+Stomac de porc|m
+Carne de ren|f
+Carne de rață|f
+Pulpă de rață sălbatică|f
+Piept de pui|m
+Piept de curcan|m
+Aripi de curcan|F
+Pulpă superioară de pui|f
+Ciocănele de pui|F
+Pulpă de găină|f
+Măruntaie de curcan|F
+Măruntaie de rață|F
+Măruntaie de gâscă|F
+Carne de bibilică|f
+Carne de gâscă|f
+Carne de curcan tânăr|f
+Pulpă de curcan|f
+Carne de porumbel|f
+Inimă de berbec|f
+Inimă de oaie|f
+Inimă de vită|f
+Ficat de oaie|m
+Ficat de berbec|m
+Burtă de vițel|f
+Splină de vițel|f
+Rinichi de vițel|M
+Momițe de vițel|F
+Limbă de vită|f
+Limbă de oaie|f
+Limbă de berbec|f
+Carne de cerb|f
+Carne de fazan|f
+Pulpă de rață|f
+Pulpă de gâscă|f
+Inimă de vițel|f
+Limbă de vițel|f
+Spinare de cerb|f
+Carne de cal|f
+Pulpă de căprioară|f
+Spinare de căprioară|f
+Carne de prepeliță|f
+Chiftea din carne de pasăre|f
+File de piept de pui în suc propriu|m
+Măruntaie de pui|F
+Piept de rață|m
+Carne de pasăre pentru kebab|f
+Pate de rață|m
+Pate de iepure|m
+Cremă tartinabilă de pui|f
+Pulpă de gâscă cu piele|f
+Găluște cu ficat|F
+Plăcintă cu carne în stil vânătoresc, în aluat fraged|f
+Pate de pui|m
+Pate de ficat de gâscă cu trufe, în crustă|m
+Pate de vânat|m

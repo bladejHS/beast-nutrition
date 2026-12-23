@@ -1,0 +1,119 @@
+Cidru|m
+Rachiu de fructe (țuică, pălincă)|m
+Vodcă|f
+Rom 37,5–40% alc.|m
+Vin de fructe|m
+Vin de mere (Apfelwein)|m
+Whisky|m
+Arac|m
+Rom 80% alc.|m
+Tequila / mezcal|f
+Rachiu din trestie de zahăr (cachaça)|m
+Calvados|m
+Rachiu cu chimen (aquavit)|m
+Distilat de fructe (Geist)|m
+Rachiu de ienupăr|m
+Rachiu cu anason (ouzo, raki)|m
+Rachiu de cereale|m
+Brandy (vinars)|m
+Gin|m
+Coniac|m
+Bitter|m
+Băutură de malț fără alcool|f
+Bere de grâu filtrată|f
+Bere de grâu nefiltrată|f
+Bere blondă export|f
+Bere Pilsner|f
+Bere neagră (Schwarzbier)|f
+Vin alb sec|m
+Vin alb demisec|m
+Vin roșu demisec|m
+Vin roșu sec|m
+Vin spumant sec|m
+Vin roze demidulce|m
+Bere de grâu 0,0% alc.|f
+Bere de grâu fără alcool|f
+Bere blondă|f
+Bere brună|f
+Bere cu carbohidrați reduși|f
+Bere light|f
+Bere Pilsner fără alcool|f
+Bere Kölsch|f
+Bere brună Altbier|f
+Bere Bock, peste 16% extract|f
+Bere Stout|f
+Bere Doppelbock, min. 18% extract|f
+Vin de gheață|m
+Must fiert parțial (tulburel)|m
+Vin alb licoros (cules târziu)|m
+Vin alb dulce|m
+Vin alb demidulce|m
+Vin de Porto|m
+Vin roșu dulce|m
+Vin roșu demidulce|m
+Sherry demisec|m
+Vermut sec|m
+Lichior bitter 11% alc.|m
+Vin petiant sec|m
+Vin spumant demisec|m
+Vin spumant dulce|m
+Vin spumant brut|m
+Vin spumant extra sec|m
+Vin roze sec|m
+Vin roze dulce|m
+Vin roze demisec|m
+Bere Pilsner 0,0% alc.|f
+Bere brună export|f
+Vin Rotling sec|m
+Vermut dulce|m
+Vin de Madeira|m
+Sherry dulce|m
+Lichior cu aromă de fructe|m
+Lichior din suc de fructe|m
+Sherry sec|m
+Sherry cream|m
+Lichior de cafea sau cacao, fără lapte|m
+Lichior de plante|m
+Lichior de migdale (amaretto)|m
+Lichior cremă|m
+Gin tonic|m
+Vin fiert|m
+Șpriț cu limonadă carbogazoasă|m
+Bere Pilsner cu cola|f
+Punch cu căpșuni|m
+Alcopops|m
+Campari cu sifon|m
+Rachiu cu anason, cu apă|m
+Bere cu limonadă (Radler)|f
+Punch cu bere brună|m
+Bere cu vin spumant|f
+Lichior de ouă|m
+Lichior de mere (Apfelkorn)|m
+Campari Orange|m
+Campari Tonic|m
+Lichior cremă de fructe|m
+Vin spumant cu suc de portocale (mimosa)|m
+Punch cu ananas|m
+Lichior de cafea sau ciocolată, cu lapte|m
+Șpriț (vin alb cu apă minerală)|m
+Bere Pilsner cu apă minerală|f
+Bere de grâu fără alcool, cu limonadă|f
+Kir royal|m
+Bere de grâu cu limonadă|f
+Bere de grâu cu cola|f
+Punch din vin alb și spumant (Kalte Ente)|m
+Bere Pilsner fără alcool, cu limonadă|f
+Caipirinha|f
+Punch cu vin roșu|m
+Margarita|f
+Eggnog (punch cu ou)|m
+Sex on the Beach|m
+Cuba libre|m
+Mojito|m
+Piña colada|f
+Bloody Mary|m
+Bere de grâu cu nectar de fructe|f
+Hugo spritz|m
+Touch Down|m
+Bere Berliner Weisse cu sirop|f
+Tequila Sunrise|m

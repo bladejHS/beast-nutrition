@@ -1,0 +1,134 @@
+Rucola|f
+Frunze de nap|F
+Ardei gras verde|m
+Ardei gras roșu|m
+Nap suedez (rutabaga)|m
+Țelină rădăcină|f
+Nap alb|m
+Ardei iute verde|m
+Ardei gras galben|m
+Ardei iute roșu|m
+Busuioc|m
+Arpagic verde (chives)|m
+Fetică (salata mielului)|f
+Salată verde (căpățână)|f
+Radicchio (cicoare roșie)|m
+Salată romană|f
+Spanac|m
+Pătrunjel frunze|m
+Urzici|F
+Păpădie|f
+Măcriș|m
+Creson de grădină|m
+Conopidă|f
+Broccoli|m
+Varză roșie|f
+Varză roșie la conservă, cu lichid|f
+Varză albă|f
+Varză murată|f
+Fenicul|m
+Sparanghel|m
+Praz|m
+Bame|F
+Roșii|F
+Porumb dulce|m
+Dovleac|m
+Dovlecel|m
+Sfeclă roșie|f
+Morcovi|M
+Castraveți murați în saramură|M
+Alge nori pentru sushi, prăjite|F
+Varză de Bruxelles|f
+Ceapă|f
+Vânătă|f
+Castravete|m
+Păstârnac|m
+Fasole verde|f
+Bob verde|m
+Mazăre verde|f
+Mazăre dulce (păstăi)|f
+Andive creță (escarole)|F
+Andive|F
+Salată creață|f
+Iarbă grasă|f
+Țelină apio (tulpini)|f
+Salată iceberg|f
+Sfeclă mangold|f
+Spanac chinezesc|m
+Spanac de Noua Zeelandă|m
+Anghinare|f
+Broccoli romanesco|m
+Kale (varză creață)|f
+Varză Savoia (creață)|f
+Varză ascuțită|f
+Varză chinezească|f
+Gulie|f
+Inimă de palmier|f
+Ceapă verde|f
+Usturoi|m
+Ceapă argintie|f
+Ceapă verde, doar bulbul|f
+Ceapă perlată|f
+Hașmă (șalotă)|f
+Roșii decojite|F
+Dovleac Hokkaido|m
+Chayote|m
+Scorțoneră (salsifi negru)|f
+Pătrunjel rădăcină|m
+Hrean|m
+Fasole galbenă păstăi|f
+Edamame (soia verde)|m
+Castravete / cornișon|m
+Mazăre verde matură|f
+Soia boabe|f
+Năut|m
+Fasole Lima|f
+Cicoare căpățână de zahăr|f
+Fenicul de Florența|m
+Pak choi|m
+Ridiche albă sau neagră|f
+Ridichi roșii mici|F
+Cardon|m
+Leurdă|f
+Capere|F
+Wasabi rădăcină|m
+Legume tocate pentru supă (mirepoix)|F
+Amestec de legume în stil asiatic|m
+Amestec de legume Leipziger Allerlei|m
+Suc de morcovi|m
+Suc de ceapă|m
+Suc de castraveți|m
+Hrean cu smântână|m
+Suc de sfeclă roșie|m
+Mazăre cu morcovi|f
+Zeamă de varză|f
+Hrean ras|m
+Varză murată cu vin|f
+Amestec de morcovi, conopidă și broccoli|m
+Suc de spanac|m
+Hrean fără sare|m
+Suc de țelină|m
+Praf de usturoi|m
+Pak choi înăbușit, fără grăsime|m
+Hașmă|f
+Praf de roșii|m
+Praf de ceapă|m
+Suc de roșii cu sare|m
+Zacuscă de ardei (ajvar)|f
+Ceapă prăjită crocantă|f
+Suc de legume|m
+Supă cremă de legume, praf instant|f
+Gulaș vegetarian|m
+Pastă tartinabilă de legume|f
+Suc de morcovi îndulcit cu miere|m
+Amestec de legume în stil mexican|m
+Fasole verde murată|f
+Murături asortate|F
+Supă cremă de legume din praf instant|f
+Amestec de legume|m
+Ardei iute|m
+Castraveți dulci-acrișori|M
+Roșii|F
+Dovleac|m
+Castraveți cu muștar|M
+Cornișoni|M

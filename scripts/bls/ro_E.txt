@@ -1,0 +1,33 @@
+Paste fără ou|F
+Paste integrale fără ou|F
+Paste cu ou|F
+Tortellini cu carne|M
+Tortelloni cu ricotta și spanac|M
+Ou de găină|m
+Praf de ou întreg|m
+Gălbenuș de ou de găină|m
+Albuș de ou de găină|m
+Ou de gâscă|m
+Ou de prepeliță|m
+Ou de curcă|m
+Praf de gălbenuș|m
+Praf de albuș|m
+Ou de rață|m
+Găluște din pâine albă|F
+Paste din spelta cu ou|F
+Găluște boemiene (knedlíky)|F
+Paste proaspete cu ou|F
+Găluște de griș|F
+Paste integrale cu ou|F
+Paste proaspete fără ou|F
+Paste cu ou și germeni de grâu|F
+Paste integrale din spelta, fără ou|F
+Paste integrale din spelta, cu ou|F
+Paste din spelta, fără ou|F
+Ravioli cu legume, în sos de roșii|M
+Ravioli proaspeți cu legume|M
+Ravioli cu carne, în sos de roșii|M
+Spätzle (tăiței cu ou)|M
+Ravioli proaspeți cu carne|M
+Spätzle fără ou|M
+Tăiței din cartofi (Schupfnudeln)|M

@@ -1,0 +1,113 @@
+Praf de cafea de cereale (înlocuitor)|m
+Cafea de cicoare, praf|f
+Ceai rece cu lămâie și piersici|m
+Apă de la robinet|f
+Cafea la filtru|f
+Cafea din praf instant|f
+Cafea instant, praf|f
+Cappuccino instant, praf|m
+Ceai verde|m
+Ceai negru|m
+Apă tonică (cu chinină)|f
+Limonadă carbogazoasă|f
+Ginger ale|m
+Apă minerală plată|f
+Apă minerală carbogazoasă|f
+Apă minerală slab mineralizată|f
+Apă de izvor|f
+Cafea turcească|f
+Cafea decofeinizată|f
+Espresso|m
+Cafea cu cofeină redusă|f
+Cafea din praf instant decofeinizat|f
+Cafea instant decofeinizată, praf|f
+Ceai mate|m
+Ceai de plante|m
+Ceai rooibos|m
+Ceai negru decofeinizat|m
+Vin fără alcool|m
+Aperitiv fără alcool|m
+Vin spumant fără alcool|m
+Suc carbogazos de portocale|m
+Cola|f
+Apă minerală|f
+Suc carbogazos (tip limonadă)|m
+Suc carbogazos cu îndulcitori|m
+Suc carbogazos cu zahăr și îndulcitori|m
+Suc carbogazos cu extracte de condimente și îndulcitori|m
+Ceai de fructe|m
+Ceai de mentă|m
+Cola zero, cu îndulcitori|f
+Cola fără cofeină|f
+Cola fără cofeină, cu îndulcitori|f
+Cafea cu lapte evaporat 7,5% și zahăr|f
+Apă aromată cu zahăr și îndulcitori|f
+Ceai de fructe cu zahăr|m
+Cappuccino din praf instant îndulcit|m
+Suc de grepfrut cu apă minerală|m
+Băutură cu suc de mere|f
+Suc de struguri cu apă minerală|m
+Ceai negru cu lapte 3,5% și zahăr|m
+Cafea de cereale (înlocuitor)|f
+Ceai de plante cu smântână 30%|m
+Cafea cu lapte, jumătate-jumătate (lapte 3,5%)|f
+Ceai de plante cu smântână 30% și zahăr|m
+Cafea cu băutură de soia|f
+Suc de portocale cu apă minerală|m
+Cafea cu lapte 3,5% și zahăr|f
+Cafea cu băutură de migdale|f
+Cafea de cicoare|f
+Cafea cu lapte evaporat 7,5%|f
+Ceai negru cu smântână 30% și zahăr|m
+Suc de mere cu apă minerală|m
+Ceai negru cu alcool|m
+Ceai de plante cu zahăr|m
+Ceai de plante cu lapte 3,5%|m
+Cafea cu zahăr|f
+Ceai de plante cu lapte 3,5% și zahăr|m
+Apă aromată|f
+Cappuccino cu lapte 3,5%|m
+Cafea cu lapte 3,5%|f
+Ceai de plante cu alcool|m
+Cappuccino cu lapte 3,5% și zahăr|m
+Espresso cu zahăr|m
+Ceai negru cu zahăr|m
+Ceai negru cu smântână 30%|m
+Suc de ananas cu apă minerală|m
+Cafea decofeinizată cu lapte 3,5%|f
+Cafea decofeinizată cu lapte evaporat 7,5%|f
+Cafea cu băutură de ovăz|f
+Latte macchiato cu lapte 3,5%|m
+Ceai negru cu lapte 3,5%|m
+Cafea cu alcool|f
+Băutură cu suc de coacăze|f
+Cafea de cereale cu băutură de soia|f
+Băutură cu suc de fructe ACE, cu vitamine|f
+Băutură cu suc de cireșe|f
+Cola cu suc de portocale (mix)|f
+Ceai negru cu suc de lămâie și zahăr|m
+Suc de pere cu apă minerală|m
+Băutură izotonică|f
+Nectar de piersici și maracuja|m
+Băutură cu suc de fructe, cu zahăr și îndulcitori|f
+Cafea de cereale cu băutură de ovăz|f
+Băutură izotonică cu zahăr și îndulcitori|f
+Cafea de cereale cu lapte 3,5%|f
+Cafea de cereale cu lapte evaporat 7,5% și zahăr|f
+Cafea de cereale cu lapte evaporat 7,5%|f
+Băutură cu suc de fructe, cu îndulcitori|f
+Băutură cu suc de citrice|f
+Cafea de cereale cu lapte 3,5% și zahăr|f
+Apă aromată cu suc de fructe|f
+Suc de morcovi cu apă minerală|m
+Suc carbogazos cu mai mult suc de fructe|m
+Cafea de cereale cu alcool|f
+Băutură cu suc de fructe|f
+Cafea de cereale cu băutură de migdale|f
+Cafea de cereale cu zahăr|f
+Nectar de piersici și maracuja cu apă minerală|m
+Suc multifruct cu apă minerală|m
+Nectar de cireșe cu apă minerală|m
+Nectar de banane cu apă minerală|m
+Suc de coacăze cu apă minerală|m
+Suc multivitamine cu apă minerală|m

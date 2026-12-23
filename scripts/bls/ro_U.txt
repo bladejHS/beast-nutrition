@@ -1,0 +1,182 @@
+Slănină de pe burtă de porc, fără șorici (S XI)|f
+Grăsime de oaie, dintre mușchi|f
+Piept de oaie|m
+Spată de oaie|f
+Rasol din spate de oaie|m
+Slănină tare de porc, fără șorici (S VIII)|f
+Slănină de pe ceafă și spate de porc, fără șorici (S VII)|f
+Resturi grase de porc (S IX)|F
+Grăsime de miel, dintre mușchi|f
+Carne de oaie pentru fiert (piept, grasă)|f
+Piept de berbec|m
+Piept de miel|m
+Spată de miel|f
+Carne de oaie pentru gulaș (spată, slabă)|f
+Carne de oaie pentru friptură (spată, slabă)|f
+Pulpă de oaie|f
+Rasol din față de oaie|m
+Grăsime de vită, dintre mușchi|f
+Carne de oaie pentru gulaș (spată, grasă)|f
+Carne de oaie pentru friptură (spată, grasă)|f
+Spată de berbec|f
+Șnițel de oaie (pulpă, slab)|m
+Grăsime de vițel, dintre mușchi|f
+Șnițel de oaie (pulpă, semigras)|m
+Pulpă de berbec|f
+Carne tocată de porc|f
+Sânge de vită|m
+Pulpă de vită|f
+Gușă de porc grasă, fără șorici (S VI)|f
+Cap de porc, fără carne slabă și gușă (S XII)|m
+Burtă de porc semigrasă, fără șorici (S X)|f
+Șorici de porc|m
+Sânge de porc|m
+Mușchiuleț de porc|m
+Cotlet de porc (partea din față)|m
+Cotlet de porc (partea din spate)|m
+Burtă de porc (piept) întreagă|f
+Vârf de piept de porc|m
+Spată de porc cu grăsime și șorici|f
+Spată de porc fără grăsime și șorici|f
+Spată de porc tăiată fâșii|f
+Rasol din față de porc|m
+Pulpă de porc|f
+Pulpă de porc crudă, cu grăsime|f
+Nucă de pulpă de porc|f
+Crupă de porc|f
+Rosbif de porc (pulpă exterioară)|m
+Pulpă interioară de porc|f
+Rasol din spate de porc (ciolan)|m
+Cotlet de oaie|m
+Ceafă de oaie|f
+Supă concentrată de vită (fond)|f
+Ceafă de porc|f
+Grăsime de vită, de sub piele|f
+Rasol din spate de vită|m
+Spată de vită|f
+Mușchi de vită (carne slabă)|m
+Crupă de vită|f
+Pulpă de vițel|f
+Pulpă interioară de vită|f
+Carne de porc fără tendoane, max. 5% grăsime vizibilă (S II)|f
+Medalion din mușchiuleț de porc|m
+Friptură din mușchiuleț de oaie|f
+Medalion din mușchiuleț de oaie|m
+Carne de porc, 3–5% grăsime vizibilă (S II/III)|f
+Carne de porc fără grăsime și tendoane (S I)|f
+Cotlet de porc cu os|m
+Cotlet de porc pentru friptură|m
+Friptură din cotlet de porc|f
+Ceafă de porc pentru friptură|f
+Friptură din ceafă de porc|f
+Burtă de porc (piept) pentru friptură|f
+Burtă de porc slabă, max. 25% grăsime vizibilă (S IV)|f
+Burtă de porc tare, max. 60% grăsime vizibilă (S V)|f
+Burtă de porc pentru fiert|f
+Burtă de porc (piept) pentru grătar|f
+Vârf de piept de porc, porționat|m
+Carne de porc, 7–10% grăsime vizibilă (S III)|f
+Spată de porc pentru friptură, cu grăsime și șorici|f
+Spată de porc pentru friptură, fără grăsime și șorici|f
+Carne de porc pentru gulaș (spată)|f
+Nucă de pulpă de porc pentru friptură|f
+Șnițel din nucă de pulpă de porc|m
+Mușchi de porc (carne slabă)|m
+Crupă de porc pentru friptură, crudă|f
+Pulpă exterioară de porc pentru friptură|f
+Pulpă interioară de porc pentru rulade|f
+Șnițel din pulpă de porc|m
+Mușchi de oaie (carne slabă)|m
+Cotlet de berbec cu os|m
+Cotlet de miel cu os|m
+Nucă de pulpă de miel|f
+Ceafă de miel|f
+Mușchiuleț de berbec|m
+Mușchiuleț de oaie|m
+Carne de oaie pentru gulaș (ceafă)|f
+Fond pentru supă|m
+Ficat de vită tocat|m
+Oase de vită cu carne|F
+Măduvă de vită|f
+Grăsime de vițel, de sub piele|f
+Spată de vițel|f
+Carne de vită pentru gulaș (spată)|f
+Ceafă de vită|f
+Carne de vită pentru friptură (spată)|f
+Carne de vită pentru fiert (spată)|f
+Rasol din față de vită|m
+Carne de vită pentru fiert (crupă)|f
+Mușchiuleț de vită (file)|m
+Pulpă interioară de vită pentru rulade|f
+Carne de vită fără grăsime și tendoane (R I)|f
+Țesut conjunctiv de vită|m
+Coadă de vită|f
+Pulpă exterioară de vițel|f
+Carne de vițel pentru rulade (pulpă)|f
+Șnițel de vițel (pulpă)|m
+Nucă de pulpă de vițel|f
+Oase de porc cu carne|F
+Cotlet de oaie cu os|m
+Mușchi de berbec (carne slabă)|m
+Mușchi de miel (carne slabă)|m
+Friptură din mușchiuleț de vită|f
+Friptură din mușchiuleț de vițel|f
+Carne tocată de vită|f
+Mușchiuleț de vițel (file)|m
+Roastbeef de vită (vrăbioară)|m
+Ceafă de vițel|f
+Carne de vițel pentru gulaș (spată)|f
+Carne de vițel pentru friptură (spată)|f
+Antricot de vită|m
+Friptură de vită (vrăbioară)|f
+Carne de vită pentru friptură (crupă)|f
+Cotlet de vită cu os|m
+Cotlet de vițel|m
+Piept de vită|m
+Mușchi de vițel (carne slabă)|m
+Friptură din cotlet de vițel|f
+Cotlet de vițel cu os|m
+Carne de vițel pentru fiert (piept)|f
+Piept de vițel|m
+Oase de vițel cu carne|F
+Sos brun de friptură|m
+Carne de vițel, peste 20% grăsime vizibilă (KA IV)|f
+Mușchiuleț de vită la cuptor, fără ulei|m
+Carne de porc pentru cârnați|f
+Sos de hrean|m
+Carne de vită la conservă, cu șorici de porc|f
+Carne de vită, max. 10% grăsime vizibilă (R III)|f
+Friptură de porc|f
+Chiftea de porc|f
+Carne de vită în suc propriu, cu șorici de porc|f
+Carne de vită în aspic|f
+Mușchi de vită (file)|m
+Carne de porc sărată la conservă (corned pork)|f
+Carne de vițel fără grăsime și tendoane (KA I)|f
+Carne de vițel, max. 5% grăsime vizibilă (KA II)|f
+Carne de vițel, max. 15% grăsime vizibilă (KA III)|f
+Rasol de vițel|m
+Carne de porc în suc propriu, cu șorici|f
+Carne de oaie, puțină grăsime și tendoane|f
+Carne de vită, max. 5% grăsime vizibilă (R II)|f
+Sos olandez (hollandaise)|m
+Friptură de vită (vrăbioară) la cuptor, fără ulei|f
+Carne de oaie, tendoane îndepărtate parțial|f
+Carne tocată de vițel|f
+Grăsime de pe rinichi de vițel|f
+Crupă de porc pentru friptură|f
+Carne de vită (pulpă)|f
+Burtă de porc (piept) la cuptor, fără ulei|f
+Ruladă de vită (mâncare gata)|f
+Carne de porc|f
+Chiftea de vită și porc|f
+Pastă de Leberkäse din vițel și porc|f
+Chiftea de vită|f
+Supă gulaș|f
+Găluște cu măduvă|F
+Supă din coadă de vită|f
+Carne tocată amestec vită și porc|f
+Friptură tocată de vită și porc|f
+Medalion din mușchiuleț de porc|m
+Carne tocată amestec porc și vită|f
+Chiftele Königsberg în sos alb cu capere|F

@@ -1,0 +1,147 @@
+Ovăz boabe întregi|m
+Fulgi de ovăz|M
+Orz boabe întregi|m
+Făină de orz|f
+Porumb boabe|m
+Făină de porumb|f
+Orez alb|m
+Orez parboiled|m
+Ovăz măcinat grosier|m
+Crupe de ovăz|F
+Făină de ovăz|f
+Fulgi din tărâțe de ovăz|M
+Orz perlat (arpacaș)|m
+Orz măcinat grosier|m
+Crupe de orz|F
+Fulgi de orz|M
+Griș de orz|m
+Amidon de porumb|m
+Făină de orez|f
+Orez brun|m
+Mălai (griș de porumb)|m
+Mălai grișat (grits)|m
+Extract de malț de orz|m
+Griș de ovăz|m
+Orez sălbatic|m
+Amidon de grâu|m
+Amidon de orez|m
+Griș de orez|m
+Tăiței de orez|M
+Germeni de grâu|M
+Quinoa albă|f
+Făină integrală de grâu|f
+Făină grosieră de grâu, tip 1700|f
+Făină de grâu, tip 812|f
+Făină de grâu, tip 1050|f
+Făină de grâu, tip 1600|f
+Făină albă de grâu, tip 405|f
+Făină albă de grâu, tip 550|f
+Tărâțe de grâu|F
+Făină de secară, tip 815|f
+Făină integrală de spelta|f
+Hrișcă|f
+Mei|m
+Fulgi de porumb (cornflakes)|M
+Rondele de orez expandat, fără sare|F
+Rondele de porumb expandat|F
+Cereale expandate, îndulcite, cu aromă de fructe, miere, caramel sau ciocolată|F
+Cereale expandate, îndulcite, umplute|F
+Grâu expandat (pufarine)|m
+Cereale integrale de grâu, îndulcite, simple, cu fructe sau ciocolată|F
+Băutură de orez|f
+Băutură de ovăz|f
+Amarant expandat|m
+Amarant|m
+Quinoa tricoloră|f
+Quinoa expandată|f
+Făină integrală de grâu dur|f
+Făină integrală de alac (einkorn)|f
+Grâu expandat|m
+Făină integrală de emmer (farro)|f
+Grâu boabe întregi|m
+Griș din grâu dur|m
+Făină grișată de grâu|f
+Griș din grâu moale|m
+Făină de secară, tip 997|f
+Griș de secară|m
+Făină integrală de secară|f
+Făină de secară, tip 1150|f
+Făină de secară, tip 1740|f
+Făină de secară, tip 1370|f
+Făină grosieră de secară, tip 1800|f
+Griș de spelta|m
+Spelta boabe întregi|f
+Spelta măcinată grosier|f
+Făină de spelta, tip 630|f
+Spelta verde boabe întregi|f
+Făină de spelta, tip 1050|f
+Făină de spelta, tip 812|f
+Tărâțe de spelta|F
+Făină integrală de hrișcă|f
+Făină de hrișcă|f
+Hrișcă măcinată grosier|f
+Crupe de hrișcă|F
+Mei măcinat grosier|m
+Fulgi integrali de mei|M
+Făină de mei|f
+Orez expandat|m
+Popcorn (floricele)|m
+Chipsuri tortilla (nachos)|F
+Cereale expandate, îndulcite, cu scorțișoară|F
+Băutură de ovăz neîndulcită, cu vitamine, calciu și iod adăugate|f
+Gluten de grâu|m
+Grâu măcinat grosier|m
+Fulgi de grâu|M
+Griș integral din grâu dur|m
+Grâu dur boabe întregi|m
+Bulgur|m
+Cușcuș|m
+Crupe de grâu (arpacaș)|F
+Secară boabe întregi|f
+Fulgi de spelta|M
+Tărâțe de orez|F
+Emmer (farro) boabe întregi|m
+Fulgi de emmer (farro)|M
+Fulgi de alac (einkorn)|M
+Alac (einkorn) boabe întregi|m
+Făină de spelta verde|f
+Spelta verde măcinată grosier|f
+Crupe de spelta verde|F
+Griș de hrișcă|m
+Făină de mei brun|f
+Fulgi de secară|M
+Secară măcinată grosier|f
+Musli crocant clasic|m
+Amestec de făină pentru prăjituri|m
+Fulgi de cereale îndulciți, cu ciocolată|M
+Fulgi de cereale|M
+Înlocuitor de carne din gluten (seitan)|m
+Musli Bircher, cu fructe uscate și nuci|m
+Fulgi de cereale îndulciți, cu nuci|M
+Rondele de orez expandat, cu ciocolată|F
+Fulgi de porumb glazurați cu zahăr, cu arahide|M
+Mămăligă (mălai fiert cu apă, grăsime și sare)|f
+Amestec de făină pentru pâine|m
+Înlocuitor de carne din gluten, lapte și soia|m
+Băutură de ovăz îndulcită, aromată, cu vitamine, calciu și iod adăugate|f
+Amestec de făină sărac în proteine, fără gluten, sărac în sodiu|m
+Fulgi din mai multe cereale|M
+Fulgi de porumb glazurați cu zahăr|M
+Ciocolată cu lapte, cu orez expandat|f
+Ciocolată albă, cu orez expandat|f
+Popcorn sărat (floricele)|m
+Amestec de orez cu orez sălbatic|m
+Amestec de făină|m
+Rondele de orez expandat|F
+Amestec de cereale măcinate grosier|m
+Băutură de ovăz îndulcită, aromată|f
+Popcorn dulce (floricele)|m
+Orez spart mărunt|m
+Musli cu fructe uscate|m
+Musli crocant cu fructe uscate|m
+Musli cu ciocolată, fără gluten, îndulcit|m
+Musli de bază, fără fructe uscate|m
+Fulgi de cereale îndulciți, cu fructe uscate|M
+Amestec de gluten de grâu, praf|m
+Musli crocant cu ciocolată|m
+Musli cu ciocolată|m

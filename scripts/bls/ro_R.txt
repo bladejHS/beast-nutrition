@@ -1,0 +1,97 @@
+Sare de bucătărie|f
+Sare cu nitrit pentru mezeluri|f
+Sare iodată cu nitrit pentru mezeluri|f
+Oțet de mere|m
+Muștar potrivit de iute|m
+Ketchup|m
+Sos de soia|m
+Sos barbecue pe bază de maioneză|m
+Glutamat monosodic|m
+Busuioc|m
+Piper negru|m
+Fosfați pentru mezeluri (E 450)|M
+Praf de copt|m
+Amoniac pentru prăjituri (E 503)|m
+Potasă (carbonat de potasiu, E 501)|f
+Întăritor pentru frișcă|m
+Drojdie de panificație|f
+Drojdie proaspătă presată|f
+Pectină din mere|f
+Gelatină|f
+Acid lactic 80% (E 270)|m
+Acid citric (sare de lămâie, E 330)|m
+Acid ascorbic (vitamina C, E 300)|m
+Acid acetic 60% (E 260)|m
+Supă de vită concentrată (cuburi, praf)|f
+Supă de legume concentrată (cuburi, praf)|f
+Supă de pui concentrată (cuburi, praf)|f
+Sare iodată cu fluor|f
+Sare iodată cu fluor și acid folic|f
+Sare gemă|f
+Sare iodată|f
+Sare de mare|f
+Oțet din vin|m
+Muștar foarte iute|m
+Muștar iute|m
+Muștar dulce|m
+Ketchup cu curry|m
+Sos barbecue pe bază de roșii|m
+Piure de roșii (passata)|m
+Sos de friptură, praf instant|m
+Supă concentrată (cuburi, praf)|f
+Coajă de portocală confiată|f
+Zahăr vanilinat|m
+Rădăcină de ghimbir|f
+Oțet alimentar distilat|m
+Oțet balsamic|m
+Pastă de roșii (bulion)|f
+Coajă de lămâie confiată|f
+Sos de friptură din praf instant|m
+Glazură de ciocolată pentru tort|f
+Glazură de gelatină pentru tort|f
+Cremă de iaurt cu ananas pentru tort|f
+Cremă de mocha pentru tort|f
+Pastă wasabi|f
+Oțet cu ierburi|m
+Frișcă îndulcită cu gelatină pentru tort|f
+Praf de budincă de vanilie|m
+Umplutură de zahăr, unt și scorțișoară|f
+Cremă de ciocolată pentru tort|f
+Praf de budincă de ciocolată|m
+Glazură de ciocolată cu alte grăsimi, pentru tort|f
+Cremă de vanilie cu ou pentru tort|f
+Ghimbir murat pentru sushi (gari)|m
+Ganache pentru tort|f
+Cremă de trufe pentru tort|f
+Sos alb, praf instant|m
+Cremă de iaurt pentru tort|f
+Budincă de ciocolată din praf, cu lapte 3,5% și zahăr|f
+Cremă de mandarine pentru tort|f
+Cremă de lămâie cu amidon pentru tort|f
+Cremă de portocale cu lichior pentru tort|f
+Sare cu ierburi|f
+Glazură de caise pentru tort|f
+Pastă de ouă cu verdeață|f
+Umplutură de nucă pentru prăjituri|f
+Cremă de lămâie pentru tort|f
+Umplutură de brânză de vaci pentru prăjituri|f
+Cremă de zmeură pentru tort|f
+Cremă de căpșuni pentru tort|f
+Chutney de fructe|m
+Umplutură de marțipan pentru prăjituri|f
+Cremă de brânză fără ou pentru tort|f
+Umplutură de vișine pentru prăjituri|f
+Cremă de vin de mere cu ou pentru tort|f
+Cremă de unt cu vanilie și ou, light, pentru tort|f
+Cremă mocha cu lichior pentru tort|f
+Pastă de roșii cu mozzarella|f
+Cremă de unt cu ciocolată și ou, light, pentru tort|f
+Cremă de nuci pentru tort|f
+Umplutură de mac pentru prăjituri|f
+Budincă de vanilie din praf, cu lapte 3,5% și zahăr|f
+Umplutură de budincă pentru prăjituri|f
+Cremă de unt cu vanilie, fără ou, light, pentru tort|f
+Sos alb din praf instant|m
+Sos chilli (sambal oelek)|m
+Cremă de unt cu ciocolată, fără ou, light, pentru tort|f
+Cremă de unt cu mocha, fără ou, light, pentru tort|f

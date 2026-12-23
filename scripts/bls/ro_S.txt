@@ -1,0 +1,251 @@
+Miere|f
+Miere de flori|f
+Miere de mană|f
+Zahăr alb|m
+Zahăr brun|m
+Glucoză (dextroză)|f
+Lactoză|f
+Maltoză|f
+Fructoză|f
+Cremă de alune cu cacao|f
+Sirop de glucoză cu maltoză|m
+Sorbitol praf (E 420)|m
+Xilitol praf (E 967)|m
+Manitol praf (E 421)|m
+Îndulcitor tablete (ciclamat, zaharină)|m
+Îndulcitor lichid (ciclamat, zaharină)|m
+Înghețată de ciocolată|f
+Înghețată de nucă|f
+Lemn dulce (bomboane)|m
+Baton de ciocolată cu lapte, cu caramel, arahide și nuga|m
+Bezea pe napolitană, învelită în ciocolată (Schokokuss)|f
+Baton de ciocolată cu lapte, cu nuga și caramel|m
+Baton de ciocolată cu lapte, cu cremă de lapte|m
+Cacao pudră, puțin degresată|f
+Înghețată de vanilie|f
+Bezele marshmallow|F
+Bomboane tari (dropsuri)|F
+Cremă de zahăr invertit|f
+Zahăr pudră|m
+Zahăr vanilat|m
+Fondant|m
+Melasă|f
+Jeleuri cu aromă de fructe|F
+Ciocolată cu lapte, cu caramel și migdale|f
+Praline cu caramel și migdale|F
+Praline cu cremă de caramel|F
+Ciocolată cu smântână|f
+Ciocolată cu lapte|f
+Praline cu cremă de lapte și iaurt|F
+Praline umplute|F
+Ciocolată albă|f
+Ciocolată|f
+Ciocolată cu lapte integral|f
+Cacao pudră, foarte degresată|f
+Ciocolată neagră|f
+Sirop de arțar|m
+Bomboane cu cremă de mentă|F
+Bomboane fondante|F
+Cremă fondantă|f
+Praf pentru ciocolată caldă|m
+Praf pentru băutură cu cacao|m
+Ornamente din ciocolată|F
+Praline|F
+Praline cu smântână|F
+Ciocolată amăruie|f
+Caramele toffee|F
+Caramele moi|F
+Glazură de ciocolată amăruie|f
+Înghețată de vanilie, glazurată cu ciocolată|f
+Fondant cu vanilie|m
+Ciocolată albă, umplută cu cafea|f
+Bomboane fondante în ciocolată amăruie|F
+Cereale crocante în ciocolată cu lapte|F
+Ghimbir confiat|m
+Pralină cu cocos, cremă și migdală|f
+Magiun de pere|m
+Praline cu cremă de fructe|F
+Ciocolată neagră umplută cu caramel|f
+Caramele moi umplute|F
+Gem extra|m
+Ciocolată amăruie umplută cu cremă de cocos|f
+Înghețată de cafea|f
+Magiun de mere|m
+Ciocolată cu lapte integral, umplută cu caramel|f
+Fulgi fondanți de cocos|M
+Praline cu cremă de vanilie|F
+Praf pentru băutură cu malț|m
+Înghețată de iaurt|f
+Ciocolată cu lapte, umplută cu cremă de fructe|f
+Bomboane de caramel fără zahăr|F
+Ciocolată cu lapte integral, umplută cu cremă de fructe și vanilie|f
+Praline cu brandy|F
+Cireșe confiate|F
+Ciocolată neagră umplută cu trufe|f
+Baton de ciocolată cu lapte, cu cremă de iaurt și căpșuni|m
+Ciocolată cu lapte și arahide|f
+Jeleuri de fructe fără zahăr|F
+Marmeladă de citrice|f
+Fructe uscate în ciocolată cu lapte|F
+Ciocolată neagră umplută cu cremă de mentă|f
+Gem extra cu fructoză și îndulcitori|m
+Ornamente de zahăr (nonpareil)|F
+Fondant cu ciocolată|m
+Ciocolată cu lapte integral, umplută cu cremă de cafea|f
+@
+Ciocolată cu lapte, cu nuga de migdale|f
+Trufe de ciocolată|F
+Ciocolată cu smântână, umplută cu caramel|f
+Trufe cu rom|F
+@
+Praline cu cireșe în brandy|F
+Magiun de prune|m
+Ciocolată cu lapte integral, umplută cu cremă de fructe|f
+Ciocolată amăruie umplută cu cremă de mentă|f
+Ciocolată cu lapte, umplută cu caramel|f
+Drajeuri presate|F
+Înghețată cu gălbenuș de ou|f
+Înghețată pe bază de smântână|f
+Ciocolată cu lapte integral și fulgi de cereale|f
+Cremă tartinabilă de fructe|f
+Perle de zahăr pentru ornat|F
+Ciocolată cu lapte și orez expandat|f
+Cremă de ciocolată cu nuci|f
+Ciocolată albă cu fulgi de porumb|f
+Înghețată de caramel|f
+Pastă brută de marțipan|f
+Felie de pandișpan cu cremă de lapte|f
+Sirop de mere|m
+Ciocolată cu lapte integral, cu umplutură alcoolică|f
+Praline cu cremă de mentă|F
+@
+Crocant de susan|m
+Ciocolată neagră cu cremă de condimente|f
+Jeleuri cu fructe|F
+Ciocolată albă umplută cu cocos|f
+Bombonele colorate pentru ornat|F
+Ciocolată cu lapte integral, umplută cu cremă de cocos|f
+Praline cu umplutură alcoolică|F
+Ciocolată cu lapte integral și migdale|f
+Pralină crocantă cu ciocolată cu lapte, fulgi de porumb și migdale|f
+Înghețată de ciocolată, glazurată cu ciocolată|f
+Caramele cu smântână|F
+Baton de ciocolată cu lapte, cu caramel și biscuit crocant|m
+Înghețată cu bucăți de ciocolată (stracciatella)|f
+Ciocolată neagră umplută cu cafea|f
+Înghețată de vanilie, glazurată cu ciocolată și migdale|f
+Ciocolată amăruie umplută cu cafea|f
+Praline cu cremă de cocos|F
+Parfe|m
+Masă de cacao|f
+Bomboane tari umplute|F
+Ananas confiat|m
+Baton de înghețată cu caramel, glazurat cu ciocolată|m
+Ciocolată cu smântână și cafea|f
+Crocant de arahide|m
+Sirop de struguri|m
+@
+Înghețată de fructe|f
+Înghețată de nuci la cornet|f
+@
+Baton de musli|m
+Baton energizant|m
+@
+Praline cu cafea|F
+Granule de ciocolată pentru ornat|F
+Baton de ciocolată cu lapte, cu cremă de caramel și alune de pădure|m
+@
+@
+Trufe cu alcool|F
+Praline cu cremă de condimente|F
+Praline cu nuci și alcool|F
+Înghețată de ciocolată la cornet|f
+Praline cu nuci|F
+Baton energizant cu cremă de alune|m
+Ciocolată cu lapte integral și alune de pădure|f
+Ciocolată cu lapte integral, alune de pădure și fulgi de porumb|f
+Pastă brută de nuga cu alune|f
+Baton de ciocolată cu lapte, cu cremă de nuga și napolitană|m
+Ciocolată cu lapte integral, stafide în alcool și alune de pădure|f
+Dulce rece (Eiskonfekt)|m
+Înghețată de vanilie la cornet|f
+Ciocolată cu lapte integral, cu cremă de nuci și condimente|f
+Ciocolată cu lapte integral, umplută cu trufe cu alcool|f
+Ciocolată neagră umplută cu marțipan cu alcool|f
+Înghețată de caramel la cornet|f
+Ciocolată neagră cu alune de pădure|f
+Ciocolată în crustă de zahăr (drajeuri)|f
+@
+Înghețată glazurată cu ciocolată, caramel și migdale|f
+@
+Jeleu extra (din suc de fructe)|m
+Trufe cu nuci și alcool|F
+Nuci în ciocolată cu lapte integral|F
+Crocant de alune de pădure|m
+Sorbet de fructe|m
+Ciocolată cu lapte integral, umplută cu caramel cu alcool|f
+Napolitană cu cremă de cacao și alune de pădure|f
+Caramelă umplută cu cremă de nuga, ciocolată și alune|f
+Pâine crocantă în ciocolată cu lapte integral|f
+@
+@
+Baton de ciocolată cu lapte, cu napolitană crocantă|m
+@
+Praline cu fructe, nuci și alcool|F
+Ciocolată cu lapte, umplută cu trufe cu alcool|f
+@
+Baton de ciocolată cu lapte, cu napolitană cu caramel și cereale expandate|m
+Ciocolată amăruie umplută cu marțipan|f
+Alune de pădure prăjite, în zahăr|F
+Ciocolată cu lapte integral, stafide și alune de pădure|f
+@
+@
+Ciocolată neagră umplută cu cremă de fructe|f
+@
+Marțipan|m
+Cremă de castane|f
+@
+Sirop de pere|m
+Praline cu marțipan|F
+Migdale prăjite, în zahăr|F
+@
+Ciocolată albă cu alune de pădure|f
+Înghețată de iaurt cu fructe|f
+Arahide prăjite, în zahăr|F
+Înghețată de vanilie, glazurată cu ciocolată și caramel|f
+Înghețată de cafea la cornet|f
+Înghețată de vanilie cu lichior de ouă|f
+Ciocolată amăruie cu alune de pădure|f
+@
+Baton de ciocolată cu lapte, cu biscuit integral|m
+Înghețată cu fructe, glazurată cu ciocolată|f
+@
+@
+Crocant fraged în ciocolată cu lapte integral|m
+@
+Sirop de fructe|m
+Înghețată de iaurt și iaurt cu fructe|f
+@
+@
+@
+@
+@
+@
+Nuga|f
+Înghețată de fructe la cornet|f
+@
+@
+@
+Ciocolată cu lapte integral, umplută cu nuga|f
+@
+@
+@
+@
+@
+Ciocolată cu lapte, umplută cu nuga|f
+@
+@
+Ciocolată neagră umplută cu cremă de fructe cu alcool|f
+Praline cu cremă de fructe și alcool|F
+@
+@

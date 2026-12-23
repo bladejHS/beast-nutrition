@@ -250,7 +250,9 @@ function render() {
   const main = app.querySelector<HTMLElement>('main');
   dressBar(main);
   if (fresh) { pageIn(main); ledSettle(main); }
-  nav.set(home(tab));
+  // a day or a chapter opened from Acasă still belongs to Acasă: the lit tab is the one the way back leads to
+  const up = bar.querySelector<HTMLElement>('.backbtn')?.dataset['tab'];
+  nav.set(home(isTab(up) ? up : tab));
   nav.addTo(nextAddSlot());
   nodFood();
   afterRender(app, fresh || (swap?.anew ? (el) => !el.closest('.hero, .hm') : drawUnread(main)));

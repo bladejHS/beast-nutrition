@@ -20,7 +20,7 @@ const STEPS = 44;
 const LOW = 0.02, HIGH = 0.86;
 
 export const glassHtml = (key: string, level: number, cls = ''): string => `<div class="liq ${cls}" data-liq="${key}" data-level="${Math.max(0, Math.min(1, level)).toFixed(4)}" aria-hidden="true"><svg preserveAspectRatio="none">
-  <defs><linearGradient id="lq-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a2340"/><stop offset=".3" stop-color="#6d1931"/><stop offset=".68" stop-color="#33101c"/><stop offset="1" stop-color="#15080c"/></linearGradient></defs>
+  <defs><linearGradient id="lq-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e41ab"/><stop offset=".3" stop-color="#4f307b"/><stop offset=".68" stop-color="#221635"/><stop offset="1" stop-color="#120a1c"/></linearGradient></defs>
   <path class="lq-b"/><path class="lq-f" fill="url(#lq-${key})"/><path class="lq-r" fill="none"/></svg></div>`;
 
 /** Height of the surface over its level at x (0–1), in px. The two waves are the two slowest a glass has. */

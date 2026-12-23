@@ -11,7 +11,7 @@ export interface PosterData {
 }
 
 const W = 1080, H = 1920, PAD = 92;
-const BG = '#15080c', IVORY = '#f5ece6', DUST = '#d3beb9';
+const BG = '#120a1c', IVORY = '#efedf4', DUST = '#c6c0d2';
 const serif = (px: number, weight = 500) => `${weight} ${px}px Cormorant, Georgia, serif`;
 const sans = (px: number, weight = 400) => `${weight} ${px}px Geist, system-ui, sans-serif`;
 /** Height of the surface over the picture, and its last small wave. */
@@ -69,10 +69,10 @@ export async function posterBlob(d: PosterData): Promise<Blob | null> {
   // the liquid, the same colours as on Acasă
   edge(x, 15, 190);
   x.lineTo(W, H); x.lineTo(0, H); x.closePath();
-  x.fillStyle = 'rgba(163, 32, 60, .42)';
+  x.fillStyle = 'rgba(115, 66, 180, .42)';
   x.fill();
   const g = x.createLinearGradient(0, LEVEL, 0, H);
-  g.addColorStop(0, '#9a2340'); g.addColorStop(0.3, '#6d1931'); g.addColorStop(0.68, '#33101c'); g.addColorStop(1, BG);
+  g.addColorStop(0, '#6e41ab'); g.addColorStop(0.3, '#4f307b'); g.addColorStop(0.68, '#221635'); g.addColorStop(1, BG);
   edge(x, 0, 0);
   x.lineTo(W, H); x.lineTo(0, H); x.closePath();
   x.fillStyle = g;
@@ -80,10 +80,10 @@ export async function posterBlob(d: PosterData): Promise<Blob | null> {
   // what is under the surface is seen through it: a little to the side, a little darker
   x.save();
   x.clip();
-  number(9, '#f0cfcb', '#d9a9a8');
+  number(9, '#dbd3ee', '#bcafd6');
   x.restore();
   edge(x, 0, 0);
-  x.strokeStyle = 'rgba(245, 236, 230, .55)';
+  x.strokeStyle = 'rgba(239, 237, 244, .55)';
   x.lineWidth = 2.5;
   x.stroke();
 
@@ -102,7 +102,7 @@ export async function posterBlob(d: PosterData): Promise<Blob | null> {
     x.fillStyle = IVORY;
     const to = W - PAD - x.measureText(value).width;
     x.fillText(value, to, y);
-    x.fillStyle = 'rgba(245, 236, 230, .4)';
+    x.fillStyle = 'rgba(239, 237, 244, .4)';
     for (let k = to - 26; k > from; k -= 15) { x.beginPath(); x.arc(k, y - 3, 1.9, 0, 6.2832); x.fill(); }
   });
 

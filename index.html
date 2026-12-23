@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#15080c">
+<meta name="theme-color" content="#120a1c">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Nutriție pentru performanță: ce mănânci azi, cum urmează antrenamentele și ajustări din datele tale.">
@@ -31,31 +31,31 @@
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:'Cormorant';font-weight:500;font-display:block;src:url(fonts/cormorant-500.woff2) format('woff2')}
-html,body{margin:0;background:#15080c;color:#f5ece6}
+html,body{margin:0;background:#120a1c;color:#efedf4}
 /* The opening (2026-12-23): the name stands dim in the dark, the liquid rises behind it and writes it in ivory, then
    the level goes down to where the day's calories are and the name takes its place at the top of Acasă. Under 3 s, a
    tap skips it. Reduced motion, the short intro and Data Saver get the finished picture, still, for a moment. */
-#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;background:#15080c;animation:sp-guard 0s linear 10s forwards}
+#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;background:#120a1c;animation:sp-guard 0s linear 10s forwards}
 @keyframes sp-guard{to{visibility:hidden;pointer-events:none}}
 #splash svg{display:block;width:100%;height:100%}
-#splash text{font:500 80px/1 'Cormorant',Palatino,serif;letter-spacing:-.02em;text-anchor:middle;fill:#f5ece6}
-#splash .sp-dim{fill:#55413f}
-#splash .sp-b{fill:#8e1f3a;opacity:.45}
-#splash .sp-r{fill:none;stroke:#f5ece6;stroke-opacity:.5;stroke-width:1.25}
-.sp-skip{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 8px);min-height:44px;padding:0 14px;border:0;background:none;color:#d3beb9;font:500 15px/1 'Geist',system-ui,sans-serif;opacity:0;transition:opacity .4s}
+#splash text{font:500 80px/1 'Cormorant',Palatino,serif;letter-spacing:-.02em;text-anchor:middle;fill:#efedf4}
+#splash .sp-dim{fill:#494354}
+#splash .sp-b{fill:#663c9e;opacity:.45}
+#splash .sp-r{fill:none;stroke:#efedf4;stroke-opacity:.5;stroke-width:1.25}
+.sp-skip{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 8px);min-height:44px;padding:0 14px;border:0;background:none;color:#c6c0d2;font:500 15px/1 'Geist',system-ui,sans-serif;opacity:0;transition:opacity .4s}
 .sp-on .sp-skip{opacity:1}
-.sp-skip:focus-visible{outline:2px solid #f5ece6;outline-offset:2px}
+.sp-skip:focus-visible{outline:2px solid #efedf4;outline-offset:2px}
 #splash.sp-fade{animation:none;background:transparent;transition:background-color .5s ease;pointer-events:none}
 .sp-fade .sp-l,.sp-fade .sp-skip{opacity:0;transition:opacity .4s .12s ease}
 .sp-fade.sp-lost .sp-n{opacity:0;transition:opacity .3s ease}
 .sp-fail{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font:500 17px/1.4 'Geist',system-ui,sans-serif}
-.sp-fail a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:25px;background:#a3203c;color:#f5ece6;text-decoration:none}
-.sp-why{max-width:34ch;font:400 13px/1.4 ui-monospace,monospace;color:#d3beb9;word-break:break-word}
+.sp-fail a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:25px;background:#7342b4;color:#efedf4;text-decoration:none}
+.sp-why{max-width:34ch;font:400 13px/1.4 ui-monospace,monospace;color:#c6c0d2;word-break:break-word}
 </style>
 </head>
 <body>
 <div id="splash">
-  <svg aria-hidden="true"><defs><linearGradient id="sp-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a2340"/><stop offset=".3" stop-color="#6d1931"/><stop offset=".68" stop-color="#33101c"/><stop offset="1" stop-color="#15080c"/></linearGradient><clipPath id="sp-k"><path/></clipPath></defs><g class="sp-l"><path class="sp-b"/><path class="sp-f" fill="url(#sp-g)"/><path class="sp-r"/></g><g class="sp-n"><text class="sp-dim">Nutrix</text><g class="sp-w" clip-path="url(#sp-k)"><text>Nutrix</text></g></g></svg>
+  <svg aria-hidden="true"><defs><linearGradient id="sp-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e41ab"/><stop offset=".3" stop-color="#4f307b"/><stop offset=".68" stop-color="#221635"/><stop offset="1" stop-color="#120a1c"/></linearGradient><clipPath id="sp-k"><path/></clipPath></defs><g class="sp-l"><path class="sp-b"/><path class="sp-f" fill="url(#sp-g)"/><path class="sp-r"/></g><g class="sp-n"><text class="sp-dim">Nutrix</text><g class="sp-w" clip-path="url(#sp-k)"><text>Nutrix</text></g></g></svg>
   <button class="sp-skip" type="button" aria-label="Sari peste intro">Sari</button>
 </div>
 <header id="bar" class="bar"></header>

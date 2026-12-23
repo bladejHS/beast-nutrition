@@ -11,7 +11,7 @@ for (const [w, h, d] of PHONES) {
   const fs = Math.min(w * 0.24, 112), s = (fs * d) / 1000;
   const x = (w * d) / 2 - (WORD_WIDTH * s) / 2, y = (h / 2 + fs * 0.29) * d;
   const file = `public/splash/start-${w * d}x${h * d}.png`;
-  await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * d}" height="${h * d}"><rect width="100%" height="100%" fill="#15080c"/><path transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${s.toFixed(6)})" d="${WORD}" fill="#55413f"/></svg>`))
+  await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * d}" height="${h * d}"><rect width="100%" height="100%" fill="#120a1c"/><path transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${s.toFixed(6)})" d="${WORD}" fill="#494354"/></svg>`))
     .png({ palette: true, colours: 32, compressionLevel: 9 }).toFile(file);
   console.log('wrote', file);
 }

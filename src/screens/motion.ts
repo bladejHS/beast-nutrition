@@ -217,7 +217,7 @@ function turnKnobs(root: ParentNode, fresh: boolean) {
     if (box) box.addEventListener('change', () => knobs.set(key, box.checked));
     if (still() || fresh || !pill || was == null || was === on) return;
     const css = getComputedStyle(pill), knob = getComputedStyle(pill, '::after');
-    const dark = 'rgba(245, 236, 230, .13)', lit = '#a3203c';
+    const dark = 'rgba(239, 237, 244, .13)', lit = '#7342b4';
     pill.animate([{ backgroundColor: was ? lit : dark }, { backgroundColor: css.backgroundColor }], { duration: 260, easing: 'ease-out' });
     pill.animate([{ translate: was ? '22px 0' : '0 0' }, { translate: knob.translate === 'none' ? '0 0' : knob.translate }], { duration: 420, easing: OUT, pseudoElement: '::after' });
   });

@@ -73,7 +73,7 @@ export function lineChart(o: ChartIn): string {
       ${o.band ? `<i class="lc-band" style="top:${y(o.band[1]).toFixed(2)}%;bottom:${(100 - y(o.band[0])).toFixed(2)}%"></i>` : ''}
       ${ticks(lo, hi).map((v) => `<i class="lc-g" style="top:${y(v).toFixed(2)}%"><small>${v.toLocaleString('ro-RO')}</small></i>`).join('')}
       <div class="lc-d"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="lc-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5ece6" stop-opacity=".17"/><stop offset="1" stop-color="#f5ece6" stop-opacity="0"/></linearGradient></defs>
+        <defs><linearGradient id="lc-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efedf4" stop-opacity=".17"/><stop offset="1" stop-color="#efedf4" stop-opacity="0"/></linearGradient></defs>
         <path class="lc-a" d="${line}L100 100L0 100Z"/>
         ${o.points.some((p) => p.raw != null) ? `<path class="lc-w" d="${o.points.filter((p) => p.raw != null).map((p) => `M${x(p.d).toFixed(2)} ${y(p.raw ?? p.v).toFixed(2)}h.001`).join('')}"/>` : ''}
         ${refEnd ? `<path class="lc-r" d="${path(ref)}"/>` : ''}

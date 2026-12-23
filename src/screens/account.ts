@@ -136,7 +136,7 @@ function form() {
 /** The two apps as vessels that share one level: joined, what one holds reaches the other; apart, the tap between them is
  *  closed. */
 const vessels = (on: boolean, app: string) => `<figure class="vessels chart-box${on ? ' on' : ''}" role="img" aria-label="${on ? `${esc(app)} și NUTRIX sunt legate` : `${esc(app)} și NUTRIX nu sunt legate`}">
-    <svg viewBox="0 0 240 118" aria-hidden="true"><defs><clipPath id="vsl"><path d="M14 4V84a20 20 0 0 0 20 20H206a20 20 0 0 0 20-20V4H154V74H86V4Z"/></clipPath><linearGradient id="vslg" gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="0" y2="106"><stop offset="0" stop-color="#b72744"/><stop offset="1" stop-color="#5c1428"/></linearGradient></defs>
+    <svg viewBox="0 0 240 118" aria-hidden="true"><defs><clipPath id="vsl"><path d="M14 4V84a20 20 0 0 0 20 20H206a20 20 0 0 0 20-20V4H154V74H86V4Z"/></clipPath><linearGradient id="vslg" gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="0" y2="106"><stop offset="0" stop-color="#824bc9"/><stop offset="1" stop-color="#432869"/></linearGradient></defs>
     <g clip-path="url(#vsl)"><rect class="gl" width="240" height="118"/><rect class="lq" x="14" y="${on ? 34 : 18}" width="72" height="88"/><rect class="lq t" x="85" y="74" width="${on ? 70 : 35}" height="32"/>${on ? '<rect class="lq b" x="154" y="34" width="72" height="72"/>' : ''}</g>
     <path class="valve" d="M120 68v42"/></svg><figcaption><span>${esc(app)}</span><span>NUTRIX</span></figcaption></figure>`;
 

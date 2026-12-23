@@ -4,21 +4,25 @@
 import { ctx, esc } from '../app.ts';
 import { labDef } from '../logic/labs.ts';
 import { addDays, CJC_NAME, cjcCycle, cjcNextIn, cjcNextSite, isCjc, RX_SITES, rxNextSite, type Rx } from '../logic/rx.ts';
-import { back, listRow } from './parts.ts';
-import { EM, emHero } from './ember.ts';
-import { pepTile } from './rxview.ts';
-import { daysLeft } from './glp1.ts';
-import { countdownRing, pepIn } from './pepviz.ts';
-import { pmSect, pmStrip } from './premium.ts';
+import { dish, back, listRow, sect } from './parts.ts';
+import { ic } from './icons.ts';
+import { photoHero } from './hero.ts';
+import { pepRow } from './rxview.ts';
+import { autoTold, daysLeft } from './glp1.ts';
+import { dueLine, dueOrb } from './pepviz.ts';
 
 const HORMONES = ['testo', 'testofree', 'lh', 'fsh', 'e2', 'shbg', 'prl', 'hct'];
 const num = (v: number) => String(v).replace('.', ',');
 
-/** The latest result of each hormone marker, as a small table. */
-function hormoneTable(): string {
+/** The latest result of each hormone marker; the ones without a result are named in one line. */
+function hormones(): string {
   const s = ctx.get();
-  const rows = HORMONES.map((id) => { const r = s.labs.filter((x) => x.marker === id).sort((a, b) => a.date.localeCompare(b.date)).at(-1); const d = labDef(id)!; return `<div class="line"><span>${esc(d.name)}</span><b>${r ? `${num(r.value)} ${esc(d.unit)}` : '–'}</b></div>`; });
-  return rows.join('');
+  const seen = HORMONES.flatMap((id) => {
+    const d = labDef(id), r = s.labs.filter((x) => x.marker === id).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+    return d ? [{ name: d.name, value: r ? `${num(r.value)} ${d.unit}` : '' }] : [];
+  });
+  const none = seen.filter((x) => !x.value);
+  return `${seen.filter((x) => x.value).map((x) => dish(esc(x.name), '', esc(x.value))).join('')}${none.length ? `<p class="hint">Fără rezultat încă: ${none.map((x) => esc(x.name.charAt(0) + (/^[A-Z]{2}/.test(x.name) ? x.name.slice(1) : x.name.slice(1).toLowerCase()))).join(', ')}.</p>` : ''}`;
 }
 
 function doctorCard(): string {
@@ -26,39 +30,36 @@ function doctorCard(): string {
     <h3>Analizele de cerut</h3><p>Testosteron total și liber, LH, FSH, estradiol, SHBG, prolactină, hematocrit (hemoleucogramă). Pe lângă ele: glicemie, HbA1c, lipide, ficat.</p>
     <p class="hint">Dimineața între 7 și 10, pe nemâncate, după o noapte dormită. Nu a doua zi după un antrenament greu. Un testosteron scăzut se confirmă cu a doua recoltare.</p>
     <h3>Întrebări</h3>
-    <ol class="ticks"><li>Testosteronul meu e scăzut sau doar la limită, ținând cont de greutate?</li><li>Problema e la testicule sau la semnalul din creier (LH, FSH)?</li><li>Cât ar crește doar din slăbit, cu semaglutida pe care o fac?</li><li>Ce tratamente aprobate există pentru mine și cum îmi afectează fertilitatea?</li><li>Ce părere aveți despre kisspeptină, dat fiind că nu e aprobată ca tratament?</li><li>Ce analize de control și la ce interval, dacă pornim ceva?</li></ol>
-    <h3>Ultimele valori din Analize</h3>${hormoneTable()}
-    <button class="ghost wide" data-f="sub" data-v="labs">Adaugă rezultate în Analize</button></details>`;
+    <ol class="steps"><li>Testosteronul meu e scăzut sau doar la limită, ținând cont de greutate?</li><li>Problema e la testicule sau la semnalul din creier (LH, FSH)?</li><li>Cât ar crește doar din slăbit, cu semaglutida pe care o fac?</li><li>Ce tratamente aprobate există pentru mine și cum îmi afectează fertilitatea?</li><li>Ce părere aveți despre kisspeptină, dat fiind că nu e aprobată ca tratament?</li><li>Ce analize de control și la ce interval, dacă pornim ceva?</li></ol>
+    <h3>Ultimele valori din Analize</h3>${hormones()}
+    <button class="ghost wide" data-tab="fuel" data-sub="labs">Adaugă rezultate în Analize</button></details>`;
 }
 
-/** The tile that opens the CJC-1295 + Ipamorelin screen, like the semaglutide one. */
-function cjcTile(): string {
+/** One treatment in the list: its glass, its name, what is taken and when the next one is. */
+const row = (attr: string, glass: string, name: string, what: string, next: string) => `<button class="row pep" ${attr}>${glass}<span><b>${esc(name)}</b><small>${esc(what)}</small>${next ? `<small class="when">${esc(next)}</small>` : ''}</span><i class="chev" aria-hidden="true"></i></button>`;
+
+function cjcRow(): string {
   const today = ctx.today();
   const r = (ctx.get().rx ?? []).find(isCjc);
-  const left = r ? cjcNextIn(r, today) : null;
-  const c = r ? cjcCycle(r.start, today) : null;
-  const line = !r ? 'Schema ta: 100 + 100 mcg seara, 5 nopți din 7' : c!.phase === 'pause' ? `Pauză între cicluri · încă ${c!.pauseLeft} zile` : `Săptămâna ${c!.week} din 8–12 · ${num(r.amount)} mcg din fiecare`;
-  return `<button class="glp-tile${left === 0 ? ' hot' : ''}" data-tab="cjc">
-    ${countdownRing(left, 'CJC-1295 + Ipamorelin')}
-    <span class="gt-t"><small>GH · seara, înainte de culcare</small><b>CJC-1295 + Ipamorelin</b><span>${line}</span></span>
-    <i class="gt-go" aria-hidden="true">›</i>
-  </button>`;
+  if (!r) return row('data-tab="cjc"', dueOrb('cjc', null, 7, undefined, '', false), 'CJC-1295 + Ipamorelin', '100 + 100 mcg seara, 5\u00a0nopți\u00a0din\u00a07', 'Neînceput');
+  const c = cjcCycle(r.start, today), left = cjcNextIn(r, today);
+  return row('data-tab="cjc"', dueOrb('cjc', left, 3, undefined, '', false), 'CJC-1295 + Ipamorelin', `${num(r.amount)} mcg din fiecare, săptămâna\u00a0${c.week}`, c.phase === 'pause' ? `Pauză între cicluri, încă ${c.pauseLeft} zile` : left === 0 ? 'Diseară' : dueLine(left));
 }
 
 const nextSite = (r: Rx) => (isCjc(r) ? cjcNextSite(r) : rxNextSite(r));
 
-/** The last 14 days: a mark for each day a treatment was taken. */
-function recent(): Array<{ label: string; on: boolean; now?: boolean }> {
+/** The last 14 days: a filled day for each one with a dose. */
+function recent(): string {
   const s = ctx.get();
   const today = ctx.today();
-  const all = [...(s.rx ?? []).flatMap((r) => r.log.map((x) => x.date)), ...s.glp1.shots.map((x) => x.date)];
-  return Array.from({ length: 14 }, (_, i) => {
-    const date = addDays(today, i - 13);
-    return { label: date.slice(8), on: all.includes(date), now: date === today };
-  });
+  const all = new Set([...(s.rx ?? []).flatMap((r) => r.log.map((x) => x.date)), ...s.glp1.shots.map((x) => x.date)]);
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
+  const n = days.filter((d) => all.has(d)).length;
+  return `<div class="cal two" role="img" aria-label="${n} ${n === 1 ? 'zi' : 'zile'} cu doze din ultimele 14">${[0, 7].map((k) => `<div style="--k:${k / 7}">${days.slice(k, k + 7).map((d) => `<i class="${all.has(d) ? 'on' : ''}${d === today ? ' now' : ''}">${Number(d.slice(8))}</i>`).join('')}</div>`).join('')}</div>`;
 }
 
 export function peptidesHtml(): string {
+  autoTold();
   const s = ctx.get();
   const g = s.glp1;
   const list = (s.rx ?? []).filter((r) => !isCjc(r));
@@ -66,24 +67,19 @@ export function peptidesHtml(): string {
   const active = (s.rx ?? []).filter((r) => r.on).length + (g.on ? 1 : 0);
   const doses = g.shots.length + (s.rx ?? []).reduce((t, r) => t + r.log.length, 0);
   return `${back()}
-  ${emHero({ photo: 'kit', pos: '50% 55%', kicker: doses ? `${doses} doze notate` : 'Nicio doză notată', title: 'Peptide', big: { v: active, unit: active === 1 ? 'activă' : 'active', key: 'pept' }, sub: 'Fiecare peptidă are ecranul ei: ritmul, locurile, cum te simți.' })}
-  <div class="pm pep${pepIn()}">
-  ${doses ? pmStrip(recent(), 'Ultimele 14 zile') : ''}
-  ${pmSect('Peptidele tale')}
-  <button class="glp-tile${left != null && left <= 0 ? ' hot' : ''}" data-tab="glp1">
-    ${countdownRing(left, 'Semaglutidă')}
-    <span class="gt-t"><small>GLP-1 · o dată pe săptămână</small><b>Semaglutidă</b><span>${g.on ? `${num(g.mg)} mg pe săptămână · ${g.shots.length} ${g.shots.length === 1 ? 'injecție notată' : 'injecții notate'}` : 'Wegovy cu medicul: doze, zile, ritm'}</span></span>
-    <i class="gt-go" aria-hidden="true">›</i>
-  </button>
-  ${cjcTile()}
-  ${list.map(pepTile).join('')}
-  <button class="pp-add" data-rxv="new"><span>${EM.plus}</span><b>Adaugă o peptidă</b><small>Numele, doza ta în UI, mg, µg sau ml, ritmul și culoarea. Primește ecranul ei.</small></button>
-  ${pmSect('Analize și context')}
+  ${photoHero({ photo: 'kit', pos: '50% 38%', kicker: doses ? `${doses} ${doses === 1 ? 'doză notată' : 'doze notate'}` : 'Nicio doză notată', title: 'Peptide', big: { v: active, unit: active === 1 ? 'activă' : 'active', key: 'pept' }, sub: 'Fiecare are ecranul ei: ritmul, locurile, cum te simți.' })}
+  ${sect('Peptidele tale')}
   <div class="list">
-    ${listRow('data-f="sub" data-v="labs"', 'Analize', 'Hormoni, glicemie, ficat: urmărite în timp')}
+    ${row('data-tab="glp1"', dueOrb('glp-l', left, 7, undefined, '', false), 'Semaglutidă', g.on ? `${num(g.mg)} mg pe săptămână` : 'Wegovy, o dată pe săptămână, cu medicul', g.on ? dueLine(left) || 'Prima injecție' : 'Neînceput')}
+    ${cjcRow()}
+    ${list.map((r) => pepRow(r, row)).join('')}
+    <button class="row pep add" data-rxv="new"><span class="orb due" aria-hidden="true">${ic('plus')}</span><span><b>Adaugă o peptidă</b><small>Numele, doza ta, ritmul și culoarea ei</small></span></button>
   </div>
+  ${doses ? `${sect('Ultimele 14 zile')}<section class="chart-box">${recent()}</section>` : ''}
+  ${sect('Analize și medic')}
+  <div class="list">${listRow('data-tab="fuel" data-sub="labs"', 'Analize', 'Hormoni, glicemie, ficat, urmărite în timp', ic('vial'))}</div>
   ${doctorCard()}
-  <p class="hint pad">Dozele le scrii tu; aplicația nu propune și nu calculează doze.</p></div>`;
+  <p class="hint">Dozele le scrii tu; aplicația nu propune și nu calculează doze.</p>`;
 }
 
 export function peptidesAction(el: HTMLElement): boolean {

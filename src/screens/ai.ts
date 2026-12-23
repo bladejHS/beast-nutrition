@@ -1,9 +1,11 @@
 /* "Cu AI": a photo or a few words about the meal, sent to Claude with the user's own key; the foods come back with
    grams and are shown for a check before they are logged. Nothing is logged without the tap on "Adaugă".
    The photo is shrunk on the phone, sent once and not kept. The request and the cleaning are in logic/ai.ts. */
-import { ctx, esc, n0, nb, parseNum } from '../app.ts';
+import { afterRender, ctx, esc, n0, nb, parseNum } from '../app.ts';
 import { aiKey, buildRequest, looksLikeKey, readAnswer, setAiKey, type AiItem, type AiMeal, type Photo } from '../logic/ai.ts';
 import { entryFrom, type Entry } from '../logic/store.ts';
+import { ic } from './icons.ts';
+import { brew, pcg } from './parts.ts';
 
 interface Host { meal: string; add: (entries: Entry[]) => void; back: () => void }
 
@@ -17,7 +19,7 @@ export function openAi(h: Host) {
   if (aiKey()) ask(); else keySheet();
 }
 
-const on = (sel: string, fn: (el: HTMLElement) => void) => document.querySelector<HTMLElement>(sel)?.addEventListener('click', (ev) => fn(ev.currentTarget as HTMLElement));
+const on = (sel: string, fn: () => void) => document.querySelector(sel)?.addEventListener('click', () => fn());
 
 /** The key is asked for once. A plain text field on purpose: it is an API key, shown as what it is. */
 function keySheet() {
@@ -43,17 +45,17 @@ function keySheet() {
 /** What was eaten: words, a photo, or both. */
 function ask(err = '') {
   ctx.open(`<h2>${esc(host.meal)}, cu AI</h2>
-    <p class="hint">Scrie ce ai mâncat, fă o poză, sau amândouă. Dacă știi gramele, scrie-le: sunt mai sigure decât orice estimare din poză.</p>
+    <p>Scrie ce ai mâncat, fă o poză, sau amândouă. Dacă știi gramele, scrie-le: sunt mai sigure decât orice estimare din poză.</p>
     ${err ? `<p class="warn">${esc(err)}</p>` : ''}
     <label class="sr" for="ai-t">Ce ai mâncat</label><textarea id="ai-t" rows="3" placeholder="200 g piept de pui la grătar, orez, salată cu ulei">${esc(text)}</textarea>
-    <div class="btns"><label class="ghost filebtn">Fă o poză<input type="file" id="ai-cam" accept="image/*" capture="environment" hidden></label><label class="ghost filebtn">Din galerie<input type="file" id="ai-pick" accept="image/*" hidden></label></div>
-    <div id="ai-thumb">${thumb ? `<img src="${thumb}" alt="Poza mesei"><button class="link" id="ai-nophoto">Scoate poza</button>` : ''}</div>
+    <div class="btns"><label class="ghost file">${ic('camera')}Fă o poză<input type="file" id="ai-cam" accept="image/*" capture="environment"></label><label class="ghost file">${ic('photo')}Din galerie<input type="file" id="ai-pick" accept="image/*"></label></div>
+    ${thumb ? `<figure class="shot"><img src="${thumb}" alt="Poza mesei"><button class="ib" id="ai-nophoto" aria-label="Scoate poza">${ic('close')}</button></figure>` : ''}
     <button class="primary wide" id="ai-go">Analizează</button>
     <div class="btns"><button class="ghost" id="ai-back">Înapoi la căutare</button><button class="ghost" id="ai-keybtn">Cheia AI</button></div>
     <p class="hint">Textul și poza merg la Anthropic pentru analiză. Restul datelor rămân pe telefon.</p>`, `${host.meal}, cu AI`);
-  const area = document.querySelector<HTMLTextAreaElement>('#ai-t')!;
-  area.addEventListener('input', () => { text = area.value; });
-  for (const id of ['#ai-cam', '#ai-pick']) document.querySelector<HTMLInputElement>(id)?.addEventListener('change', (ev) => void takePhoto((ev.target as HTMLInputElement).files?.[0]));
+  const area = document.querySelector<HTMLTextAreaElement>('#ai-t');
+  area?.addEventListener('input', () => { text = area.value; });
+  document.querySelectorAll<HTMLInputElement>('#ai-cam, #ai-pick').forEach((file) => file.addEventListener('change', () => void takePhoto(file.files?.[0])));
   on('#ai-nophoto', () => { photo = null; thumb = ''; ask(); });
   on('#ai-go', () => void analyse());
   on('#ai-back', () => host.back());
@@ -81,7 +83,7 @@ async function takePhoto(file?: File) {
 async function analyse() {
   if (!text.trim() && !photo) { ctx.toast('Scrie ce ai mâncat sau adaugă o poză.'); return; }
   if (!navigator.onLine) { ask('Nu ai internet. Analiza cu AI are nevoie de conexiune; restul aplicației merge și fără.'); return; }
-  ctx.open(`<h2>${esc(host.meal)}, cu AI</h2><p class="ai-wait" role="status">${photo ? 'Mă uit la farfurie…' : 'Citesc ce ai scris…'}</p><p class="hint">Durează de obicei 5–20 de secunde.</p>`, 'Analizez');
+  ctx.open(`<h2>${esc(host.meal)}, cu AI</h2>${brew(`${photo ? 'Mă uit la farfurie…' : 'Citesc ce ai scris…'} Durează de obicei 5–20 de secunde.`)}`, 'Analizez');
   // the SDK is loaded only now, so the app's first load doesn't carry it
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   try {
@@ -108,32 +110,35 @@ function explain(e: unknown, A: SDK): string {
   return 'Răspunsul n-a putut fi citit. Încearcă din nou.';
 }
 
-const SURE: Record<AiItem['sure'], string> = { high: 'cantitate dată de tine', medium: 'estimare bună', low: 'estimare slabă: verifică' };
+const SURE: Record<AiItem['sure'], string> = { high: 'cantitate dată de tine', medium: 'estimare bună', low: 'estimare slabă, verifică' };
 
 /** The check before logging: every row can be unticked and its grams corrected. */
 function review(meal: AiMeal) {
-  const rows = meal.items.map((it, i) => `<li class="ai-row ${it.sure}"><label class="ai-on"><input type="checkbox" data-i="${i}" checked><span class="sr">Păstrează ${esc(it.name)}</span></label>
-    <div><b>${esc(it.name)}</b><small>${nb(n0(it.kcal), 'kcal')} la 100 g · ${SURE[it.sure]}</small></div>
-    <label class="ai-g"><span class="sr">Grame, ${esc(it.name)}</span><input type="text" inputmode="decimal" data-g="${i}" value="${it.g}" autocomplete="off"><span>g</span></label></li>`).join('');
+  const rows = meal.items.map((it, i) => `<li class="${it.sure}"><label><input type="checkbox" data-i="${i}" checked><span class="sr">Păstrează ${esc(it.name)}</span></label>
+    <div><b>${esc(it.name)}</b><small>${nb(n0(it.kcal), 'kcal')} la 100 g, ${SURE[it.sure]}</small></div>
+    <label class="gr"><span class="sr">Grame, ${esc(it.name)}</span><input type="text" inputmode="decimal" data-g="${i}" value="${it.g}" autocomplete="off">g</label></li>`).join('');
   ctx.open(`<h2>Verifică și adaugă</h2>
-    <p class="hint">Valorile sunt estimări. Corectează gramele unde știi mai bine și scoate ce nu e al tău.</p>
+    <p>Valorile sunt estimări. Corectează gramele unde știi mai bine și scoate ce nu e al tău.</p>
     <ul class="ai-list">${rows}</ul>
     ${meal.note ? `<p class="hint">${esc(meal.note)}</p>` : ''}
-    <div id="ai-sum" class="preview"></div>
-    <button class="primary wide" id="ai-add">Adaugă la ${esc(host.meal)}</button>
+    <div id="ai-sum"></div>
+    <button class="primary wide" id="ai-add">Adaugă la ${esc(host.meal.toLowerCase())}</button>
     <div class="btns"><button class="ghost" id="ai-again">Încearcă din nou</button><button class="ghost" id="ai-back">Înapoi la căutare</button></div>`, 'Verifică și adaugă');
   const picked = (): Entry[] => meal.items.flatMap((it, i) => {
     const keep = document.querySelector<HTMLInputElement>(`[data-i="${i}"]`)?.checked;
     const g = parseNum(document.querySelector<HTMLInputElement>(`[data-g="${i}"]`)?.value);
     return keep && g > 0 ? [entryFrom(it, Math.min(g, 3000))] : [];
   });
-  const paint = () => {
+  const sum = document.querySelector<HTMLElement>('#ai-sum');
+  const paint = (first = false) => {
+    if (!sum) return;
     const es = picked();
     const t = es.reduce((a, e) => ({ kcal: a.kcal + e.kcal, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f }), { kcal: 0, p: 0, c: 0, f: 0 });
-    document.querySelector('#ai-sum')!.innerHTML = `<b>${n0(t.kcal)}</b><span>kcal</span><span>${nb(n0(t.p), 'g')} proteine</span><span>${nb(n0(t.c), 'g')} carbo</span><span>${nb(n0(t.f), 'g')} grăsimi</span>`;
+    sum.innerHTML = `<p class="big"><b data-count="ai-k" data-to="${Math.round(t.kcal)}">${n0(t.kcal)}</b>kcal</p>${pcg(t)}`;
+    afterRender(sum, first);
   };
-  paint();
-  document.querySelectorAll('.ai-list input').forEach((el) => el.addEventListener('input', paint));
+  paint(true);
+  document.querySelectorAll('.ai-list input').forEach((el) => el.addEventListener('input', () => paint()));
   on('#ai-add', () => {
     const es = picked();
     if (!es.length) { ctx.toast('Nimic bifat de adăugat.'); return; }

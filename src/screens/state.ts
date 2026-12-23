@@ -54,8 +54,6 @@ export function dayFuel(date: string): DayTarget {
 export const dayRating = (date: string, t = training()): DayPlan => rateDay(cycleIn(t), date, weekday(date));
 
 export const notice = { text: '' };
-/** Set by whatever changed the numbers, so the next render shows the recalculation. */
-export const fx = { recalc: false };
 
 /** Freezes today as it stands, keeps the last plan seen, and says when training changed the days ahead. */
 export function syncFuel() {

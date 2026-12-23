@@ -1,17 +1,17 @@
 /* The Carb Cycling tab (2026-11-15, the user: "când activez opțiunea carb cycling apare un tab nou jos, cu o iconiță
    cu ciclare și o pâine", and a table with each day and what kind of carb cycling day it is). Only there while the
    cycling is on. The numbers are the same week the rest of the app uses (state.ts fuelWeek). */
-import { ctx, dayLong, dayShort, esc, n0 } from '../app.ts';
+import { ctx, dayLong, dayShort, esc, n0, nb } from '../app.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { CARB_LABEL, type Demand } from '../logic/training.ts';
-import { demandTag, head } from './parts.ts';
+import { carbChart, dayRow } from './carbweek.ts';
+import { openDay } from './fuel.ts';
+import { photoHero } from './hero.ts';
+import { cup, sect } from './parts.ts';
 import { fuelWeek } from './state.ts';
-import { carbWave, fuelBars, pmHero, pmIn, pmSect, pmStats } from './premium.ts';
 
-
-const ORDER: Demand[] = ['high', 'moderate', 'low', 'rest'];
 /** What the user picks from (2026-11-21: "tu doar dă-mi macronutrienții pentru low, medium, high"). */
-const PICK: [Demand, string][] = [['low', 'LOW'], ['moderate', 'MEDIUM'], ['high', 'HIGH']];
+const PICK: [Demand, string][] = [['low', 'Low'], ['moderate', 'Medium'], ['high', 'High']];
 const WEEK = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'];
 
 /** Macros of each kind of day this week. A kind the week does not use is shown at the rate the week pays the others. */
@@ -20,10 +20,15 @@ function levels(days: { demand: Demand; c: number; p: number; f: number; planC: 
   const open = days.filter((d) => !d.fixed);
   const ref = open.length ? open : days;
   const k = ref.reduce((a, d) => a + d.c, 0) / Math.max(1, ref.reduce((a, d) => a + d.planC * f[d.demand], 0));
-  const p = days[0]!.p, fat = days[0]!.f, planC = Math.round(ref.reduce((a, d) => a + d.planC, 0) / ref.length);
-  return PICK.map(([lv, name]) => {
+  const p = days[0]?.p ?? 0, fat = days[0]?.f ?? 0, planC = Math.round(ref.reduce((a, d) => a + d.planC, 0) / ref.length);
+  const grams = PICK.map(([lv]) => {
     const real = open.filter((d) => d.demand === lv);
-    const c = real.length ? Math.round(real.reduce((a, d) => a + d.c, 0) / real.length) : Math.round(planC * f[lv] * k);
+    return { real: real.length > 0, c: real.length ? Math.round(real.reduce((a, d) => a + d.c, 0) / real.length) : Math.round(planC * f[lv] * k) };
+  });
+  // a kind the week does not have never looks bigger than the one above it
+  for (let i = grams.length - 2; i >= 0; i--) { const x = grams[i], up = grams[i + 1]; if (x && up && !x.real) x.c = Math.min(x.c, up.c); }
+  return PICK.map(([lv, name], i) => {
+    const c = grams[i]?.c ?? 0;
     return { lv, name, c, p, f: fat, kcal: p * 4 + c * 4 + fat * 9, used: days.some((d) => d.demand === lv) };
   });
 }
@@ -42,88 +47,76 @@ export function pickDay(i: number, v: Demand) {
   ctx.commit(); ctx.render();
 }
 
-/** The columns grow once per visit; later redraws show them standing. */
-let ran = false;
+/** The next seven days from today, across the week boundary: each day keeps the numbers of its own week. */
+function ahead() {
+  const today = ctx.today();
+  const a = fuelWeek(mondayOf(today)), b = fuelWeek(addDays(mondayOf(today), 7));
+  return { plans: { ...a.plans, ...b.plans }, days: [...a.days, ...b.days].filter((d) => d.date >= today).slice(0, 7) };
+}
+
+export function cycleHero(): string {
+  const { days } = ahead(), first = days[0];
+  if (!first) return '';
+  const top = days.reduce((a, d) => (d.c > a.c ? d : a), first), high = days.filter((d) => d.demand === 'high').length;
+  return photoHero({
+    photo: 'flatlay', pos: '50% 50%', kicker: `Azi, ${CARB_LABEL[first.demand].toLowerCase()}`, title: 'Carb cycling',
+    sub: ctx.get().fuel.mode === 'manual' ? 'Tu alegi zilele, aplicația îți dă macronutrienții.' : 'Carbohidrații urmează antrenamentul.',
+    facts: [[`${n0(days.reduce((a, d) => a + d.c, 0) / 7)} g`, 'media pe zi'], [top.date === first.date ? 'Azi' : dayLong(top.date).split(', ')[0]?.replace(/^./, (c) => c.toUpperCase()) ?? '', 'cea mai mare zi'], [String(high), high === 1 ? 'zi High' : 'zile High']],
+  });
+}
+
+const HOW: [string, string][] = [
+  ['Carbohidrații după efort', 'Cele mai multe în zilele cu sesiuni grele (Lower Body, Upper + Power, alergarea lungă), mai puține în zilele cu efort mediu, cele mai puține în zilele de recuperare (mers, mobilitate). Mănânci carbohidrați pentru munca pe care o ai de făcut.'],
+  ['Săptămâna rămâne aceeași', 'Carb cycling doar mută carbohidrații între zile. Slăbitul vine din deficitul săptămânii, nu din ciclare: meta-analiza lui Gejl și Nybo (2021, 9 studii) nu a găsit niciun avantaj pentru compoziția corporală, iar un studiu din 2026 pe 30 de femei cu obezitate a dat aceeași pierdere de grăsime ca mâncatul egal în fiecare zi. Ce câștigi e calitatea sesiunilor grele și o zi mai ușor de dus.'],
+  ['Ziua High rămâne la mențineri', 'Cea mai mare zi a săptămânii nu trece de caloriile de mențineri; diferența se ia din zilele ușoare, nu se adaugă.'],
+  ['Cui îi folosește', 'Celor cu zile foarte diferite: sesiuni grele cu peste 10 seturi pe grupă, două antrenamente pe zi, forță plus anduranță. Dacă te antrenezi cu cel mult 10 seturi pe grupă sau ți se pare greu să ții trei ținte, o singură țintă zilnică dă același rezultat.'],
+  ['Cântarul minte după o zi High', 'Apa din glicogen apare ca masă slabă la DEXA și pe cântarele cu impedanță.'],
+  ['Proteinele, la fel zilnic', 'Țin masa musculară în deficit; nu se ciclează.'],
+  ['Ziua dinaintea unei zile High', 'Urcă puțin, ca să intri în antrenamentul greu cu glicogenul refăcut.'],
+  ['În ziua de antrenament', 'Carbohidrații se adună în masa dinainte și în cea de după.'],
+];
+
+/** The day read on the chart. */
+let pick = '';
 
 export function cycleTabHtml(): string {
-  const today = ctx.today();
-  // the next seven days from today, across the week boundary: each day keeps the numbers of its own week
-  const a = fuelWeek(mondayOf(today)), b = fuelWeek(addDays(mondayOf(today), 7));
-  const plans = { ...a.plans, ...b.plans };
-  const days = [...a.days, ...b.days].filter((d) => d.date >= today).slice(0, 7);
-  const what = (d: string) => {
-    const p = plans[d];
-    const names = (p?.planned ?? []).filter((x) => x.min >= 10).map((x) => x.name);
-    return names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '') : 'Odihnă';
-  };
-  const avg = Math.round(days.reduce((a, d) => a + d.c, 0) / 7);
-  const count = ORDER.map((k) => [k, days.filter((d) => d.demand === k).length] as const).filter(([, n]) => n);
-  const rows = days.map((d) => `<tr class="${d.date === today ? 'now' : ''}${d.date < today ? ' past' : ''}">
-      <td><b class="cap">${d.date === today ? 'Azi' : esc(dayShort(d.date))}</b><small>${esc(dayLong(d.date).split(', ')[1] ?? '')}</small></td>
-      <td>${demandTag(d.demand)}${d.prefuel ? '<small class="pre">urcat: mâine e HIGH</small>' : ''}<small>${esc(what(d.date))}</small></td>
-      <td class="n"><b>${n0(d.c)}</b><small>g carbo</small></td>
-      <td class="n"><b>${n0(d.kcal)}</b><small>kcal</small></td></tr>`).join('');
-  const s = ctx.get(), manual = s.fuel.mode === 'manual';
-  const week = fuelWeek(mondayOf(today));
-  const lv = levels(week.days);
+  const s = ctx.get(), today = ctx.today(), manual = s.fuel.mode === 'manual';
+  const { days, plans } = ahead();
+  if (!days.some((d) => d.date === pick)) pick = today;
+  const lv = levels(fuelWeek(mondayOf(today)).days);
+  const max = Math.max(1, ...lv.map((x) => x.c));
   /** Monday = 0, so a date lines up with the week template the user edits. */
   const weekdayOf = (d: string) => (new Date(`${d}T12:00:00`).getDay() + 6) % 7;
   /** What the picker shows for an upcoming day: the user's own class in manual mode, otherwise the class the app
-      gave that very day — the same one the wave and the table show, so the screen reads as one. */
+      gave that very day, the same one the chart and the list show, so the screen reads as one. */
   const mine = (d: { date: string; demand: Demand }) =>
     manual ? s.fuel.pattern?.[weekdayOf(d.date)] ?? 'moderate' : d.demand === 'rest' ? 'low' : d.demand;
-  const today7 = days.map((d) => ({ label: d.date === today ? 'AZI' : dayShort(d.date).slice(0, 2).toUpperCase(), c: d.c, kind: d.demand, today: d.date === today }));
-  const hi = days.reduce((a, d) => (d.c > a.c ? d : a), days[0]!);
-  const html = `${head('cycle', 'Carb cycling', manual ? 'Tu alegi zilele. Aplicația îți dă macronutrienții fiecărui tip de zi.' : 'Carbohidrații urmează antrenamentul. Proteinele și grăsimile rămân la fel în fiecare zi.')}
-  <div class="pm${pmIn()}">
-  ${pmHero({ eyebrow: `Azi, ${CARB_LABEL[days[0]!.demand].toLowerCase()}: ${n0(days[0]!.c)} g carbohidrați`, title: 'Valul săptămânii', sub: 'Punctul plin e azi. Culoarea fiecărui punct arată tipul zilei.', art: carbWave(today7), tall: true })}
-  ${pmStats([[String(days[0]!.c), 'g carbo azi'], [String(avg), 'media pe zi'], [hi.date === today ? 'AZI' : dayShort(hi.date).slice(0, 3).toUpperCase(), 'ziua cea mai mare'], [String(count.find(([k]) => k === 'high')?.[1] ?? 0), 'zile HIGH']])}
-  ${(() => {
-    // the one warning an automatic coach must give before a big day: the scale goes up on water, not on fat, and a
-    // user who does not expect it cuts calories in response to glycogen (ICECAP: +0,6 kg after a week at maintenance)
-    const i = days.findIndex((d) => d.demand === 'high');
-    if (i < 0 || i > 2) return '';
-    const when = i === 0 ? 'Azi' : i === 1 ? 'Mâine' : `Poimâine, ${dayLong(days[i]!.date).split(', ')[0]},`;
-    return `<p class="hint pad">${when} e zi HIGH: ${n0(days[i]!.c)} g de carbohidrați. A doua zi cântarul urcă de obicei cu 1–2 kg: fiecare gram de glicogen ține 3–4 g de apă. Nu e grăsime; nu tăia nimic pentru ea și așteaptă 3–4 zile până judeci cântarul.</p>`;
-  })()}
-  ${pmSect('Macronutrienți pe tip de zi')}
-  <section class="card">
-    ${fuelBars(lv.map((x) => ({ name: x.name, kind: x.lv, c: x.c, kcal: x.kcal, used: x.used })))}
-    <p class="hint">În fiecare zi la fel: ${n0(lv[0]!.p)} g proteine, ${n0(lv[0]!.f)} g grăsimi. Se mută doar carbohidrații, iar săptămâna are exact caloriile planului, așa că valorile se reechilibrează după câte zile HIGH, MEDIUM și LOW alegi.</p>
-  </section>
-  <section class="card"><h2>Zilele tale</h2>
-    ${days.map((d) => { const i = weekdayOf(d.date); const cur = mine(d); return `<div class="pick-row${d.date === today ? ' now' : ''}"><span>${d.date === today ? 'Azi' : esc(WEEK[i]!)}</span><div class="seg small">${PICK.map(([v, l]) => `<button data-cyc="day" data-i="${i}" data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`; }).join('')}
-    <p class="hint">Aceleași șapte zile ca sus, în aceeași ordine. ${manual ? 'Alegerea ta se aplică în fiecare săptămână în ziua aceea, de azi înainte; zilele trecute rămân cum au fost.' : 'Acum alege aplicația, după antrenamente. Cum atingi o zi, treci pe alegerea ta.'}</p>
-    ${manual ? '<button class="ghost wide" data-cyc="auto">Lasă aplicația să aleagă după antrenamente</button>' : ''}
-  </section>
-  ${pmSect('Valul, în mișcare')}
-  <div class="hero-stage" aria-hidden="true"><canvas class="hero-cv" data-kind="carbs" data-j="${esc(JSON.stringify({ c: days.map((d) => d.c), d: days.map((d) => (d.date === today ? 'AZI' : dayShort(d.date).slice(0, 2).toUpperCase())), t: days.map((d) => d.demand), now: 0, intro: !ran }))}"></canvas></div>
-  ${pmSect('Următoarele 7 zile')}
-  <section class="card cyc-card"><table class="cyc-t">
-    <thead><tr><th>Ziua</th><th>Tipul zilei</th><th class="n">Carbo</th><th class="n">Calorii</th></tr></thead>
-    <tbody>${rows}</tbody></table>
-    <p class="hint">${`În fiecare zi: ${n0(days[0]!.p)} g proteine, ${n0(days[0]!.f)} g grăsimi. Media carbohidraților: ${avg} g pe zi. Fiecare săptămână, de luni până duminică, are exact carbohidrații și caloriile planului. ${count.map(([k, n]) => `${n} ${k === 'high' ? 'HIGH' : k === 'moderate' ? 'MODERATE' : k === 'low' ? 'LOWER' : 'RECOVERY'}`).join(', ')}.`}</p>
-  </section>
-  ${pmSect('Cum se face corect')}
-  <section class="card">
-    <p><b>Carbohidrații după efort.</b> Cele mai multe în zilele cu sesiuni grele (Lower Body, Upper + Power, alergarea lungă), mai puține în zilele cu efort mediu, cele mai puține în zilele de recuperare (mers, mobilitate). Principiul „fuel for the work required”: mănânci carbohidrați pentru munca pe care o ai de făcut.</p>
-    <p><b>Săptămâna rămâne aceeași.</b> Carb cycling-ul doar mută carbohidrații între zile. Slăbitul vine din deficitul săptămânii, nu din ciclare: meta-analiza lui Gejl și Nybo (2021, 9 studii) nu a găsit niciun avantaj pentru compoziția corporală, iar un studiu din 2026 pe 30 de femei cu obezitate a dat aceeași pierdere de grăsime ca mâncatul egal în fiecare zi. Ce câștigi e calitatea sesiunilor grele și o zi mai ușor de dus.</p>
-    <p><b>Ziua HIGH rămâne la mențineri.</b> Cea mai mare zi a săptămânii nu trece de caloriile de mențineri; diferența se ia din zilele ușoare, nu se adaugă.</p>
-    <p><b>Cui îi folosește.</b> Celor cu zile foarte diferite: sesiuni grele cu peste 10 seturi pe grupă, două antrenamente pe zi, forță plus anduranță. Dacă te antrenezi cu cel mult 10 seturi pe grupă sau ți se pare greu să ții trei ținte, o singură țintă zilnică dă același rezultat.</p>
-    <p><b>Cântarul și impedanța mint după o zi HIGH.</b> Apa din glicogen apare ca masă slabă la DEXA și pe cântarele cu impedanță.</p>
-    <p><b>Proteinele la fel, zilnic.</b> Țin masa musculară în deficit; nu se ciclează.</p>
-    <p><b>Ziua dinaintea unei zile HIGH urcă puțin</b>, ca să intri în antrenamentul greu cu glicogenul refăcut.</p>
-    <p><b>În ziua de antrenament</b>, carbohidrații se adună în masa dinainte și în cea de după.</p>
-    <button class="ghost wide" data-tab="fuel" data-sub="carbs">Calendar, factori și setări</button>
-  </section></div>`;
-  ran = true;
-  return html;
+  // the one warning an automatic coach must give before a big day: the scale goes up on water, not on fat, and a
+  // user who does not expect it cuts calories in response to glycogen (ICECAP: +0,6 kg after a week at maintenance)
+  const at = days.findIndex((d) => d.demand === 'high'), big = days[at];
+  const when = at === 0 ? 'Azi' : at === 1 ? 'Mâine' : `Poimâine, ${big ? dayLong(big.date).split(', ')[0] : ''},`;
+  return `${carbChart(days, pick, 'data-cyc="pick"')}
+  ${big && at <= 2 ? `<p class="coach">${when} e zi High: ${n0(big.c)} g de carbohidrați. A doua zi cântarul urcă de obicei cu 1–2&nbsp;kg, doar apă.</p><p class="hint">Fiecare gram de glicogen ține 3–4 g de apă. Nu e grăsime: nu tăia nimic pentru ea și așteaptă 3–4 zile până judeci cântarul.</p>` : ''}
+  ${sect('Trei feluri de zi')}
+  <div class="glasses">${lv.map((x) => `<div class="${x.used || !lv.some((y) => y.used) ? '' : 'off'}">${cup(`kind-${x.lv}`, x.c / max, 'c')}<b>${x.c}<small> g</small></b><h3>${x.name}</h3><small>${nb(n0(x.kcal), 'kcal')}</small></div>`).join('')}</div>
+  <p class="hint">Proteinele (${n0(lv[0]?.p ?? 0)} g) și grăsimile (${n0(lv[0]?.f ?? 0)} g) sunt la fel în fiecare zi. Se mută doar carbohidrații, iar săptămâna are exact caloriile planului: valorile se reechilibrează după câte zile din fiecare fel ai.</p>
+  ${sect('Următoarele 7 zile')}
+  <div class="drs">${days.map((d) => { const p = plans[d.date]; return p ? dayRow(d, p, today, 'data-cyc="open"') : ''; }).join('')}</div>
+  ${sect('Alege tu zilele')}
+  <p class="hint">${manual ? 'Alegerea ta se aplică în fiecare săptămână în ziua aceea, de azi înainte. Zilele trecute rămân cum au fost.' : 'Acum alege aplicația, după antrenamente. Cum atingi o zi, treci pe alegerea ta.'}</p>
+  <div class="pick-rows">${days.map((d) => { const i = weekdayOf(d.date), cur = mine(d); return `<div><span>${d.date === today ? 'Azi' : esc(WEEK[i] ?? dayShort(d.date))}</span><div class="seg">${PICK.map(([v, l]) => `<button data-cyc="day" data-i="${i}" data-v="${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div></div>`; }).join('')}</div>
+  ${manual ? '<button class="ghost wide" data-cyc="auto">Lasă aplicația să aleagă după antrenamente</button>' : ''}
+  ${sect('Cum funcționează')}
+  <div class="folds">${HOW.map(([t, x]) => `<details class="sub"><summary>${t}</summary><p class="hint">${x}</p></details>`).join('')}</div>
+  <button class="ghost wide" data-tab="fuel" data-sub="carbs">Calendar, factori și setări</button>`;
 }
 
 export function cycleAction(el: HTMLElement): boolean {
   const a = el.dataset['cyc'];
   if (a == null) return false;
-  if (a === 'day') pickDay(Number(el.dataset['i']), el.dataset['v'] as Demand);
+  if (a === 'pick') { pick = el.dataset['v'] ?? ''; ctx.render(); }
+  if (a === 'open') openDay(el.dataset['v'] ?? '', 'cicl');
+  if (a === 'day') { const v = PICK.find(([k]) => k === el.dataset['v']); if (v) pickDay(Number(el.dataset['i']), v[0]); }
   if (a === 'auto') { const s = ctx.get(); s.fuel.mode = 'auto'; s.fuel.sig = ''; ctx.commit(); ctx.render(); }
   return true;
 }

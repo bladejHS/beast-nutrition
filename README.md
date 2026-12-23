@@ -2,7 +2,7 @@
 
 (formerly BEAST NUTRITION; renamed 2026-11-20. Repo, URL and storage keys keep the old name so data stays.)
 
-Nutrition tracker built on the method of *Fat Loss Forever* (Layne Norton, Peter Baker). Runs in the browser, data in localStorage.
+Nutrition tracker built on the nutrition chapters of *The Muscle Ladder* (Jeff Nippard). Runs in the browser, data in localStorage.
 
 `src/logic/calc.ts` and `review.ts` hold the book method. Carb cycling, meal planning, fasting and the rest sit on top and never change those numbers.
 

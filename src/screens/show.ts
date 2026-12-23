@@ -1,83 +1,95 @@
-/* Show pieces (2026-11-16, the user: "adaugă tot"): the perfect day, the weighing as a reveal, a trophy every 5 kg
-   with a poster, the body's transformation, and a title card when the diet enters a new chapter (deficit, diet
-   break, maintenance, reverse). Decoration over facts the app already has; with reduced motion the entrances are
-   short and the sound stays off. Nothing here changes a number of the plan. */
-import { ctx, esc, n0, n1 } from '../app.ts';
-import { haptic } from './motion.ts';
+/* The moments (2026-11-16, the user: "adaugă tot"): the perfect day, the weighing as a reveal, a medal every 5 kg with
+   a poster, the body's transformation, and a title card when the diet enters a new chapter (deficit, diet break,
+   maintenance, reverse). The liquid of Acasă rises behind them. Decoration over facts the app already has; with
+   reduced motion they simply appear. Nothing here changes a number of the plan. */
+import { afterRender, ctx, esc, n0, n1 } from '../app.ts';
+import { haptic, still } from './motion.ts';
 import { isBreakWeek, type DayTarget } from '../logic/calc.ts';
 import { addDays } from '../logic/review.ts';
 import { dayMeals, totals } from '../logic/store.ts';
 import { runOf } from '../logic/habits.ts';
 import { onTarget } from '../logic/target.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
+import { glassBind, glassFrom, glassHtml } from './glass.ts';
+import { photo } from './hero.ts';
+import { orb, sect } from './parts.ts';
 import { savePoster, type PosterData } from './poster.ts';
 import { dayFuel } from './state.ts';
 
-const BASE = import.meta.env.BASE_URL;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const kg1 = (v: number) => n1(v).replace(/,0$/, '');
 
 function store(key: string): string { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } }
 function keep(key: string, v: string) { try { localStorage.setItem(key, v); } catch { /* storage blocked */ } }
 
-/* ---------- sound: a drum roll and a hit, made on the spot ---------- */
+/* ---------- three notes for a medal, made on the spot ---------- */
 
 let ac: AudioContext | null = null;
 /** Must run inside the tap (iOS opens audio only there). */
 export function audioOn() {
-  try {
-    ac ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    void ac.resume();
-  } catch { ac = null; }
+  try { ac ??= new AudioContext(); void ac.resume(); } catch { ac = null; }
 }
 function chime() {
   if (!ac) return;
-  [0, 0.12, 0.24].forEach((at, i) => {
-    const o = ac!.createOscillator(), g = ac!.createGain(), t = ac!.currentTime + at;
+  const to = ac;
+  [784, 988, 1319].forEach((hz, i) => {
+    const o = to.createOscillator(), g = to.createGain(), at = to.currentTime + i * 0.12;
     o.type = 'triangle';
-    o.frequency.value = [784, 988, 1319][i]!;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-    o.connect(g).connect(ac!.destination);
-    o.start(t);
-    o.stop(t + 1);
+    o.frequency.value = hz;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.18, at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+    o.connect(g).connect(to.destination);
+    o.start(at);
+    o.stop(at + 1);
   });
 }
 
-/* ---------- the ceremony overlay ---------- */
+/* ---------- the overlay every moment stands on ---------- */
 
-
-export function ceremony(o: { kicker: string; title: string; word: string; mark: string; gold?: boolean; poster?: PosterData; ms?: number }) {
+/** Fills the screen until a tap, Escape or its time is up. `level`: how high the liquid behind it rises. */
+function moment(o: { cls: string; html: string; ms: number; level?: number; from?: number; done?: () => void }): HTMLElement {
   const el = document.createElement('div');
-  el.className = `bn-cel${o.gold ? ' gold' : ''}`;
-  el.setAttribute('role', 'status');
-  el.innerHTML = `<canvas class="bn-cel-fx" aria-hidden="true"></canvas><i class="bn-cel-rays" aria-hidden="true"></i>
-    <div class="bn-cel-core"><div class="bn-cel-mark" aria-hidden="true">${o.mark}</div>
-      <p class="bn-cel-k">${esc(o.kicker)}</p><h2 class="bn-cel-t">${esc(o.title)}</h2><p class="bn-cel-w">${esc(o.word)}</p>
-      ${o.poster ? '<button class="primary bn-cel-p" data-cel-poster>Salvează posterul</button>' : ''}</div>
-    <p class="bn-cel-tap">Atinge ca să închizi</p>`;
-  document.body.appendChild(el);
-  let timer = 0;
+  el.className = `mo ${o.cls}`;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.tabIndex = -1;
+  el.innerHTML = `${o.level == null ? '' : glassHtml('moment', o.level)}${o.html}<p class="mo-tap" data-dry>Atinge ca să închizi</p>`;
+  document.body.append(el);
+  const back = document.activeElement;
+  el.focus({ preventScroll: true });
+  afterRender(el, true);
+  if (o.level != null) { glassFrom('moment', o.from ?? 0); glassBind(el, true); }
   const close = () => {
     if (el.classList.contains('out')) return;
     el.classList.add('out');
     clearTimeout(timer);
-    window.setTimeout(() => el.remove(), 480);
-    // the dock turns gold for a while (main.ts)
-    dispatchEvent(new Event('bn:gold'));
+    removeEventListener('keydown', key);
+    if (back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true });
+    window.setTimeout(() => el.remove(), 420);
+    o.done?.();
   };
+  const key = (ev: KeyboardEvent) => { if (ev.key === 'Escape' || ev.key === 'Enter') close(); };
+  const timer = window.setTimeout(close, o.ms);
+  addEventListener('keydown', key);
   el.addEventListener('click', (ev) => {
-    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-cel-poster]');
-    if (!b) { close(); return; }
-    clearTimeout(timer);
+    const b = ev.target instanceof Element ? ev.target.closest('button') : null;
+    if (!b) close(); else clearTimeout(timer);
+  });
+  return el;
+}
+
+export function ceremony(o: { kicker: string; title: string; word: string; mark: string; poster?: PosterData; ms?: number }) {
+  const el = moment({
+    cls: 'cel', ms: o.ms ?? (o.poster ? 12000 : 5200), level: 0.52, done: () => dispatchEvent(new Event('bn:gold')),
+    html: `<div class="mo-c"><div class="mo-m" aria-hidden="true">${o.mark}</div><p data-dry>${esc(o.kicker)}</p><h2 data-dry>${esc(o.title)}</h2><p data-dry>${esc(o.word)}</p>${o.poster ? '<button class="ghost">Salvează posterul</button>' : ''}</div>`,
+  });
+  const poster = o.poster, b = el.querySelector('button');
+  if (poster && b) b.addEventListener('click', () => {
     b.disabled = true;
     b.textContent = 'Pregătesc posterul…';
-    void savePoster(o.poster!).finally(() => { b.disabled = false; b.textContent = 'Salvează posterul'; });
+    void savePoster(poster).finally(() => { b.disabled = false; b.textContent = 'Salvează posterul'; });
   });
-  timer = window.setTimeout(close, o.ms ?? (o.poster ? 12000 : 5200));
   chime();
-  // 2026-11-28 (motion guidelines): no particles; the card, the chime and a success haptic are the celebration
   haptic('success');
 }
 
@@ -94,7 +106,8 @@ export function perfectStreak(): number {
   return runOf(ctx.today(), isPerfect);
 }
 
-const PLATE = `<svg viewBox="0 0 120 120" class="bn-plate"><circle cx="60" cy="60" r="50" class="pl-o"/><circle cx="60" cy="60" r="36" class="pl-i"/><path d="M42 61l12 12 25-27" class="pl-ck"/></svg>`;
+/** The empty plate: everything the day asked for was eaten. */
+const PLATE = `<svg viewBox="0 0 120 120" class="mo-plate"><circle cx="60" cy="60" r="56" fill="#e6dbd0"/><circle cx="60" cy="60" r="43" fill="#f3ebe3" stroke="#d8cabe"/><path d="m42 61 12.5 12.5L80 46" pathLength="1"/></svg>`;
 
 /** Called with the day's numbers on each render of Azi: the first time today becomes perfect, the stamp. */
 export function perfectCheck(d: string, sum: { kcal: number; p: number }, t: DayTarget) {
@@ -112,11 +125,11 @@ export function perfectCheck(d: string, sum: { kcal: number; p: number }, t: Day
 export function startKg(): number | null {
   const s = ctx.get();
   const first = Object.keys(s.weights).sort()[0];
-  return first ? s.weights[first]! : null;
+  return first ? s.weights[first] ?? null : null;
 }
 export const trendNow = () => {
   const s = ctx.get();
-  return weightTrend(s.weights, trendAlpha(s.plan!.phase)).at(-1)?.trend ?? null;
+  return s.plan ? weightTrend(s.weights, trendAlpha(s.plan.phase)).at(-1)?.trend ?? null : null;
 };
 /** Kilos off the start, by the trend (the scale's water does not hand out trophies). */
 export function lostKg(): number {
@@ -124,9 +137,9 @@ export function lostKg(): number {
   return a != null && b != null ? Math.max(0, a - b) : 0;
 }
 
-export const TROPHY = (label: string, cls = '') => `<svg viewBox="0 0 100 110" class="bn-tr ${cls}"><path class="tr-c" d="M24 10h52v22c0 17-11 30-26 30S24 49 24 32Z"/><path class="tr-h" d="M24 18H10c0 14 6 22 16 23M76 18h14c0 14-6 22-16 23"/><path class="tr-s" d="M44 62h12v14H44z"/><path class="tr-b" d="M30 78h40l4 14H26Z"/><text x="50" y="40">${label}</text></svg>`;
+const medal = (k: number, f: number, won: boolean) => orb(`md-${k}`, won ? 1 : f, false, `<b>−${k}</b>`);
 
-/** The shelf on Azi: the trophies won and the next one filling up, up to the goal. */
+/** The medals won and the next one filling up, up to the goal. */
 export function trophyShelf(): string {
   const s = ctx.get();
   const start = startKg();
@@ -134,18 +147,40 @@ export function trophyShelf(): string {
   const lost = lostKg();
   const toGoal = s.goal ? Math.max(5, start - s.goal.kg) : 30;
   const n = Math.min(10, Math.max(1, Math.ceil(toGoal / 5)));
-  const won = Math.floor(lost / 5);
-  const items = Array.from({ length: n }, (_, i) => {
-    const k = (i + 1) * 5;
-    const f = i < won ? 1 : i === won ? (lost - won * 5) / 5 : 0;
-    return `<li class="${i < won ? 'won' : i === won ? 'next' : ''}" style="--f:${f.toFixed(3)}">${TROPHY(`-${k}`)}<span>${i < won ? 'Câștigat' : i === won ? `${kg1(Math.max(0, k - lost))} kg` : `-${k} kg`}</span></li>`;
-  }).join('');
-  return `<section class="shelf" aria-label="Trofee: ${won} din ${n}"><div class="shelf-h"><b>Trofee</b><span>${kg1(lost)} kg de la start · unul la fiecare 5 kg</span></div><ol>${items}</ol></section>`;
+  const won = Math.min(n, Math.floor(lost / 5));
+  return `<section class="medals" aria-label="Trofee: ${won} din ${n}">${sect('Trofee', `${won} din ${n}`)}
+    <p class="hint">Unul la fiecare 5 kg. Ai slăbit ${kg1(lost)} kg de la prima cântărire.</p>
+    <ol>${Array.from({ length: n }, (_, i) => {
+      const k = (i + 1) * 5, on = i < won, next = i === won;
+      const inner = `${medal(k, next ? (lost - won * 5) / 5 : 0, on)}<span>${on ? 'Câștigat' : next ? `mai ai ${kg1(Math.max(0, k - lost))} kg` : `la ${kg1(start - k)} kg`}</span>`;
+      return on ? `<li class="won"><button data-md="${k}">${inner}</button></li>` : `<li class="${next ? 'next' : ''}">${inner}</li>`;
+    }).join('')}</ol></section>`;
+}
+
+/** The day the trend passed the trophy: one won long ago keeps its own numbers. */
+function trophyDay(k: number): { date: string; kg: number; days: number } {
+  const s = ctx.get(), start = startKg() ?? 0, today = ctx.today();
+  const points = s.plan ? weightTrend(s.weights, trendAlpha(s.plan.phase)) : [];
+  const hit = points.find((p) => start - p.trend >= k), date = hit?.date ?? today, first = points[0]?.date ?? date;
+  return { date, kg: hit?.trend ?? trendNow() ?? start, days: Math.max(1, Math.round((Date.parse(date) - Date.parse(first)) / 864e5)) };
 }
 
 function trophyPoster(k: number): PosterData {
-  const start = startKg()!, now = trendNow()!;
-  return { kicker: 'Trofeu', title: `-${k} kg`, by: 'Prin disciplină', name: 'NUTRIX', stats: [{ v: kg1(start), label: 'Start', unit: 'kg' }, { v: kg1(now), label: 'Acum', unit: 'kg' }, { v: kg1(start - now), label: 'Pierdute', unit: 'kg' }], date: new Date().toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }) };
+  const at = trophyDay(k);
+  return {
+    big: `−${k}`, unit: 'kg', word: 'de la prima cântărire',
+    facts: [['La început', `${kg1(startKg() ?? 0)} kg`], ['La trofeu', `${kg1(at.kg)} kg`], ['Timp', at.days === 1 ? 'o zi' : `${at.days} ${at.days % 100 > 0 && at.days % 100 < 20 ? 'zile' : 'de zile'}`]],
+    date: new Date(`${at.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }),
+  };
+}
+
+/** A medal already won, tapped: the same moment again, with its picture to keep. */
+export function showAction(el: HTMLElement): boolean {
+  const k = Number(el.dataset['md']);
+  if (!k) return false;
+  audioOn();
+  ceremony({ kicker: 'Trofeu', title: `−${k} kg`, word: `Câștigat pe ${new Date(`${trophyDay(k).date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })}.`, mark: medal(k, 1, true), poster: trophyPoster(k) });
+  return true;
 }
 
 /** After a weighing: a ceremony for each trophy the trend has just passed. The first run only records them. */
@@ -155,7 +190,7 @@ export function trophyCheck(delay: number) {
   keep('bn:trophies', String(won));
   if (had === '' || won <= Number(had)) return;
   const k = won * 5;
-  window.setTimeout(() => ceremony({ kicker: 'Trofeu nou', title: `-${k} kg`, word: `${k} kilograme jos de la prima cântărire. Următorul la -${k + 5}.`, mark: TROPHY(`-${k}`, 'big'), gold: true, poster: trophyPoster(k) }), delay);
+  window.setTimeout(() => ceremony({ kicker: 'Trofeu nou', title: `−${k} kg`, word: `${k} kilograme jos de la prima cântărire. Următorul la −${k + 5} kg.`, mark: medal(k, 1, true), poster: trophyPoster(k) }), delay);
 }
 
 /** Records the trophies already won, so updating the app does not hand them out again. */
@@ -163,43 +198,34 @@ export function trophyInit() { if (store('bn:trophies') === '' && startKg() != n
 
 /* ---------- the weighing as a reveal ---------- */
 
-/** After "Salvează" on the weighing: a drum roll, the number lands, then what it means. */
-export function weighReveal(kg: number, beforeTrend: number | null) {
+/** After "Salvează" on the weighing: the number runs from the last trend to today's weighing and lands, then what it
+ *  means. The liquid behind it is the way still left. `after` runs as it goes, with the screen under it. */
+export function weighReveal(kg: number, beforeTrend: number | null, after: () => void) {
   const s = ctx.get();
+  if (!s.plan) { after(); return; }
   const start = startKg();
-  const points = weightTrend(s.weights, trendAlpha(s.plan!.phase));
+  const points = weightTrend(s.weights, trendAlpha(s.plan.phase));
   const now = points.at(-1)?.trend ?? kg;
   const weekAgo = points.filter((p) => p.date <= addDays(ctx.today(), -7)).at(-1)?.trend ?? null;
   const week = weekAgo != null ? now - weekAgo : beforeTrend != null ? now - beforeTrend : null;
   const lost = start != null ? Math.max(0, start - now) : 0;
-  const down = week != null && week < -0.05;
-  const el = document.createElement('div');
-  el.className = 'weigh';
-  el.setAttribute('role', 'status');
-  el.innerHTML = `<i class="weigh-glow" aria-hidden="true"></i>
-    <div class="weigh-core"><p class="weigh-k">Cântărirea de azi</p>
-      <b class="weigh-n"><span id="wn">${calm() ? kg1(kg) : '000,0'}</span><small>kg</small></b>
-      <div class="weigh-l">
-        ${lost > 0.05 ? `<p class="weigh-a"><b>−<span id="wl">${kg1(lost)}</span> kg</b> de la start</p>` : ''}
-        ${week != null ? `<p class="weigh-w ${down ? 'down' : 'up'}"><i aria-hidden="true">${down ? '▼' : '▲'}</i>${down ? `${kg1(Math.abs(week))} kg în ultima săptămână` : Math.abs(week) < 0.05 ? 'Stabil față de săptămâna trecută' : `+${kg1(week)} kg pe tendință: apa și sarea mișcă cântarul, contează media.`}</p>` : ''}
-        <p class="weigh-t">Tendința: ${kg1(now)} kg</p>
-      </div></div>
-    <p class="bn-cel-tap">Atinge ca să închizi</p>`;
-  document.body.appendChild(el);
-  const close = () => { if (el.classList.contains('out')) return; el.classList.add('out'); window.setTimeout(() => el.remove(), 480); dispatchEvent(new Event('bn:weigh')); };
-  el.addEventListener('click', close);
-  window.setTimeout(close, 3200);
+  const goal = s.goal?.kg ?? (start ?? kg) - 10;
+  const way = (v: number) => Math.max(0.06, Math.min(0.9, ((v - goal) / Math.max(1, (start ?? kg) - goal)) * 0.8 + 0.08));
+  const el = moment({
+    cls: 'weigh', ms: 3600, level: way(now), from: way(beforeTrend ?? now), done: () => { after(); dispatchEvent(new Event('bn:weigh')); },
+    html: `<div class="mo-c"><p data-dry>Cântărirea de azi</p><b class="weigh-n"><span>${n1(kg)}</span><small>kg</small></b><div class="weigh-l" data-dry>
+      ${lost > 0.05 ? `<h2>−${kg1(lost)} kg de la start</h2>` : ''}
+      ${week != null ? `<p>${week < -0.05 ? `Cu ${kg1(Math.abs(week))} kg mai jos în ultima săptămână.` : Math.abs(week) < 0.05 ? 'Stabil față de săptămâna trecută.' : `+${kg1(week)} kg pe tendință: apa și sarea mișcă cântarul, contează media.`}</p>` : ''}
+      <p>Tendința e la ${kg1(now)} kg.</p></div></div>`,
+  });
   haptic('success');
-  if (calm()) { el.classList.add('shown'); return; }
-  // 2026-11-28 (motion guidelines): no slot machine and no drum roll; the number runs from the last trend to today's
-  // weighing in 650 ms, eased, then settles
-  const n = el.querySelector('#wn')!;
-  const from = beforeTrend ?? kg;
-  const t0 = performance.now();
+  const n = el.querySelector('.weigh-n span');
+  if (still() || !n) return;
+  const from = beforeTrend ?? kg, t0 = performance.now();
   const run = (t: number) => {
-    const k = Math.min(1, (t - t0) / 650), e = 1 - (1 - k) ** 3;
-    n.textContent = kg1(from + (kg - from) * e);
-    if (k < 1) requestAnimationFrame(run); else el.classList.add('shown');
+    const k = Math.min(1, (t - t0) / 900), e = 1 - (1 - k) ** 3;
+    n.textContent = n1(from + (kg - from) * e);
+    if (k < 1) requestAnimationFrame(run);
   };
   requestAnimationFrame(run);
 }
@@ -231,17 +257,15 @@ export function transformCard(): string {
   const months = new Map<string, number[]>();
   for (const [d, v] of Object.entries(s.weights).sort()) months.set(d.slice(0, 7), [...(months.get(d.slice(0, 7)) ?? []), v]);
   const avg = [...months.entries()].slice(-8).map(([m, v]) => ({ m, kg: v.reduce((a, x) => a + x, 0) / v.length }));
-  const hi = Math.max(start, ...avg.map((x) => x.kg)), lo = Math.min(goal, ...avg.map((x) => x.kg));
-  const name = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('ro-RO', { month: 'short' }).replace('.', '');
-  return `<section class="card trans"><h2>Transformarea</h2>
-    <div class="trans-figs">
+  const name = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
+  return `<section class="trans">${sect('Transformarea', `${n0((1 - b) * 100)}% din drum`)}
+    <div class="figs">
       <div>${figure(1, 'was')}<b>${kg1(start)}</b><span>Start</span></div>
-      <div class="now">${figure(b, 'is')}<b>${kg1(now)}</b><span>Acum</span></div>
+      <div>${figure(b, 'is')}<b>${kg1(now)}</b><span>Acum</span></div>
       <div>${figure(0, 'goal')}<b>${kg1(goal)}</b><span>Ținta</span></div>
     </div>
-    <div class="trans-bar"><i style="--f:${(1 - b).toFixed(3)}"></i></div>
-    <p class="hint">${n0((1 - b) * 100)}% din drum. Silueta urmează tendința greutății, nu cântarul unei singure dimineți.</p>
-    ${avg.length > 1 ? `<div class="trans-m">${avg.map((x) => `<div><i style="--h:${((x.kg - lo) / Math.max(1, hi - lo)).toFixed(3)}"></i><b>${kg1(x.kg)}</b><span>${name(x.m)}</span></div>`).join('')}</div><p class="hint">Media fiecărei luni.</p>` : ''}
+    <p class="hint">Silueta urmează tendința greutății, nu cântarul unei singure dimineți.</p>
+    ${avg.length > 1 ? `<details class="sub"><summary>Media fiecărei luni</summary>${avg.map((x) => `<div class="line"><span>${name(x.m)}</span><b>${kg1(x.kg)} kg</b></div>`).reverse().join('')}</details>` : ''}
   </section>`;
 }
 
@@ -255,6 +279,9 @@ const CHAPTER: Record<string, [string, string]> = {
   lean: ['Masă curată', 'Un surplus mic, de 5–10%: greutatea urcă încet, cu 0,5–1% pe lună.'],
   bulk: ['Masă standard', 'Un surplus de 10–20%: greutatea urcă cu 1–1,5% pe lună, cu puțină grăsime pe lângă mușchi.'],
 };
+
+/** The user's own photos, one for each chapter. */
+const CHAPTER_PHOTO: Record<string, string> = { cut: 'steak', break: 'berries', maintain: 'plate', recomp: 'prep', lean: 'bowl', bulk: 'burger' };
 
 /** Once per chapter: when the diet's phase changes, or a diet break starts or ends, a title card. */
 let waiting = false;
@@ -270,14 +297,5 @@ export function chapterCheck() {
   keep('bn:chapter', key);
   const [title, what] = CHAPTER[k] ?? ['', ''];
   if (!title) return;
-  const el = document.createElement('div');
-  el.className = `bn-chap ch-${k}`;
-  el.setAttribute('role', 'status');
-  el.innerHTML = `<i class="bn-chap-flood" aria-hidden="true"></i><i class="bn-cel-rays" aria-hidden="true"></i>
-    <div class="bn-chap-core"><img src="${BASE}splash/umbra.webp" alt="" width="680" height="801"><p class="bn-cel-k">Capitol nou</p><h2 class="bn-chap-t">${esc(title)}</h2><p class="bn-cel-w">${esc(what)}</p></div>
-    <p class="bn-cel-tap">Atinge ca să începi</p>`;
-  document.body.appendChild(el);
-  const close = () => { if (el.classList.contains('out')) return; el.classList.add('out'); window.setTimeout(() => el.remove(), 480); };
-  el.addEventListener('click', close);
-  window.setTimeout(close, 6500);
+  moment({ cls: 'chap', ms: 7000, html: `<img src="${photo(CHAPTER_PHOTO[k] ?? 'flatlay')}" alt=""><div class="mo-c"><p>Capitol nou</p><h2>${esc(title)}</h2><p>${esc(what)}</p></div>` });
 }

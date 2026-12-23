@@ -1,5 +1,6 @@
 /* What the screens share: state access, number formats, and the one motion applied after each render. */
 import type { State } from './logic/store.ts';
+import { whenSeen } from './screens/motion.ts';
 
 export type Tab = 'azi' | 'mese' | 'cicl' | 'cook' | 'fuel' | 'corp' | 'plan' | 'post' | 'glp1' | 'pept' | 'cjc' | 'chal' | 'supl' | 'rxv' | 'carte';
 
@@ -36,49 +37,53 @@ export const dayLong = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateStri
 const bars = new Map<string, number>();
 const counts = new Map<string, number>();
 
-/** A number that runs from its last value to the new one (data-count, data-to; data-fmt="1" keeps one decimal). */
-function countUp(el: HTMLElement, calm: boolean) {
-  const key = el.dataset['count']!, to = Number(el.dataset['to']), dec = el.dataset['fmt'] === '1';
-  const from = ctx.fresh ? 0 : counts.get(key) ?? to;
+/** A number that runs from its last value to the new one (data-count, data-to; data-fmt="1" keeps one decimal). Seen for
+ *  the first time it starts at 0, or at `data-from`: kilograms and centimetres come from where the user began. */
+function countUp(el: HTMLElement, fresh: boolean, calm: boolean) {
+  const key = el.dataset['count'] ?? '', to = Number(el.dataset['to']), dec = el.dataset['fmt'] === '1';
+  const from = fresh ? Number(el.dataset['from'] ?? 0) : counts.get(key) ?? to;
   counts.set(key, to);
   const show = (v: number) => { el.textContent = dec ? n1(v) : n0(v); };
   if (calm || from === to) { show(to); return; }
-  const t0 = performance.now(), dur = 700;
-  const step = (now: number) => {
-    const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
-    show(from + (to - from) * e);
-    if (k < 1 && el.isConnected) requestAnimationFrame(step);
+  const run = () => {
+    const t0 = performance.now(), dur = 700;
+    const step = (now: number) => {
+      const k = Math.min(1, Math.max(0, now - t0) / dur), e = 1 - (1 - k) ** 3;
+      show(from + (to - from) * e);
+      if (k < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  show(from);
+  if (fresh) whenSeen(el, run); else run();
 }
 
-/** A bar moves from its last value, so logging food shows what changed. Nothing else animates on a render. */
-export function afterRender(root: HTMLElement) {
+/** Bars, levels and rings move from their last value, so logging food shows what changed. `first`: what is seen for the
+ *  first time starts empty and fills once it is on the screen. */
+export function afterRender(root: HTMLElement, first: boolean | ((el: Element) => boolean) = ctx.fresh) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  root.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => countUp(el, calm));
-  // rings: a circle with pathLength 100, drawn from its last value (data-ring, data-to 0–1)
+  const isNew = typeof first === 'function' ? first : () => first;
+  root.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => countUp(el, isNew(el), calm));
+  const moves: { el: HTMLElement | SVGElement; play: () => void }[] = [];
+  const from = (el: Element, key: string, to: number) => { const was = isNew(el) ? 0 : bars.get(key) ?? to; bars.set(key, to); return calm ? to : was; };
+  // rings: a circle with pathLength 100 (data-ring, data-to 0–1)
   root.querySelectorAll<SVGCircleElement>('[data-ring]').forEach((el) => {
-    const key = `ring:${el.dataset['ring']!}`, to = Number(el.dataset['to']);
-    const from = ctx.fresh ? 0 : bars.get(key) ?? to;
-    bars.set(key, to);
+    const to = Number(el.dataset['to']), was = from(el, `ring:${el.dataset['ring'] ?? ''}`, to);
     const off = (v: number) => `${(100 - v * 100).toFixed(2)}`;
-    if (calm || from === to) { el.style.strokeDashoffset = off(to); return; }
+    el.style.strokeDashoffset = off(was);
+    if (was === to) return;
     el.style.transition = 'none';
-    el.style.strokeDashoffset = off(from);
-    void el.getBoundingClientRect();
-    el.style.transition = '';
-    el.style.strokeDashoffset = off(to);
+    moves.push({ el, play: () => { el.style.transition = ''; el.style.strokeDashoffset = off(to); } });
   });
   root.querySelectorAll<HTMLElement>('[data-bar]').forEach((el) => {
-    const key = el.dataset['bar']!, to = Number(el.dataset['to']);
+    const to = Number(el.dataset['to']), was = from(el, el.dataset['bar'] ?? '', to);
     const scale = el.dataset['axis'] === 'y' ? 'scaleY' : 'scaleX';
-    const from = ctx.fresh ? 0 : bars.get(key);
-    bars.set(key, to);
-    if (calm || from == null || from === to) { el.style.transform = `${scale}(${to})`; return; }
+    el.style.transform = `${scale}(${was})`;
+    if (was === to) return;
     el.style.transition = 'none';
-    el.style.transform = `${scale}(${from})`;
-    void el.offsetWidth;
-    el.style.transition = '';
-    el.style.transform = `${scale}(${to})`;
+    moves.push({ el, play: () => { el.style.transition = ''; el.style.transform = `${scale}(${to})`; } });
   });
+  if (!moves.length) return;
+  void root.offsetWidth;
+  for (const { el, play } of moves) if (isNew(el)) whenSeen(el.parentElement ?? el, play); else play();
 }

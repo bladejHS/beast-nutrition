@@ -1,48 +1,60 @@
 /* Small pieces the screens share. */
-import { esc, n1 } from '../app.ts';
+import { esc, n0, n1 } from '../app.ts';
 import { CARB_LABEL, sessionStatus, STATUS_LABEL, type DayPlan, type Demand, type Session } from '../logic/training.ts';
+import { ic } from './icons.ts';
 
-export const cardSrc = (k: string) => `${import.meta.env.BASE_URL}cards/${k}.webp`;
+/** The way back. render() moves it to the bar on top, so it stays in reach on a long screen. */
+export const back = (label = 'Setări', attr = 'data-tab="fuel"') => `<button class="backbtn" ${attr}>${ic('back')}<span>${esc(label)}</span></button>`;
 
-export const back = (label = 'Mai mult', attr = 'data-tab="fuel"') => `<button class="backbtn" ${attr}>‹ ${label}</button>`;
+/** The head of a screen that has no photo. */
+export const head = (title: string, sub = '') => `<header class="fhead"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</header>`;
 
-/** A band across the middle of a card's picture, under the screen's title: it leaves out the icon above and the English printed below. */
-/** The other tabs' heads (Corp, Plan): since 2026-11-12 the same icon head as Fuel, no photo. */
-/** A living picture (2026-11-15): the family's arena engine (public/splash/arena.js) draws `kind` on a loop, in blue. */
-export const heroBand = (kind: string) => `<div class="hero-stage" aria-hidden="true"><img class="hero-wolf" src="${import.meta.env.BASE_URL}splash/umbra.webp" alt="" width="680" height="801" decoding="async"><canvas class="hero-cv" data-kind="${kind}"></canvas></div>`;
-/** The day's training, as Inner Beast plans it, Monday first: what the living picture on Azi shows. */
-export const DAY_KIND = ['fight', 'push', 'run', 'fight', 'pull', 'run', 'calm'];
+/** The title of a chapter of a long screen, with an optional line at its right. */
+export const sect = (title: string, sub = '') => `<header class="pm-sec"><h2>${title}</h2>${sub ? `<small>${sub}</small>` : ''}</header>`;
 
-export const banner = (k: string, title: string, sub = '') => head(k === 'body' ? 'scale' : k === 'settings' ? 'engine' : k, title, sub);
+/** One destination in a list: what it is, its state today, and optionally a picture of it and its number. */
+export const listRow = (attr: string, title: string, sub = '', lead = '', value = '') => `<button class="row" ${attr}>${lead ? `<i class="lead" aria-hidden="true">${lead}</i>` : ''}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${value ? `<em>${value}</em>` : ''}<i class="chev" aria-hidden="true"></i></button>`;
 
-/** Line icons for Fuel (24 × 24, currentColor): one per destination, so the tiles read without pictures. */
-export const ICON: Record<string, string> = {
-  // 2026-11-15: the Cookbook tab, a book with a fork and knife on its cover
-  book: '<path d="M5 4.6A1.6 1.6 0 0 1 6.6 3H19v14H6.6A1.6 1.6 0 0 0 5 18.6z"/><path d="M5 18.6A1.6 1.6 0 0 0 6.6 20.2H19v-3.2"/><path d="M10 6.5v4.2M12 6.5v4.2M11 10.7v3.3M15.4 6.5c-1 .6-1.4 1.8-1.4 3.2 0 .8.5 1.3 1.4 1.4v2.9"/>',
-  // 2026-11-15: the Carb Cycling tab, two arrows going round a slice of bread
-  cycle: '<path d="M20.4 9.2A8.8 8.8 0 0 0 5.4 5.6M5.2 2.6v3.2h3.2M3.6 14.8a8.8 8.8 0 0 0 15 3.6M18.8 21.4v-3.2h-3.2"/><path d="M9.2 10a1.9 1.9 0 0 1 .2-3.8h5.2a1.9 1.9 0 0 1 .2 3.8v4.4a.7.7 0 0 1-.7.7H9.9a.7.7 0 0 1-.7-.7Z"/>',
-  nutrition: '<path d="M12 3c1.2 3.2 4.6 5.1 4.6 9.4A4.6 4.6 0 0 1 12 17a4.6 4.6 0 0 1-4.6-4.6c0-2 .9-3.3 1.9-4.4.2 1.4.9 2.3 1.9 2.6-.3-3 .4-5.6 1.8-7.6z"/><path d="M6 21h12"/>',
-  carbs: '<path d="M4 20h16"/><path d="M6 16v2M10 12v6M14 9v9M18 5v13" stroke-width="2.6"/>',
-  meals: '<path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 21V3c-2.2 1.4-3 4-3 7 0 1.6.9 2.8 3 3"/>',
-  water: '<path d="M12 3.5c3 4 6 7.1 6 10.6a6 6 0 0 1-12 0c0-3.5 3-6.6 6-10.6z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
-  supp: '<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M10 8.8l4.1 5.9"/>',
-  recovery: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/><path d="M15 4h3l-3 3h3"/>',
-  analytics: '<path d="M4 20h16"/><path d="M5 16l4.5-5 3.5 3 6-7"/><path d="M15 7h4v4"/>',
-  advanced: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.8h5"/>',
-  engine: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  food: '<path d="M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 21l-2.2-6.8L3.5 12l6.3-2.7z"/>',
-  scale: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8.5 10a3.5 3.5 0 0 1 7 0z"/><path d="M12 10l1.4-2"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  mind: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+/** Something that is on or off, as a button (a checkbox in a form uses the same look: label.switch). */
+export const switchRow = (attr: string, on: boolean, title: string, sub = '') => `<button class="switch" role="switch" aria-checked="${on}" ${attr}><span>${title}${sub ? `<small>${sub}</small>` : ''}</span><i aria-hidden="true"></i></button>`;
+
+/** The previous and the next, with the name of what is on screen between them. */
+export const pager = (title: string, sub: string, prev: string, next: string) => `<div class="pager"><button class="ib" ${prev}>${ic('back')}</button><p><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</p><button class="ib" ${next}>${ic('next')}</button></div>`;
+
+/** A few values as bars, each with its number on top; the dashed line is what to reach. */
+export function colBars(key: string, cols: { label: string; v: number | null; text: string }[], o: { max: number; name: string; ref?: { v: number; text: string } }): string {
+  const h = (v: number) => `${Math.max(1.5, Math.min(100, (v / o.max) * 100)).toFixed(1)}%`;
+  return `<figure class="cols chart-box" role="img" aria-label="${esc(o.name)}: ${esc(cols.filter((c) => c.v != null).map((c) => `${c.label} ${c.text}`).join(', '))}"><div class="cols-p">${o.ref ? `<i class="ref" style="bottom:${h(o.ref.v)}"><small>${esc(o.ref.text)}</small></i>` : ''}${cols.map((c, i) => `<div>${c.v == null ? '<b class="no">–</b>' : `<b>${esc(c.text)}</b><u style="height:${h(c.v)}" data-bar="${key}-${i}" data-axis="y" data-to="1"></u>`}</div>`).join('')}</div><div class="cols-x">${cols.map((c) => `<small>${esc(c.label)}</small>`).join('')}</div></figure>`;
+}
+
+/** A dish of the menu: the name and its small print, the dots, the number. */
+export const dish = (name: string, small: string, value: string, attr = '') => {
+  const inner = `<span><b>${name}</b>${small ? `<small>${small}</small>` : ''}</span><i class="dots" aria-hidden="true"></i><em>${value}</em>`;
+  return attr ? `<button class="dish" ${attr}>${inner}</button>` : `<div class="dish">${inner}</div>`;
 };
-export const icon = (k: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] ?? ''}</svg>`;
 
-/** The head of a Fuel screen (2026-11-12: the photo banners left Fuel): the icon on a plate, the title, one line. */
-export const head = (k: string, title: string, sub = '') => `<header class="fhead"><span class="fh-ic" data-k="${k}">${icon(k)}</span><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div></header>`;
+interface Macros { p: number; c: number; f: number }
+/** Protein, carbs and fat by their letter, so the colour is never the only sign. */
+export const pcg = (x: Macros) => `<span class="pcg"><i class="p"></i>P ${n0(x.p)}<i class="c"></i>C ${n0(x.c)}<i class="f"></i>G ${n0(x.f)}</span>`;
 
-/** One destination in a list: what it is, and its state today. */
-export const listRow = (attr: string, title: string, sub = '') => `<button class="row" ${attr}><span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><i class="chev" aria-hidden="true"></i></button>`;
+/** One macro of a food or a meal, as its part of the day's target. */
+export const macroBar = (key: string, k: string, label: string, g: number, target: number) => `<li class="${k}"><span>${label}</span><i class="track"><u data-bar="${key}-${k}" data-to="${Math.min(1, g / (target || 1)).toFixed(3)}"></u></i><b>${n1(g)} g</b></li>`;
+
+/** What an amount brings: its calories, then each macro against the day. The numbers move as the amount does. */
+export const brings = (key: string, e: Macros & { kcal: number }, t: Macros, note = '') => `<p class="big kcal"><b data-count="${key}-k" data-to="${Math.round(e.kcal)}">${n0(e.kcal)}</b>kcal</p>
+  <ul class="nut">${macroBar(key, 'p', 'Proteine', e.p, t.p)}${macroBar(key, 'c', 'Carbohidrați', e.c, t.c)}${macroBar(key, 'f', 'Grăsimi', e.f, t.f)}</ul>${note ? `<p class="hint">${note}</p>` : ''}`;
+
+/** − the amount + : the number can also be typed, and its unit stands under it. */
+export const amountBox = (o: { less: string; more: string; input: string; label: string; unit: string }) => `<div class="amount pill"><button type="button" class="step" ${o.less} aria-label="Mai puțin">${ic('minus')}</button><label>${o.label}<input type="text" inputmode="decimal" autocomplete="off" ${o.input}>${o.unit}</label><button type="button" class="step" ${o.more} aria-label="Mai mult">${ic('plus')}</button></div>`;
+
+/** Something that takes a while: a glass that fills slowly, once. */
+export const brew = (text: string) => `<div class="brew"><span class="orb"><u></u></span><p class="hint" role="status">${text}</p></div>`;
+
+/** A small glass filled to `f`; its level moves from where it was (app.ts, data-bar). */
+export const cup = (key: string, f: number, cls = '') => `<i class="cup ${cls}"><u data-bar="${key}" data-axis="y" data-to="${Math.max(0, Math.min(1, f)).toFixed(3)}"></u></i>`;
+
+/** A round glass seen from the front: it fills up to the goal, and a reached goal gets its tick. */
+export const orb = (key: string, f: number, done: boolean, inner = '') => `<span class="orb${done ? ' done' : ''}"><u data-bar="${key}" data-axis="y" data-to="${done ? 1 : Math.max(0, Math.min(0.94, f)).toFixed(3)}"></u>${inner || (done ? ic('check') : '')}</span>`;
 
 export const LEVELS: Demand[] = ['high', 'moderate', 'low', 'rest'];
 export const SHORT: Record<Demand, string> = { high: 'High', moderate: 'Mod', low: 'Low', rest: 'Rest' };
@@ -63,5 +75,5 @@ export function sessionRow(x: Session, p: DayPlan, date: string, today: string, 
   const on = next?.id === x.id;
   const canCancel = date >= today && (status === 'planned' || status === 'cancelled');
   const detail = [`${x.min} min`, x.alt?.detail, log ? `făcut ${log.min || x.min} min${log.detail ? `, ${log.detail}` : ''}` : ''].filter(Boolean).join(', ');
-  return `<li class="${status} ${on ? 'next' : ''}"><span><b>${esc(x.name)}</b><small>${esc(detail)}</small></span><em>${on ? 'Urmează' : STATUS_LABEL[status]}</em>${canCancel ? `<button class="xs" data-f="cancel" data-d="${date}" data-v="${esc(x.id)}" aria-label="${status === 'cancelled' ? 'Repune' : 'Anulează'} ${esc(x.name)}">${status === 'cancelled' ? '↺' : '×'}</button>` : ''}</li>`;
+  return `<li class="${status} ${on ? 'next' : ''}"><span><b>${esc(x.name)}</b><small>${esc(detail)}</small></span><em>${on ? 'Urmează' : STATUS_LABEL[status]}</em>${canCancel ? `<button class="ib" data-f="cancel" data-d="${date}" data-v="${esc(x.id)}" aria-label="${status === 'cancelled' ? 'Repune' : 'Anulează'} ${esc(x.name)}">${ic(status === 'cancelled' ? 'swap' : 'close')}</button>` : ''}</li>`;
 }

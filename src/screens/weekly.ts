@@ -7,7 +7,7 @@
    - the breaks: every 6 weeks, or earlier when the check-in shows the diet wearing the user down;
    - the phase: out of the deficit at the goal or before the selection, a 4-week stop at maintenance when the deficit
      reaches the floor, and back into it after. */
-import { ctx, esc, n0 } from '../app.ts';
+import { ctx, dayLong, esc, n0 } from '../app.ts';
 import { buildPlan, isBreakWeek, kcalFloor, MAX_RATE, shiftCarbsFat, surplusOf, type Phase, type Plan } from '../logic/calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Review } from '../logic/review.ts';
 import { AUTO_BREAKS, autoRate, autoRefeeds, estimateBf, HOLD_WEEKS, leanEnough, wornDown } from '../logic/auto.ts';
@@ -111,7 +111,7 @@ export function planAuto(force = false): boolean {
     if (plan.refeedPick == null && want > (plan.refeeds ?? 0)) {
       plan.refeeds = want;
       plan.adjustments = [...plan.adjustments, { date: today, pct: 0, note: `Refeed: ${want} ${want === 1 ? 'zi' : 'zile'} pe săptămână`, from: plan.macros.kcal, to: plan.macros.kcal }];
-      done.push(`${want === 1 ? 'o zi de refeed duminica' : 'două zile de refeed, sâmbăta și duminica'}${wornDown(c) ? `, pentru ${wornDown(c)}` : ''}; media săptămânii rămâne aceeași`);
+      done.push(`${want === 1 ? 'o zi de refeed, duminica' : 'două zile de refeed, sâmbăta și duminica'}${wornDown(c) ? `, pentru ${wornDown(c)}` : ''}`);
     }
     // maintenance from the data: at the start of a break, and every 4 weeks; the steps it replaces go
     const breakStarts = isBreakWeek(plan, today) && !isBreakWeek(plan, addDays(mondayOf(today), -1));
@@ -161,7 +161,8 @@ export function planAuto(force = false): boolean {
   s.profile = profile;
   s.fuel.sig = '';
   freshFuel(); ctx.commit(); ctx.render();
-  ctx.toast(`Planul s-a ajustat singur: ${done.join('; ')}.`, () => {
+  const more = done.length - 1;
+  ctx.toast(`Planul s-a ajustat singur: ${done[0] ?? ''}${more ? `, și încă ${more === 1 ? 'o schimbare' : `${more} schimbări`}. Le vezi în Planul meu` : ''}.`, () => {
     s.plan = before.plan; s.goal = before.goal;
     s.fuel.sig = '';
     freshFuel(); ctx.commit(); ctx.render();
@@ -170,14 +171,17 @@ export function planAuto(force = false): boolean {
 }
 
 /** The day after an overeating: no fasting to make up for it, the week's average decides; next time, plan it. */
-function overeatLine(): string {
+function overeat(): { line: string; why: string } | null {
   const s = ctx.get();
   const y = addDays(ctx.today(), -1);
   const eaten = totals(dayMeals(s, y)).kcal;
-  if (!eaten) return '';
+  if (!eaten) return null;
   const over = eaten - dayFuel(y).kcal;
-  if (over < 300) return '';
-  return `<p class="hint">Ieri ai mâncat cu ${n0(over)} kcal peste țintă. Revii azi la plan, fără să sari peste mese sau să ții post: contează media săptămânii. Data viitoare, planific-o: o masă liberă de ${n0(FREE_MEAL_KCAL[0])}–${n0(FREE_MEAL_KCAL[1])} kcal, scoasă din celelalte zile ale săptămânii, ține dieta mai bine decât una neplanificată. Cei care și-au planificat-o au renunțat de peste două ori mai rar.</p>`;
+  if (over < 300) return null;
+  return {
+    line: `Ieri ai mâncat cu ${n0(over)} kcal peste țintă. Revii azi la plan, fără să sari peste mese sau să ții post: contează media săptămânii.`,
+    why: `Data viitoare, planific-o: o masă liberă de ${n0(FREE_MEAL_KCAL[0])}–${n0(FREE_MEAL_KCAL[1])} kcal, scoasă din celelalte zile ale săptămânii, ține dieta mai bine decât una neplanificată. Cei care și-au planificat-o au renunțat de peste două ori mai rar.`,
+  };
 }
 
 /** The week's decision, for Azi (compact) and for the check-in view. */
@@ -188,14 +192,16 @@ export function weeklyCard(compact = true): string {
   const r = weeklyReview();
   const applied = s.plan.adjustments.filter((a) => a.date >= mondayOf(today)).at(-1);
   const rebuilt = s.rebuilt && s.rebuilt >= addDays(today, -14)
-    ? '<p class="coach">Planul merge acum pe motorul din <i>The Muscle Ladder</i>: deficit de 10–20% sub mențineri, proteine din Tabelul 14.4, fibre după carbohidrați și zile de refeed puse de aplicație. Totul se ajustează singur din media săptămânală.</p>' : '';
-  const over = overeatLine();
+    ? '<p class="coach">Planul merge acum pe motorul din The Muscle Ladder: deficit de 10–20% sub mențineri, proteine din Tabelul 14.4, fibre după carbohidrați și zile de refeed puse de aplicație. Totul se ajustează singur din media săptămânală.</p>' : '';
+  const over = overeat();
   if (compact && !applied && !over && !rebuilt) return '';
+  const day = applied ? dayLong(applied.date).replace(/^\S+ /, '') : '';
   const head = applied
-    ? `<p>Aplicat pe ${esc(new Date(`${applied.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }))}: ${esc(applied.note)}, ${Math.round(applied.from) === Math.round(applied.to) ? '' : `${n0(applied.from)} → `}${n0(applied.to)} kcal.</p>`
+    ? `<p>Aplicat pe ${esc(day)}: ${esc(applied.note.replace(/^[A-ZÎȘȚĂÂ](?=[a-zîșțăâ])/, (c) => c.toLowerCase()))}, ${Math.round(applied.from) === Math.round(applied.to) ? '' : `de la ${n0(applied.from)} la `}${n0(applied.to)} kcal.</p>`
     : '';
   const body = r ? `<p>${esc(r.body.replace(/(\d)\.(\d)/g, '$1,$2'))}</p>` : '';
-  const level = applied ? 'act' : r?.level ?? 'wait';
-  return `<section class="card review ${level}"><h2>${esc(r?.title ?? 'Check-in săptămânal')}</h2>${rebuilt}${head}${body}${over}
+  const why = `${body}${over ? `<p>${over.why}</p>` : ''}`;
+  return `<section class="card"><h2>${esc(r?.title ?? 'Check-in săptămânal')}</h2>${rebuilt}${head}${over ? `<p${head ? ' class="hint"' : ''}>${over.line}</p>` : ''}
+    ${!why ? '' : compact ? `<details class="sub"><summary>De ce și ce urmează</summary>${why}</details>` : why}
     ${compact ? '' : '<p class="hint">Decizia vine din media săptămânilor încheiate, nu dintr-o singură cântărire, și se aplică singură, o dată pe săptămână, cu opțiunea de a anula. Tot singure vin ritmul, zilele de refeed și schimbarea fazei. Proteina nu scade niciodată.</p>'}</section>`;
 }

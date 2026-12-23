@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#060405">
+<meta name="theme-color" content="#15080c">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Nutriție pentru performanță: ce mănânci azi, cum urmează antrenamentele și ajustări din datele tale.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NUTRIX">
 <title>NUTRIX</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- iPhone launch images: black with the green mark dim (2026-12-13), so the app opens straight into the opening -->
+<!-- iPhone launch images: the first frame of the opening below, so the app comes up without a flash (scripts/launch.mjs) -->
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/start-1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/start-1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/start-1290x2796.png">
@@ -26,59 +27,38 @@
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/start-828x1792.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/start-750x1334.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/start-1242x2208.png">
-<script src="splash/arena.js"></script>
-<link rel="preload" href="fonts/saira-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/saira-latin-ext-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cormorant-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:'Saira';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:50% 125%;src:url(fonts/saira-latin-wdth-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:'Saira';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:50% 125%;src:url(fonts/saira-latin-ext-wdth-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-html,body{margin:0;background:#0a0a0a;color:#ffffff}
-/* NUTRIX, the opening (2026-12-13, after the board the user sent): black, a light fog, the eagle drawn in, a green
-   light across it, NUTRIX, then TRACK · PLAN · PERFORM, and the app fades in. Under 3 s, a tap skips it. Reduced
-   motion, the short intro and Data Saver get the finished emblem, still, for a moment. */
-#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;background:#050505;color:#f4f4f4;display:grid;place-items:center;animation:sp-guard 0s linear 10s forwards}
+@font-face{font-family:'Cormorant';font-weight:500;font-display:block;src:url(fonts/cormorant-500.woff2) format('woff2')}
+html,body{margin:0;background:#15080c;color:#f5ece6}
+/* The opening (2026-12-23): the name stands dim in the dark, the liquid rises behind it and writes it in ivory, then
+   the level goes down to where the day's calories are and the name takes its place at the top of Acasă. Under 3 s, a
+   tap skips it. Reduced motion, the short intro and Data Saver get the finished picture, still, for a moment. */
+#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;background:#15080c;animation:sp-guard 0s linear 10s forwards}
 @keyframes sp-guard{to{visibility:hidden;pointer-events:none}}
-.sp-fog{position:absolute;inset:-20%;pointer-events:none;opacity:0;background:radial-gradient(40% 30% at 32% 58%,rgba(200,210,205,.12),transparent 70%),radial-gradient(45% 32% at 70% 44%,rgba(200,210,205,.09),transparent 70%),radial-gradient(60% 40% at 50% 50%,rgba(255,45,79,.16),transparent 70%)}
-.sp-ph{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,rgba(40,6,14,.55),rgba(6,4,5,.72) 55%,#060405),url(photos/flame.webp) 50% 30%/cover no-repeat}
-.sp-go .sp-ph{animation:sp-ph 2.8s ease-out forwards}.sp-calm .sp-ph{opacity:.8}
-@keyframes sp-ph{from{opacity:0;transform:scale(1.18)}to{opacity:1;transform:scale(1.02)}}
-.sp-c{position:relative;display:grid;justify-items:center;text-align:center}
-.sp-e{position:relative;display:block;width:min(40vw,170px);overflow:hidden}
-.sp-e img{display:block;width:100%;height:auto;opacity:0}
-.sp-e i{position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,170,185,.6) 50%,transparent 62%);mix-blend-mode:screen;transform:translateX(-130%);-webkit-mask:url(ui/mark.svg) center/100% 100% no-repeat;mask:url(splash/eagle.png) center/100% 100% no-repeat}
-.sp-name{margin:18px 0 0;font-family:'Saira',system-ui,sans-serif;font-weight:700;font-stretch:125%;font-size:clamp(34px,10vw,52px);line-height:1;letter-spacing:.14em;margin-right:-.14em;opacity:0}
-.sp-tag{margin:14px 0 0;font-family:'Saira',system-ui,sans-serif;font-weight:500;font-stretch:110%;font-size:clamp(11px,3vw,13px);letter-spacing:.26em;margin-right:-.26em;color:#ff6b81;white-space:nowrap;opacity:0}
-.sp-skip{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));padding:10px 12px;border:0;background:none;color:#9a9a9a;font:600 13px/1 'Saira',system-ui,sans-serif;letter-spacing:.12em;opacity:0;transition:opacity .4s}
-.sp-go .sp-skip,.sp-calm .sp-skip{opacity:.8}
-.sp-skip:focus-visible{outline:2px solid #ff6b81;opacity:1}
-.sp-go .sp-fog{animation:sp-fog 2.6s ease-out forwards}
-.sp-go .sp-e img{animation:sp-eagle 1s .25s cubic-bezier(.22,1,.36,1) forwards}
-.sp-go .sp-e i{animation:sp-sheen .8s 1.2s ease-out forwards}
-.sp-go .sp-name{animation:sp-name .8s .95s cubic-bezier(.22,1,.36,1) forwards}
-.sp-go .sp-tag{animation:sp-in .6s 1.6s ease-out forwards}
-.sp-calm .sp-fog{opacity:.6}.sp-calm .sp-e img,.sp-calm .sp-name,.sp-calm .sp-tag{opacity:1}
-#splash.sp-fade{animation:none;opacity:0;transition:opacity .4s ease;pointer-events:none}
-.sp-fail{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font:600 16px/1.4 'Saira',system-ui,sans-serif;color:#f4f4f4}
-.sp-fail a{color:#ff6b81;font-weight:700}
-.sp-why{max-width:34ch;font:500 13px/1.4 ui-monospace,monospace;color:#a9a9a9;word-break:break-word}
-@keyframes sp-fog{0%{opacity:0;transform:scale(1.12)}50%{opacity:1}100%{opacity:.6;transform:none}}
-@keyframes sp-eagle{from{opacity:0;filter:blur(12px) brightness(.2);transform:scale(.9)}to{opacity:1;filter:none;transform:none}}
-@keyframes sp-sheen{to{transform:translateX(130%)}}
-@keyframes sp-name{from{opacity:0;letter-spacing:.42em}to{opacity:1;letter-spacing:.14em}}
-@keyframes sp-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#splash svg{display:block;width:100%;height:100%}
+#splash text{font:500 80px/1 'Cormorant',Palatino,serif;letter-spacing:-.02em;text-anchor:middle;fill:#f5ece6}
+#splash .sp-dim{fill:#55413f}
+#splash .sp-b{fill:#8e1f3a;opacity:.45}
+#splash .sp-r{fill:none;stroke:#f5ece6;stroke-opacity:.5;stroke-width:1.25}
+.sp-skip{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 8px);min-height:44px;padding:0 14px;border:0;background:none;color:#d3beb9;font:500 15px/1 'Geist',system-ui,sans-serif;opacity:0;transition:opacity .4s}
+.sp-on .sp-skip{opacity:1}
+.sp-skip:focus-visible{outline:2px solid #f5ece6;outline-offset:2px}
+#splash.sp-fade{animation:none;background:transparent;transition:background-color .5s ease;pointer-events:none}
+.sp-fade .sp-l,.sp-fade .sp-skip{opacity:0;transition:opacity .4s .12s ease}
+.sp-fade.sp-lost .sp-n{opacity:0;transition:opacity .3s ease}
+.sp-fail{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font:500 17px/1.4 'Geist',system-ui,sans-serif}
+.sp-fail a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:25px;background:#a3203c;color:#f5ece6;text-decoration:none}
+.sp-why{max-width:34ch;font:400 13px/1.4 ui-monospace,monospace;color:#d3beb9;word-break:break-word}
 </style>
 </head>
 <body>
 <div id="splash">
-  <i class="sp-ph" aria-hidden="true"></i>
-  <i class="sp-fog" aria-hidden="true"></i>
-  <div class="sp-c">
-    <span class="sp-e" aria-hidden="true"><img src="ui/mark.svg" alt="" width="60" height="60"><i></i></span>
-    <p class="sp-name">NUTRIX</p>
-    <p class="sp-tag">TRACK · PLAN · PERFORM</p>
-  </div>
+  <svg aria-hidden="true"><defs><linearGradient id="sp-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a2340"/><stop offset=".3" stop-color="#6d1931"/><stop offset=".68" stop-color="#33101c"/><stop offset="1" stop-color="#15080c"/></linearGradient><clipPath id="sp-k"><path/></clipPath></defs><g class="sp-l"><path class="sp-b"/><path class="sp-f" fill="url(#sp-g)"/><path class="sp-r"/></g><g class="sp-n"><text class="sp-dim">Nutrix</text><g class="sp-w" clip-path="url(#sp-k)"><text>Nutrix</text></g></g></svg>
   <button class="sp-skip" type="button" aria-label="Sari peste intro">Sari</button>
 </div>
+<header id="bar" class="bar"></header>
 <div id="app"></div>
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -86,7 +66,6 @@ html,body{margin:0;background:#0a0a0a;color:#ffffff}
 // Plays on the first launch of the day by default, never on a reload in the same session, and a tap skips it.
 // The session key is this app's own: both apps share an origin, and opening one must not silence the other.
 // main.ts builds the dashboard underneath at the same time, so the exit only waits if that is genuinely not ready.
-// The opening is CSS only since 2026-12-13; splash/arena.js stays for the day pictures in the app.
 (function () {
   var sp = document.getElementById('splash');
   if (!sp) return;
@@ -98,7 +77,7 @@ html,body{margin:0;background:#0a0a0a;color:#ffffff}
   if (seen || mode === 'off') { drop(); return; }
   var conn = navigator.connection;
   var calm = mode === 'short' || matchMedia('(prefers-reduced-motion: reduce)').matches || !!(conn && conn.saveData);
-  var HOLD = calm ? 1000 : 2600, LIMIT = 6500;
+  var HOLD = calm ? 1000 : 2300, LIMIT = 6500;
   var t0 = 0, started = false, leaving = false, broken = false, why = '';
   function ready() { var a = document.getElementById('app'); return !!a && a.children.length > 0; }
   addEventListener('error', function (e) {
@@ -124,16 +103,61 @@ html,body{margin:0;background:#0a0a0a;color:#ffffff}
       if (heal()) return;
       if (a) a.innerHTML = '<div class="sp-fail"><p>Aplicația nu s-a putut încărca.</p>' + (why ? '<p class="sp-why">' + why.replace(/[<>&]/g, '') + '</p>' : '') + '<a href="./" onclick="try{sessionStorage.removeItem(&quot;bn-healed&quot;)}catch(e){}">Încearcă din nou</a></div>';
     }
-    sp.classList.add('sp-fade'); setTimeout(drop, 420);
+    // Acasă plays its own entrance now, not under the splash (main.ts); then the liquid goes down to the level of the
+    // day and the name goes to its place there
+    if (!calm) dispatchEvent(new Event('nx:opened'));
+    var glass = document.querySelector('.liq'), name = document.querySelector('.wm');
+    word.removeAttribute('clip-path');
+    sp.classList.add('sp-fade');
+    if (!calm && glass && name && scrollY < 4) {
+      var g = glass.getBoundingClientRect(), n = name.getBoundingClientRect(), o = word.getBoundingClientRect(), k = n.width / o.width;
+      to = 1 - (g.top + Number(glass.dataset.y)) / H; drain = performance.now();
+      name.style.visibility = 'hidden';
+      sp.querySelector('.sp-n').animate([{ transform: 'none' }, { transform: 'translate(' + (n.left + n.width / 2 - W / 2 * k) + 'px,' + (n.top + n.height / 2 - (o.top + o.height / 2) * k) + 'px) scale(' + k + ')' }], { duration: 620, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+      setTimeout(function () { name.style.visibility = ''; drop(); }, 640);
+    } else { sp.classList.add('sp-lost'); setTimeout(drop, 420); }
   }
+  // ---- the liquid: the same two waves as screens/glass.ts, which takes over once the splash is gone
+  var svg = sp.querySelector('svg'), W = 0, H = 0, at = -0.06, to = 0.64, from = -0.06, drain = 0;
+  var back = sp.querySelector('.sp-b'), front = sp.querySelector('.sp-f'), rim = sp.querySelector('.sp-r'), clip = sp.querySelector('#sp-k path'), word = sp.querySelector('.sp-w');
+  function size() {
+    W = sp.clientWidth; H = sp.clientHeight;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var fs = Math.min(W * 0.24, 112);
+    sp.querySelectorAll('text').forEach(function (x) { x.setAttribute('x', W / 2); x.setAttribute('y', H / 2 + fs * 0.29); x.style.fontSize = fs + 'px'; });
+  }
+  function draw(level, t, a) {
+    var y = H * (1 - level);
+    function edge(shift, up) {
+      var out = [];
+      for (var i = 0; i <= 44; i++) {
+        var x = i / 44;
+        out.push((x * W).toFixed(1) + ' ' + (y - up - a * Math.cos(Math.PI * x + shift) * Math.cos(5.4 * t + shift) - a * 0.42 * Math.cos(2 * Math.PI * x + shift * 2) * Math.cos(8.1 * t) - 2.2 * Math.sin(5.1 * x + 0.8 + shift * 3)).toFixed(2));
+      }
+      return out.join('L');
+    }
+    var top = edge(0, 0), end = 'L' + W + ' ' + H + 'L0 ' + H + 'Z';
+    back.setAttribute('d', 'M' + edge(0.55, 7) + end); front.setAttribute('d', 'M' + top + end); rim.setAttribute('d', 'M' + top); clip.setAttribute('d', 'M' + top + end);
+  }
+  function flow(now) {
+    if (!sp.isConnected || calm) return;
+    var t = (now - t0) / 1000;
+    if (drain) { var k = Math.min(1, (now - drain) / 620); at = from + (to - from) * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2); }
+    else { var r = Math.min(1, Math.max(0, t - 0.15) / 1.45); at = -0.06 + 0.7 * (1 - Math.pow(1 - r, 3)); from = at; }
+    draw(at, t, 26 * Math.exp(-1.15 * t) + (drain ? 9 * Math.exp(-3 * (now - drain) / 1000) : 0));
+    requestAnimationFrame(flow);
+  }
+  size();
+  addEventListener('resize', size);
   function go() {
     if (started) return;
     started = true;
     t0 = performance.now();
-    sp.classList.add(calm ? 'sp-calm' : 'sp-go');
+    sp.classList.add('sp-on');
+    if (calm) draw(0.64, 0, 0); else requestAnimationFrame(flow);
     setTimeout(leave, HOLD);
   }
-  // starts when the dashboard underneath is drawn, so that work does not stutter the sparks; after half a second anyway
+  // starts when the dashboard underneath is drawn, so that work does not stutter the liquid; after half a second anyway
   var boot = performance.now();
   (function arm() { if (started) return; if (ready() || performance.now() - boot > 500) { requestAnimationFrame(go); return; } setTimeout(arm, 25); })();
   function skip() { if (!started) go(); t0 = t0 || performance.now(); leave(); }

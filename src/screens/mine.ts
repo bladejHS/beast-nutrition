@@ -5,6 +5,7 @@
 import { ctx, esc, n0, n1, nb, parseNum } from '../app.ts';
 import type { Food, FoodRole } from '../logic/foods.ts';
 import type { LabelVals } from '../logic/label.ts';
+import { foodArt } from './foodart.ts';
 import { pantry } from './state.ts';
 
 const ROLES: [FoodRole | '', string][] = [['', 'Nu'], ['protein', 'Proteină'], ['carb', 'Carbohidrați'], ['fat', 'Grăsime'], ['veg', 'Legumă sau fruct']];
@@ -28,9 +29,9 @@ let back: ((f: Food) => void) | null = null;
 export function openMine() {
   const list = ctx.get().custom;
   ctx.open(`<h2>Alimentele mele</h2>
-    <p class="hint">Le găsești la căutare și la scanare, le poți folosi ca înlocuiri în planul de mese și intră în lista de cumpărături cu pachetul lor. Rămân salvate pe telefon și în backup.</p>
-    <button class="primary wide" data-mine="new">Adaugă un aliment</button>
-    <div class="list">${list.map((f) => `<button class="row" data-mine="edit" data-v="${esc(f.id)}"><span><b>${esc(f.name)}</b><small>${nb(n0(f.p), 'g')} proteine, ${nb(n0(f.c), 'g')} carbo, ${nb(n0(f.f), 'g')} grăsimi la 100 g${f.role ? ` · în plan: ${ROLE_LABEL[f.role]}` : ''}${f.pack ? ` · pachet ${f.pack} g` : ''}</small></span><em>${nb(n0(f.kcal), 'kcal')}<small>Modifică</small></em></button>`).join('') || '<p class="hint pad">Niciun aliment încă.</p>'}</div>`, 'Alimentele mele');
+    <p>Le găsești la căutare și la scanare, pot înlocui alimente în planul de mese și intră în lista de cumpărături cu pachetul lor.</p>
+    ${list.length ? `<div class="list">${list.map((f) => `<button class="row known-f" data-mine="edit" data-v="${esc(f.id)}">${foodArt(f.name, [f.name])}<span><b>${esc(f.name)}</b><small>P ${n0(f.p)}, C ${n0(f.c)}, G ${n0(f.f)} la 100 g</small>${f.role || f.pack ? `<small>${[f.role ? `în plan ca ${ROLE_LABEL[f.role]}` : '', f.pack ? `pachet de ${f.pack} g` : ''].filter(Boolean).join(', ')}</small>` : ''}</span><em>${nb(n0(f.kcal), 'kcal')}</em></button>`).join('')}</div>` : '<p class="hint">Niciun aliment încă. Rămân salvate pe telefon și în backup.</p>'}
+    <button class="primary wide" data-mine="new">Adaugă un aliment</button>`, 'Alimentele mele');
 }
 
 /** The form: a new food, or one of the user's to change. `then` decides what follows the save (default: the list). */
@@ -42,7 +43,7 @@ export function openFoodEditor(o: { food?: Food; code?: string; then?: (f: Food)
   const v = (x: number | undefined | null) => (x == null ? '' : String(x).replace('.', ','));
   const portion = f?.portions[0]?.[1] ?? dr?.portion ?? undefined;
   const num = (name: string, label: string, val: string, req = false) => `<label class="field">${label}<input name="${name}" type="text" inputmode="decimal" value="${esc(val)}" ${req ? 'required' : ''} autocomplete="off"></label>`;
-  ctx.open(`<h2>${f ? 'Modifică alimentul' : 'Aliment propriu'}</h2>${dr ? '<p class="hint">Valorile sunt citite din poza etichetei, la 100 g. Verifică-le cu eticheta înainte să salvezi.</p>' : ''}
+  ctx.open(`<h2>${f ? 'Modifică alimentul' : 'Aliment propriu'}</h2>${dr ? '<p>Valorile sunt citite din poza etichetei, la 100 g. Verifică-le cu eticheta înainte să salvezi.</p>' : ''}
     <form id="mine">
       <label class="field">Nume<input name="name" required autocomplete="off" value="${esc(f?.name ?? dr?.name ?? '')}" placeholder="Iaurt grecesc Olympus 2%"></label>
       <fieldset class="pick5"><legend>Valorile de pe etichetă sunt</legend><div>
@@ -62,7 +63,8 @@ export function openFoodEditor(o: { food?: Food; code?: string; then?: (f: Food)
       <button class="primary wide">Salvează</button>
       ${f ? `<button type="button" class="ghost wide" data-mine="del" data-v="${esc(f.id)}">Șterge alimentul</button>` : ''}
     </form>`, f ? 'Modifică alimentul' : 'Aliment propriu');
-  const form = document.querySelector<HTMLFormElement>('#mine')!;
+  const form = document.querySelector<HTMLFormElement>('#mine'), live = document.querySelector('#mine-kcal');
+  if (!form || !live) return;
   const read = () => {
     const d = new FormData(form);
     const n = (k: string) => { const x = parseNum(d.get(k)); return Number.isFinite(x) ? x : undefined; };
@@ -71,7 +73,7 @@ export function openFoodEditor(o: { food?: Food; code?: string; then?: (f: Food)
   };
   const hint = () => {
     const { vals, base } = read();
-    document.querySelector('#mine-kcal')!.textContent = vals ? `La 100 g: ${n0(vals.kcal)} kcal, ${n1(vals.p)} g proteine, ${n1(vals.c)} g carbo, ${n1(vals.f)} g grăsimi.` : base > 0 ? '' : 'Scrie porția în grame.';
+    live.textContent = vals ? `La 100 g: ${n0(vals.kcal)} kcal, ${n1(vals.p)} g proteine, ${n1(vals.c)} g carbo, ${n1(vals.f)} g grăsimi.` : base > 0 ? '' : 'Scrie porția în grame.';
   };
   form.addEventListener('input', hint);
   hint();
@@ -80,7 +82,7 @@ export function openFoodEditor(o: { food?: Food; code?: string; then?: (f: Food)
     const { d, vals, portion, pack } = read();
     if (!vals) { ctx.toast('Valorile nu se potrivesc: verifică dacă sunt la 100 g sau pe porție.'); return; }
     const code = String(d.get('code') ?? '').replace(/\D/g, '');
-    const role = String(d.get('role') ?? '') as FoodRole | '';
+    const role = ROLES.find(([r]) => r === d.get('role'))?.[0] ?? '';
     const next: Food = {
       id: f?.id ?? `m${crypto.randomUUID()}`, name: String(d.get('name')).trim(), cat: 'Alimentele mele',
       kcal: vals.kcal, p: vals.p, c: vals.c, f: vals.f, fiber: vals.fiber ?? 0, sugar: vals.sugar, sat: 0, sodium: 0,

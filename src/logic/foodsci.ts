@@ -33,7 +33,7 @@ export function nitrateTip(demand: Demand | null, start: string): FoodTip | null
   const beet = NITRATE_FOODS[1]!, rocket = NITRATE_FOODS[0]!;
   return {
     title: `Sfeclă sau rucola la ${toHhmm(toMin(start) - NITRATE_LEAD_MIN)}`,
-    body: `Antrenament greu la ${start}: ${nitrateGrams(beet.mgPer100)} g sfeclă roșie crudă sau la abur ori ${nitrateGrams(rocket.mgPer100)} g rucola, cu 2–3 ore înainte, dau ~${NITRATE_MG} mg nitrați (în studii, +3–5% la eforturi intermitente de 12–40 min). Nu fierbe sfecla și nu folosi apă de gură antiseptică în următoarele 2 ore: oprește efectul.`,
+    body: `Antrenament greu la ${start}: ${nitrateGrams(beet.mgPer100)} g sfeclă roșie crudă sau la abur ori ${nitrateGrams(rocket.mgPer100)} g rucola, cu 2–3 ore înainte, dau cam ${NITRATE_MG} mg nitrați (în studii, cu 3–\u20605% mai mult la eforturi intermitente de 12–\u206040 min). Nu fierbe sfecla și nu folosi apă de gură antiseptică în următoarele 2 ore: oprește efectul.`,
   };
 }
 
@@ -41,17 +41,17 @@ export interface FoodRule { title: string; body: string; certainty: string }
 
 /** The review's rules that hold whatever the calories; one is shown each day, all of them in Plan. */
 export const FOOD_RULES: FoodRule[] = [
-  { title: 'Fierul: cafeaua și ceaiul departe de masă', body: 'Cafeaua scade absorbția fierului din plante cu până la 64%, ceaiul cu 41–95%, lactatele cu ~20%. Bea-le la 1–2 ore de mesele cu linte, fasole, ovăz sau hrișcă.', certainty: 'Ridicată' },
+  { title: 'Fierul: cafeaua și ceaiul departe de masă', body: 'Cafeaua scade absorbția fierului din plante cu până la 64%, ceaiul cu 41–95%, lactatele cu cam 20%. Bea-le la 1–2 ore de mesele cu linte, fasole, ovăz sau hrișcă.', certainty: 'Ridicată' },
   { title: 'Vitamina C lângă leguminoase', body: 'Ardei gras crud, varză murată sau o lingură de cătină lângă linte sau hrișcă cresc absorbția fierului de aproape 3 ori. Puțină carne în aceeași masă o crește și ea cu 100–180%.', certainty: 'Ridicată' },
   { title: 'Pește gras mic, de 2–3 ori pe săptămână', body: 'Macrou, hering, sardine sau păstrăv curcubeu: omega-3 EPA+DHA, vitamina D, seleniu și mercur foarte puțin. Evită peștele-spadă și tonul mare. Păstrăvul de crescătorie e la fel de bun ca cel sălbatic.', certainty: 'Ridicată' },
   { title: 'Fără doze mari de antioxidanți după sală', body: 'Vitamina C sau E în doze mari imediat după antrenament poate frâna adaptarea mușchilor. Fructele și legumele în porții normale sunt în regulă; pastilele, nu în perioadele de construcție.', certainty: 'Moderată' },
   { title: 'Ficatul de vită, o dată pe săptămână', body: '100 g acoperă de peste 20 de ori necesarul de B12 și mult cupru și fier, dar are foarte multă vitamina A. O porție pe săptămână, nu zilnic. Inima de vită sau de porc are de 8 ori mai mult CoQ10 decât pieptul de pui.', certainty: 'Moderată' },
-  { title: 'Creatina: din plic, nu din carne', body: 'Pentru 3 g pe zi ți-ar trebui ~750 g de vită sau ~300–460 g de hering zilnic. 3–5 g de creatină monohidrat costă mult mai puțin.', certainty: 'Ridicată' },
+  { title: 'Creatina: din plic, nu din carne', body: 'Pentru 3 g pe zi ți-ar trebui cam 750 g de vită sau 300–460 g de hering zilnic. 3–5 g de creatină monohidrat costă mult mai puțin.', certainty: 'Ridicată' },
   { title: 'Murăturile vii stau la frigider', body: 'Doar varza murată și murăturile în saramură, nepasteurizate, de la raftul frigorific, au culturi vii. Cele în oțet sau ținute la temperatura camerei, nu. Atenție la sare dacă ai tensiunea mare.', certainty: 'Moderată' },
-  { title: 'Chefirul pentru intestin', body: 'Un pahar de chefir natural (250 ml, ~9 g proteină, 140 kcal) a crescut diversitatea florei intestinale într-un studiu pe sportive. Alege-l neîndulcit.', certainty: 'Scăzută–moderată' },
+  { title: 'Chefirul pentru intestin', body: 'Un pahar de chefir natural (250 ml, 9 g proteine, 140 kcal) a crescut diversitatea florei intestinale într-un studiu pe sportive. Alege varianta neîndulcită.', certainty: 'Scăzută–moderată' },
   { title: 'Miere doar de la stupine cunoscute', body: 'Un sfert din mierea controlată în România a fost neconformă, iar testele de acasă nu prind siropurile. Evită borcanele cu „amestec de miere din state membre și nemembre UE”.', certainty: 'Ridicată' },
   { title: 'Nuci și semințe la rece și uscat', body: 'Căldura și umezeala favorizează aflatoxinele. Ține nucile, semințele și cerealele în recipiente închise, la rece. Inul brun se macină chiar înainte de masă.', certainty: 'Ridicată' },
-  { title: 'Superalimentele de import nu bat baza', body: 'Quinoa costă de ~8 ori mai mult decât orezul pe 100 g carbohidrați, chia de ~4 ori mai mult decât inul pe omega-3. Spirulina, maca, goji și chlorella nu au dovezi pentru performanță.', certainty: 'Ridicată' },
+  { title: 'Superalimentele de import nu bat baza', body: 'Quinoa costă de 8 ori mai mult decât orezul pe 100 g carbohidrați, chia de 4 ori mai mult decât inul pe omega-3. Spirulina, maca, goji și chlorella nu au dovezi pentru performanță.', certainty: 'Ridicată' },
 ];
 
 /** The same rule all day, a different one each day: the date's day count picks it. */
@@ -79,5 +79,5 @@ export const CHEAP_CARBS: CheapFood[] = [
   { name: 'Cartofi', cost: '2,16 lei', note: 'sățioși' },
   { name: 'Fulgi de ovăz', cost: '2,83 lei', note: 'cu fibre' },
   { name: 'Hrișcă', cost: '3,24 lei', note: 'fără gluten' },
-  { name: 'Quinoa', cost: '7,19 lei', note: 'de ~8 ori orezul' },
+  { name: 'Quinoa', cost: '7,19 lei', note: 'de 8 ori orezul' },
 ];

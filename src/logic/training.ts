@@ -4,8 +4,8 @@ import { readFeed, weekOf } from './hybridfeed.ts';
 import { feedSleep } from './source.ts';
 
 export type Demand = 'high' | 'moderate' | 'low' | 'rest';
-export const DEMAND_LABEL: Record<Demand, string> = { high: 'HIGH DEMAND', moderate: 'MODERATE DEMAND', low: 'LOW DEMAND', rest: 'REST' };
-export const CARB_LABEL: Record<Demand, string> = { high: 'HIGH CARB', moderate: 'MODERATE CARB', low: 'LOWER CARB', rest: 'RECOVERY' };
+export const DEMAND_LABEL: Record<Demand, string> = { high: 'High demand', moderate: 'Moderate demand', low: 'Low demand', rest: 'Rest' };
+export const CARB_LABEL: Record<Demand, string> = { high: 'High carb', moderate: 'Moderate carb', low: 'Lower carb', rest: 'Recovery' };
 
 /** `alt` marks a slot with two options: only the picked one is here, `other` is what was left out. */
 export interface Session { id: string; name: string; kind: string; min: number; focus?: string; alt?: { other: string; detail?: string }; part?: 'am' | 'pm' }
@@ -30,7 +30,7 @@ export type WeightKey = 'boxHard' | 'boxTech' | 'boxEasy' | 'footwork' | 'legs' 
 export type Weights = Record<WeightKey, number>;
 /** Effort per minute by session type. An estimate of this app, not a validated measure of carbohydrate needs. */
 export const DEFAULT_WEIGHTS: Weights = { boxHard: 1, boxTech: 0.8, boxEasy: 0.3, footwork: 0.8, legs: 0.8, amrap: 1, workout: 0.7, row: 0.9, run: 0.6, thr: 1, long: 0.8, race: 1, coach: 0.6, routine: 0.2, walk: 0.2 };
-export const WEIGHT_LABEL: Record<WeightKey, string> = { boxHard: 'Sac, pads: putere, mișcare', boxTech: 'Kickbox tehnic, combinații', boxEasy: 'Kickbox lent, distanță', footwork: 'Coardă, scară', legs: 'Intervale picioare', amrap: 'AMRAP', workout: 'Forță, calistenie', row: 'Ski / Row, Engine Builder', run: 'Alergare ușoară (Zona 2)', thr: 'Threshold, intervale', long: 'Alergare lungă',  race: 'Simulare de concurs', coach: 'Antrenor cu cameră', routine: 'Mobilitate, stretching', walk: 'Mers' };
+export const WEIGHT_LABEL: Record<WeightKey, string> = { boxHard: 'Heavy bag and pads', boxTech: 'Technical kickboxing', boxEasy: 'Slow technique, distance', footwork: 'Jump rope, agility ladder', legs: 'Leg intervals', amrap: 'AMRAP', workout: 'Strength, calisthenics', row: 'Ski, Row, Engine Builder', run: 'Easy run, Zone 2', thr: 'Threshold, intervals', long: 'Long run', race: 'Race simulation', coach: 'Camera coach', routine: 'Mobility, stretching', walk: 'Walk' };
 
 export interface Rules { limits: Limits; weights: Weights; boxStrength: boolean }
 export const DEFAULT_RULES: Rules = { limits: DEFAULT_LIMITS, weights: DEFAULT_WEIGHTS, boxStrength: true };
@@ -65,13 +65,13 @@ export const SYS2_WEEK: Session[][] = [
 const am = (id: string, name: string, kind: string, min: number, focus?: string): Session => ({ id, name, kind, min, part: 'am', ...(focus ? { focus } : {}) });
 const pm = (id: string, name: string, kind: string, min: number, focus?: string): Session => ({ id, name, kind, min, part: 'pm', ...(focus ? { focus } : {}) });
 export const ALL_ROUNDER_WEEK: Session[][] = [
-  [am('mon-am-d-speed', 'Viteză și pliometrie', 'rounds', 10, 'legs'), am('mon-am-c-sprint-thr', 'Sprinturi · AirBike', 'run', 19), am('mon-am-lower-lifts', 'Forță · jos (șold)', 'workout', 42), am('mon-am-bw', 'Greutatea corpului', 'workout', 14), pm('mon-pm-c-ana-thr', 'Intervale anaerobe · AirBike', 'run', 30)],
-  [am('tue-am-upper-lifts', 'Forță · sus (împins)', 'workout', 47), am('tue-am-bw', 'Greutatea corpului', 'workout', 8), pm('tue-pm-f-tech', 'Kickboxing · tehnică', 'rounds', 60, 'combo'), pm('tue-pm-c-mlss-thr', 'MLSS+ · Rower', 'run', 22)],
-  [am('wed-am-d-agility', 'Agilitate și pliometrie', 'rounds', 15, 'legs'), am('wed-am-bw', 'Greutatea corpului', 'workout', 13), am('wed-am-mob', 'Mobilitate', 'routine', 10), pm('wed-pm-c-nt-thr', 'Aproape de prag · Rower', 'run', 40)],
-  [am('thu-am-upper-lifts', 'Forță · sus (tras)', 'workout', 31), am('thu-am-bw', 'Greutatea corpului', 'workout', 8), pm('thu-pm-f-spar', 'Kickboxing · sparring', 'rounds', 60, 'power'), pm('thu-pm-c-z2', 'Zona 2 · Bicicletă', 'run', 30)],
-  [am('fri-am-lower-lifts', 'Forță · jos (genunchi)', 'workout', 38), am('fri-am-bw', 'Greutatea corpului', 'workout', 14)],
-  [am('sat-am-bw', 'Greutatea corpului', 'workout', 6), pm('sat-pm-c-lsd-long', 'Efort lung (LSD)', 'run', 50)],
-  [am('sun-am-rec', 'Refacere ușoară', 'routine', 30)],
+  [am('mon-am-d-speed', 'Speed and Plyometrics', 'rounds', 10, 'legs'), am('mon-am-c-sprint-thr', 'Sprints, Air Bike', 'run', 19), am('mon-am-lower-lifts', 'Lower Body, Hip Hinge', 'workout', 42), am('mon-am-bw', 'Bodyweight Work', 'workout', 14), pm('mon-pm-c-ana-thr', 'Anaerobic Intervals, Air Bike', 'run', 30)],
+  [am('tue-am-upper-lifts', 'Upper Body, Push', 'workout', 47), am('tue-am-bw', 'Bodyweight Work', 'workout', 8), pm('tue-pm-f-tech', 'Kickboxing Technique', 'rounds', 60, 'combo'), pm('tue-pm-c-mlss-thr', 'MLSS+, Rower', 'run', 22)],
+  [am('wed-am-d-agility', 'Agility and Plyometrics', 'rounds', 15, 'legs'), am('wed-am-bw', 'Bodyweight Work', 'workout', 13), am('wed-am-mob', 'Mobility', 'routine', 10), pm('wed-pm-c-nt-thr', 'Near Threshold, Rower', 'run', 40)],
+  [am('thu-am-upper-lifts', 'Upper Body, Pull', 'workout', 31), am('thu-am-bw', 'Bodyweight Work', 'workout', 8), pm('thu-pm-f-spar', 'Kickboxing Sparring', 'rounds', 60, 'power'), pm('thu-pm-c-z2', 'Zone 2, Cycling', 'run', 30)],
+  [am('fri-am-lower-lifts', 'Lower Body, Knee Bend', 'workout', 38), am('fri-am-bw', 'Bodyweight Work', 'workout', 14)],
+  [am('sat-am-bw', 'Bodyweight Work', 'workout', 6), pm('sat-pm-c-lsd-long', 'Long Slow Distance', 'run', 50)],
+  [am('sun-am-rec', 'Easy Recovery', 'routine', 30)],
 ];
 
 /** What this app uses until HYBRID's plan arrives through the cloud. */

@@ -83,7 +83,7 @@ const LINES: Record<string, (x: Me) => string[]> = {
   '14.12': (x) => { const f = fiberFor(exactCarbs(x.plan.macros)); return [`La carbohidrații tăi: ${f.fiberMin === f.fiberMax ? f.fiberMin : `${f.fiberMin}–${f.fiberMax}`} g de fibre pe zi.`]; },
   '14.13': range,
   '14.14': () => [ctx.get().track === 'none' ? 'Mergi acum fără numărat: regulile și bifa zilei sunt pe Acasă.' : 'Acum urmărești cifrele. Modul fără numărat se pornește din Setări.'],
-  '14.15': (x) => [`Reperul din aplicație: ${n1(waterTarget(x.kg, ctx.get().waterMlKg) / 1000)} L pe zi. Setea rămâne regula.`],
+  '14.15': (x) => [`Reperul din aplicație: ${n1(waterTarget(x.kg, ctx.get().waterMlKg) / 1000)} l pe zi. Setea rămâne regula.`],
   '14.17': (x) => { const fish = fishDaysOf(x.today); return [`Azi: ${num(portionsOn(x.today))} porții de fructe și legume din 5. Pește gras săptămâna asta: ${fish === 1 ? 'o dată' : fish ? `de ${fish} ori` : 'încă deloc'}.`]; },
   '14.18': (x) => { const n = Math.min(4, ctx.get().fuel.prefs.meals); return [`Ai ${n} mese pe zi, cu câte ${n0(x.plan.macros.p / n)} g de proteine.`]; },
   '14.19': (x) => {

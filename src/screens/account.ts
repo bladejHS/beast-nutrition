@@ -8,6 +8,7 @@ import { linkCode, normalizeCode, pull, push, setLinkCode, setSyncInfo, syncInfo
 import { FEED_KEY, parseFeed, readFeed } from '../logic/hybridfeed.ts';
 import { trainingApp } from '../logic/source.ts';
 import { parseBackup, type State } from '../logic/store.ts';
+import { sect } from './parts.ts';
 import { freshFuel } from './state.ts';
 
 interface Ui { busy: boolean; err: string; remote: Row | null; code: string; other: boolean }
@@ -100,32 +101,37 @@ export async function syncNow() {
 
 function form() {
   return `<label class="field">Codul din RUNG sau HYBRID<input id="linkIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
-    <div class="btns"><button class="primary" data-cloud="link" ${ui.busy ? 'disabled' : ''}>Leagă</button></div>
-    <p class="hint">Îl găsești în RUNG → Mai mult → Setări, sau în HYBRID → Operator, la „Legătura cu NUTRIX”. Îl lipești o singură dată.</p>${ui.err ? `<p class="warn">${esc(ui.err)}</p>` : ''}`;
+    <button class="primary wide" data-cloud="link" ${ui.busy ? 'disabled' : ''}>${ui.busy ? 'Leg aplicațiile…' : 'Leagă'}</button>
+    <p class="hint">Îl găsești la „Legătura cu NUTRIX”: în RUNG la Setări, în HYBRID la Operator. Îl lipești o singură dată.</p>${ui.err ? `<p class="warn">${esc(ui.err)}</p>` : ''}`;
 }
 
-/** The card in Plan. */
+/** The two apps as vessels that share one level: joined, what one holds reaches the other; apart, the tap between them is
+ *  closed. */
+const vessels = (on: boolean, app: string) => `<figure class="vessels chart-box${on ? ' on' : ''}" role="img" aria-label="${on ? `${esc(app)} și NUTRIX sunt legate` : `${esc(app)} și NUTRIX nu sunt legate`}">
+    <svg viewBox="0 0 240 118" aria-hidden="true"><defs><clipPath id="vsl"><path d="M14 4V84a20 20 0 0 0 20 20H206a20 20 0 0 0 20-20V4H154V74H86V4Z"/></clipPath><linearGradient id="vslg" gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="0" y2="106"><stop offset="0" stop-color="#b72744"/><stop offset="1" stop-color="#5c1428"/></linearGradient></defs>
+    <g clip-path="url(#vsl)"><rect class="gl" width="240" height="118"/><rect class="lq" x="14" y="${on ? 34 : 18}" width="72" height="88"/><rect class="lq t" x="85" y="74" width="${on ? 70 : 35}" height="32"/>${on ? '<rect class="lq b" x="154" y="34" width="72" height="72"/>' : ''}</g>
+    <path class="valve" d="M120 68v42"/></svg><figcaption><span>${esc(app)}</span><span>NUTRIX</span></figcaption></figure>`;
+
+/** The link, in Date și legături. */
 export function accountHtml() {
   const code = linkCode();
-  if (!code) return `<section class="card"><h2>Legătura cu antrenamentele</h2><p class="hint">Legată cu RUNG sau cu HYBRID, aplicația primește singură antrenamentele: ziua reală și ce ai făcut. Carbohidrații, orele meselor și apa se potrivesc după ele, iar datele NUTRIX se salvează și în cloud.</p>${form()}</section>`;
+  if (!code) return `${sect('Antrenamentele')}${vessels(false, 'RUNG')}<p>Legată cu RUNG sau cu HYBRID, aplicația primește singură antrenamentele: ziua reală și ce ai făcut. Carbohidrații, orele meselor și apa se potrivesc după ele, iar datele NUTRIX se salvează și în cloud.</p>${form()}`;
   const info = syncInfo();
-  const feed = readFeed(localStorage);
-  const hy = feed
-    ? `<div class="line"><span>Din ${appName()}</span><b>${esc(when(feed.savedAt))}</b></div>${feed.readiness ? `<div class="line"><span>Pregătire (${esc(new Date(`${feed.readiness.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }))})</span><b>${feed.readiness.overall}% · ${esc(feed.readiness.state)}</b></div>` : ''}`
-    : '<p class="warn">Încă niciun antrenament. Deschide aplicația de antrenament o dată cu internet.</p>';
-  return `<section class="card"><h2>Legătura cu ${feed ? appName() : 'antrenamentele'}</h2>
-    <div class="line"><span>Cod</span><b>${esc(code)}</b></div>
-    <div class="line"><span>Ultima salvare în cloud</span><b>${info.at ? esc(when(info.at)) : 'încă nu'}</b></div>
-    ${hy}
+  const feed = readFeed(localStorage), ready = feed?.readiness;
+  return `${sect('Antrenamentele')}${vessels(!!feed, feed ? appName() : 'Antrenamente')}
+    ${feed ? `<div class="line"><span>Primit din ${appName()}</span><b>${esc(when(feed.savedAt))}</b></div>${ready ? `<div class="line"><span>Pregătire, ${esc(new Date(`${ready.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }))}</span><b>${ready.overall}%, ${esc(ready.state)}</b></div>` : ''}` : '<p class="warn">Încă niciun antrenament. Deschide aplicația de antrenament o dată cu internet.</p>'}
+    <div class="line"><span>Salvat în cloud</span><b>${info.at ? esc(when(info.at)) : 'încă nu'}</b></div>
+    <div class="line"><span>Codul</span><b class="code">${esc(code)}</b></div>
     ${ui.err && !ui.other ? `<p class="warn">${esc(ui.err)}</p>` : ''}
-    <div class="btns"><button class="ghost" data-cloud="sync">Actualizează acum</button><button class="ghost" data-cloud="other">Schimbă codul</button><button class="ghost" data-cloud="unlink">Dezleagă</button></div>
-    ${ui.other ? `${form()}<p class="hint">Antrenamentele vin dintr-o singură aplicație: cea cu codul lipit ultimul. Mesele și cântăririle tale rămân.</p>` : ''}</section>`;
+    <button class="ghost wide" data-cloud="sync">Actualizează acum</button>
+    <div class="lnks"><button class="lnk" data-cloud="other" aria-expanded="${ui.other}">Schimbă codul</button><button class="lnk" data-cloud="unlink">Dezleagă</button></div>
+    ${ui.other ? `${form()}<p class="hint">Antrenamentele vin dintr-o singură aplicație: cea cu codul lipit ultimul. Mesele și cântăririle tale rămân.</p>` : ''}`;
 }
 
 /** On the first screen, before a plan exists: link to HYBRID and bring back NUTRIX's own data saved under the code. */
 export function accountLoginHtml() {
   if (linkCode()) return '';
-  return `<section class="card"><h2>Ai RUNG sau HYBRID?</h2><p class="hint">Lipește codul de acolo: NUTRIX primește antrenamentele, iar dacă ai mai folosit NUTRIX îți revin mesele, cântăririle și planul.</p>${form()}</section>`;
+  return `<details class="sub" ${ui.err || ui.busy ? 'open' : ''}><summary><b>Ai RUNG sau HYBRID?</b></summary><p class="hint">Lipește codul de acolo: NUTRIX primește antrenamentele, iar dacă ai mai folosit NUTRIX îți revin mesele, cântăririle și planul.</p>${form()}</details>`;
 }
 
 /** One line on Azi: HYBRID's readiness today, from the last feed. */
@@ -133,7 +139,7 @@ export function readinessLine(today: string) {
   const r = readFeed(localStorage)?.readiness;
   if (!r || r.date !== today) return '';
   const low = r.overall < 55;
-  return `<p class="hint">HYBRID azi: pregătire ${r.overall}% (${esc(r.state)}) · SNC ${r.cns}% · mușchi ${r.musc}%.${low ? ' Corpul nu s-a refăcut: mănâncă toată ținta de azi, mai ales carbohidrații de după antrenament, și dormi mai mult.' : ''}</p>`;
+  return `<p class="hint">HYBRID azi: pregătire ${r.overall}%, ${esc(r.state)}; SNC ${r.cns}%, mușchi ${r.musc}%.${low ? ' Corpul nu s-a refăcut: mănâncă toată ținta de azi, mai ales carbohidrații de după antrenament, și dormi mai mult.' : ''}</p>`;
 }
 
 function pickSheet(remote: Row, local: State) {
@@ -158,9 +164,16 @@ async function link() {
     if (remote && next && local.profile) { ui.code = code; freshFuel(); ctx.render(); pickSheet(remote, local); return; }
     setLinkCode(code);
     if (local.profile) { setSyncInfo({ modified: Date.now() }); await pushNow(); }
-    freshFuel(); ctx.toast(`Legat. NUTRIX primește antrenamentele din ${appName()}.`);
+    freshFuel(); ctx.fresh = true; ctx.toast(`Legat. NUTRIX primește antrenamentele din ${appName()}.`);
   } catch (e) { ui.err = errorText(e); }
   ui.busy = false; ctx.render();
+}
+
+function unlink() {
+  const code = linkCode(), feed = localStorage.getItem(FEED_KEY), info = syncInfo();
+  const set = (c: string | null) => { ui.other = false; ui.err = ''; setLinkCode(c); if (c && feed) localStorage.setItem(FEED_KEY, feed); else localStorage.removeItem(FEED_KEY); freshFuel(); ctx.render(); };
+  set(null);
+  ctx.toast('Dezlegat. Datele rămân pe telefon; folosesc săptămâna obișnuită din All Rounder.', () => { set(code); setSyncInfo(info); });
 }
 
 export function accountAction(el: HTMLElement): boolean {
@@ -169,7 +182,7 @@ export function accountAction(el: HTMLElement): boolean {
   if (act === 'link') void link();
   else if (act === 'sync') { void syncNow().then(() => { ctx.render(); if (!ui.err) ctx.toast('Sincronizat.'); }); }
   else if (act === 'other') { ui.other = !ui.other; ui.err = ''; ctx.render(); document.querySelector<HTMLInputElement>('#linkIn')?.focus(); }
-  else if (act === 'unlink') { ui.other = false; setLinkCode(null); try { localStorage.removeItem(FEED_KEY); } catch { /* nothing to remove */ } ui.err = ''; freshFuel(); ctx.render(); ctx.toast('Dezlegat. Datele rămân pe telefon; folosesc săptămâna obișnuită din All Rounder.'); }
+  else if (act === 'unlink') unlink();
   else if (act === 'keepRemote') { const r = ui.remote; const next = stateOf(r); ui.remote = null; ctx.close(); if (next) { setLinkCode(ui.code); adopt(next, savedAtOf(r)); freshFuel(); ctx.render(); ctx.toast('Am adus datele din cloud.'); } }
   else if (act === 'keepLocal') { ui.remote = null; ctx.close(); setLinkCode(ui.code); setSyncInfo({ modified: Date.now() }); freshFuel(); ctx.render(); void pushNow().then(() => ctx.toast('Legat. Datele de pe telefon sunt salvate în cloud.')).catch((e: unknown) => { ui.err = errorText(e); ctx.render(); }); }
   return true;

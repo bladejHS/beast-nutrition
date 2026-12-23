@@ -1,8 +1,9 @@
 /* Food illustrations (2026-11-16, the user picked "ilustrații pentru mâncare"): every planned meal and every Cookbook
-   recipe gets a small drawing of its plate, composed from what is in it. Flat, top-down, warm food colours on a
-   cool porcelain plate, so the meals read like a menu. Drawn as SVG from the names: no pictures to download.
-   The protein sits bottom-left, the side top-right, the vegetables bottom-right, a garnish on top; a shake is a glass,
-   oats a bowl, pancakes a stack, a cake a slice, a wrap a roll, a burger a burger. */
+   recipe gets a small drawing of its plate, composed from what is in it. Flat, top-down, warm food colours on warm
+   stoneware, so the meals read like a menu. Drawn as SVG from the names: no pictures to download.
+   The protein sits bottom-left, the side top-right, the vegetables bottom-right, a garnish on top; one food alone takes
+   the middle of the plate. A shake is a glass, oats a bowl, pancakes a stack, a cake a slice, a wrap a roll, a burger a
+   burger. A food it cannot draw gets its initial on the porcelain, not an empty plate. */
 
 type Part = 'protein' | 'carb' | 'veg' | 'fat';
 interface Piece { part: Part; draw: (x: number, y: number, s: number, seed: number) => string }
@@ -114,9 +115,17 @@ function pieces(names: string[]): Record<Part, string[]> {
 }
 
 /* ---------- whole dishes that are not a plate ---------- */
+const GLASS = (liquid: string, foam: string) => `<ellipse cx="60" cy="106" rx="27" ry="5" fill="rgba(0,0,0,.35)"/><path d="M38 20h44l-5 80a7 7 0 0 1-7 6H50a7 7 0 0 1-7-6Z" fill="rgba(245,236,230,.16)" stroke="#e6dbd0" stroke-width="2"/><path d="M40.5 40h39l-3.8 59a5 5 0 0 1-5 4.5H49.3a5 5 0 0 1-5-4.5Z" fill="${liquid}"/><path d="M40.5 40h39" stroke="${foam}" stroke-width="3"/><path d="M47 48l2.6 42" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>`;
 const DISH: Array<[RegExp, (seed: number) => string]> = [
-  [/shake|smoothie/i, () => `<ellipse cx="60" cy="104" rx="30" ry="6" fill="rgba(0,0,0,.35)"/><path d="M38 28h44l-6 74a6 6 0 0 1-6 5H50a6 6 0 0 1-6-5Z" fill="rgba(220,235,255,.22)" stroke="#cfe0f4" stroke-width="2"/><path d="M41 46h38l-4.4 54a5 5 0 0 1-5 4.5H50.4a5 5 0 0 1-5-4.5Z" fill="#e8a7b8"/><path d="M41 46h38" stroke="#f7d3dc" stroke-width="3"/><path d="M66 12l-8 44" stroke="#2f8cff" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="40" r="5" fill="#e2354a"/><circle cx="64" cy="38" r="4" fill="#4a5ec2"/>`],
-  [/ovăz|oats|porridge|budinc|pudding|iaurt grecesc cu|mousse/i, (s) => `<ellipse cx="60" cy="68" rx="50" ry="44" fill="rgba(0,0,0,.35)"/><circle cx="60" cy="60" r="48" fill="#5b5cf0"/><circle cx="60" cy="60" r="48" fill="url(#bw)"/><circle cx="60" cy="60" r="38" fill="#e9d6b0"/>${blobs(60, 60, 60, s, 16, 2.4, '#d4bb8a')}${P['berries']!.draw(70, 52, 34, s)}${P['banana']!.draw(48, 66, 30, s + 1)}<path d="M40 44q8-6 16 0" stroke="#fff" stroke-opacity=".4" stroke-width="3" fill="none"/>`],
+  [/cafea|espresso|cappuc|latte\b|americano|coffee|\bceai|\btea\b/i, () => `<ellipse cx="60" cy="68" rx="50" ry="44" fill="rgba(0,0,0,.35)"/><circle cx="60" cy="60" r="50" fill="#e6dbd0"/><circle cx="60" cy="60" r="50" fill="url(#pl)"/><rect x="88" y="51" width="22" height="18" rx="9" fill="#d5c6b9"/><circle cx="60" cy="60" r="33" fill="#f3ebe3" stroke="#cbb9aa" stroke-width="1.5"/><circle cx="60" cy="60" r="27" fill="#4a2a18"/><path d="M46 52q8-10 22-6" stroke="#a87b55" stroke-width="3" stroke-linecap="round" fill="none"/>`],
+  [/\blapte|milk\b|kefir|lapte bătut|ayran/i, () => GLASS('#f7f1ea', '#fff')],
+  [/cola\b|pepsi|cappy|\bsuc\b|juice|limonad|fanta|sprite|energizant|energy drink/i, () => GLASS('#c7692b', '#e9a35c')],
+  [/\bbere\b|\bbeer/i, () => GLASS('#d99a2e', '#fff3d6')],
+  [/\bzer\b|whey|\bizolat|isolate|pudră prote|protein powder|casein/i, () => GLASS('#d8b592', '#f0dcc6')],
+  [/ciocolat|chocolate/i, () => `<ellipse cx="60" cy="96" rx="40" ry="7" fill="rgba(0,0,0,.35)"/><g transform="rotate(-10 60 60)"><rect x="24" y="32" width="72" height="56" rx="6" fill="#5b3018"/>${[0, 1, 2].map((c) => [0, 1].map((r) => `<rect x="${28 + c * 22}" y="${36 + r * 25}" width="19" height="22" rx="3" fill="#7a4526" stroke="#92593a" stroke-width="1.2"/>`).join('')).join('')}</g>`],
+  [/miere|honey|\bgem\b|dulceaț|nutella|unt de (arahide|migdale)|peanut butter/i, () => `<ellipse cx="60" cy="104" rx="30" ry="6" fill="rgba(0,0,0,.35)"/><rect x="34" y="34" width="52" height="70" rx="11" fill="#c98a2c"/><rect x="34" y="34" width="52" height="70" rx="11" fill="rgba(255,255,255,.1)"/><rect x="38" y="20" width="44" height="17" rx="5" fill="#e6dbd0"/><rect x="34" y="56" width="52" height="28" fill="#f3ebe3"/><path d="M42 66h36M42 74h24" stroke="#c39a7f" stroke-width="3" stroke-linecap="round"/>`],
+  [/shake|smoothie/i, () => `<ellipse cx="60" cy="104" rx="30" ry="6" fill="rgba(0,0,0,.35)"/><path d="M38 28h44l-6 74a6 6 0 0 1-6 5H50a6 6 0 0 1-6-5Z" fill="rgba(245,236,230,.2)" stroke="#e6dbd0" stroke-width="2"/><path d="M41 46h38l-4.4 54a5 5 0 0 1-5 4.5H50.4a5 5 0 0 1-5-4.5Z" fill="#e8a7b8"/><path d="M41 46h38" stroke="#f7d3dc" stroke-width="3"/><path d="M66 12l-8 44" stroke="#a3203c" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="40" r="5" fill="#e2354a"/><circle cx="64" cy="38" r="4" fill="#4a5ec2"/>`],
+  [/ovăz|oats|porridge|budinc|pudding|iaurt grecesc cu|mousse/i, (s) => `<ellipse cx="60" cy="68" rx="50" ry="44" fill="rgba(0,0,0,.35)"/><circle cx="60" cy="60" r="48" fill="#c39a7f"/><circle cx="60" cy="60" r="48" fill="url(#bw)"/><circle cx="60" cy="60" r="38" fill="#e9d6b0"/>${blobs(60, 60, 60, s, 16, 2.4, '#d4bb8a')}${P['berries']!.draw(70, 52, 34, s)}${P['banana']!.draw(48, 66, 30, s + 1)}<path d="M40 44q8-6 16 0" stroke="#fff" stroke-opacity=".4" stroke-width="3" fill="none"/>`],
   [/pancake|clătit|crepe|french toast/i, () => `<ellipse cx="60" cy="98" rx="44" ry="10" fill="rgba(0,0,0,.35)"/>${[0, 1, 2, 3].map((i) => `<ellipse cx="60" cy="${88 - i * 11}" rx="40" ry="12" fill="#d9a35a" stroke="#9c6828" stroke-width="1.4"/><ellipse cx="60" cy="${85 - i * 11}" rx="38" ry="9" fill="#efc77e"/>`).join('')}<path d="M44 50q16-8 32 0q-4 10-16 10t-16-10Z" fill="#9b5a1a" opacity=".9"/>${P['berries']!.draw(60, 44, 30, 5)}`],
   [/cake|tort|prăjitur|cheesecake|brownie|lava|tiramisu|pie\b/i, () => `<ellipse cx="60" cy="98" rx="42" ry="9" fill="rgba(0,0,0,.35)"/><path d="M22 84L60 36l38 48Z" fill="#f2dcb0" stroke="#b98a4a" stroke-width="1.5"/><path d="M22 84h76v12H22Z" fill="#7a4a2a" stroke="#4e2c14" stroke-width="1.5"/><path d="M30 74l30-38 30 38" fill="none" stroke="#fff" stroke-width="5" opacity=".8"/><circle cx="60" cy="40" r="6" fill="#e2354a"/>`],
   [/ice ?cream|înghețat|maxibon|sandwich ice/i, () => `<path d="M42 58l18 50 18-50Z" fill="#e1a85c" stroke="#a36a24" stroke-width="1.5"/><path d="M46 62l28 0M48 72l24 0M51 82l18 0" stroke="#b98034" stroke-width="1.2"/><circle cx="52" cy="50" r="15" fill="#fbe3ec"/><circle cx="68" cy="48" r="15" fill="#8a5a3a"/><circle cx="60" cy="36" r="14" fill="#fff6dd"/>`],
@@ -143,15 +152,15 @@ export function foodArt(name: string, parts: string[], cls = ''): string {
     if (dish) inner = dish[1](seed);
     else {
       const p = pieces([name, ...parts]);
-      const slot = (k: string | undefined, x: number, y: number, s: number, i: number) => (k ? P[k]!.draw(x, y, s, seed + i) : '');
       const veg = p.veg.slice(0, 2);
-      inner = `<ellipse cx="60" cy="66" rx="54" ry="50" fill="rgba(0,0,0,.4)"/><circle cx="60" cy="60" r="54" fill="#dfe6f0"/><circle cx="60" cy="60" r="54" fill="url(#pl)"/><circle cx="60" cy="60" r="42" fill="#eef2f8" stroke="#c9d3e0" stroke-width="1"/>
-        ${slot(p.carb[0], 74, 42, 40, 1)}
-        ${slot(veg[0], 78, 78, 34, 2)}${slot(veg[1], 58, 30, 26, 3)}
-        ${slot(p.protein[0], 44, 70, 44, 4)}
-        ${slot(p.fat[0], 50, 42, 22, 5)}`;
+      const on: [string | undefined, number, number, number, number][] = [[p.carb[0], 74, 42, 40, 1], [veg[0], 78, 78, 34, 2], [veg[1], 58, 30, 26, 3], [p.protein[0], 44, 70, 44, 4], [p.fat[0], 50, 42, 22, 5]];
+      const has = on.filter(([k]) => k);
+      const spots: [number, number, number][] = has.length === 1 ? [[60, 61, 54]] : has.length === 2 ? [[76, 49, 44], [44, 70, 46]] : [];
+      const food = has.map(([k, x, y, s, i], n) => { const [cx, cy, size] = spots[n] ?? [x, y, s]; return P[k ?? '']?.draw(cx, cy, size, seed + i) ?? ''; }).join('');
+      const letter = (/\p{L}/u.exec(name)?.[0] ?? '').toUpperCase();
+      inner = `<ellipse cx="60" cy="66" rx="54" ry="50" fill="rgba(0,0,0,.4)"/><circle cx="60" cy="60" r="54" fill="#e6dbd0"/><circle cx="60" cy="60" r="54" fill="url(#pl)"/><circle cx="60" cy="60" r="42" fill="#f3ebe3" stroke="#d8cabe" stroke-width="1"/>${food || `<text x="60" y="78" text-anchor="middle" font-family="Cormorant, serif" font-weight="600" font-size="54" fill="#b39483">${letter}</text>`}`;
     }
     cache.set(key, inner);
   }
-  return `<svg class="fart ${cls}" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="pl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="bw" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9fd0ff"/><stop offset="1" stop-color="#0b4fa6"/></radialGradient></defs>${inner}</svg>`;
+  return `<svg class="fa ${cls}" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="pl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="bw" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f0d8c5"/><stop offset="1" stop-color="#8a5f48"/></radialGradient></defs>${inner}</svg>`;
 }

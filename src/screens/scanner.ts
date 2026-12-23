@@ -4,6 +4,8 @@
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
 import { ctx } from '../app.ts';
 import { cleanCode, Confirm } from '../logic/scan.ts';
+import { ic } from './icons.ts';
+import { haptic, still } from './motion.ts';
 
 interface Detector { detect(src: ImageBitmapSource): Promise<{ rawValue: string }[]> }
 type DetectorClass = { new (o: { formats: string[] }): Detector; getSupportedFormats?: () => Promise<string[]> };
@@ -47,13 +49,11 @@ function park() {
   idle = window.setTimeout(release, KEEP_MS);
 }
 
-const buzz = () => { try { navigator.vibrate?.(60); } catch { /* not on iPhone */ } };
-
 /** Opens the scanner; `found` gets a checked product code and decides what the sheet shows next. */
 export function openScanner(found: (code: string) => void) {
   ctx.open(`<h2>Scanează codul</h2>
-    <div class="scan" id="scan"><video id="cam" playsinline muted autoplay></video><div class="scan-frame" aria-hidden="true"><i></i></div>
-      <button class="scan-torch" id="torch" hidden aria-pressed="false">Lanternă</button></div>
+    <div class="scan" id="scan"><video id="cam" playsinline muted autoplay></video><svg class="scan-frame" viewBox="0 0 280 150" aria-hidden="true"><path d="M2 32V18A16 16 0 0 1 18 2h14M248 2h14a16 16 0 0 1 16 16v14M278 118v14a16 16 0 0 1-16 16h-14M32 148H18A16 16 0 0 1 2 132v-14"/><path class="ok" pathLength="1" d="m118 76 16 16 30-34"/></svg>
+      <button class="ib" id="torch" hidden aria-pressed="false" aria-label="Lanternă">${ic('torch')}</button></div>
     <p class="hint" id="scanmsg" role="status">Pornesc camera…</p>
     <label class="field">Sau scrie cifrele de sub cod<input id="code" type="text" inputmode="numeric" autocomplete="off" placeholder="5941234567890"></label>
     <div class="btns"><button class="primary" id="find">Caută</button><button class="ghost" id="shot">Din poză</button></div>
@@ -65,7 +65,15 @@ export function openScanner(found: (code: string) => void) {
   let stream: MediaStream | null = null;
   let done = false;
   const stop = () => { if (stream) park(); stream = null; video.srcObject = null; };
-  const hit = (code: string) => { if (done) return; done = true; stop(); buzz(); found(code); };
+  const hit = (code: string) => {
+    if (done) return;
+    done = true;
+    haptic('success');
+    // the picture stops on the code and gets its tick before the product takes the sheet over
+    const show = !!stream && !still();
+    if (show) { video.pause(); $('#scan')?.classList.add('hit'); say('Cod citit.'); }
+    window.setTimeout(() => { const here = video.isConnected; stop(); if (here) found(code); }, show ? 460 : 0);
+  };
 
   $('#find')!.addEventListener('click', () => {
     const code = cleanCode($<HTMLInputElement>('#code')!.value);

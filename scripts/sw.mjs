@@ -15,7 +15,7 @@ function walk(dir) {
 }
 
 const files = walk(DIST)
-  .filter((f) => !/sw\.js$|\.map$|OFL\.txt$/.test(f) && !/[\\/](pose|branded)[\\/]/.test(f))
+  .filter((f) => !/sw\.js$|\.map$|OFL[^\\/]*\.txt$/.test(f) && !/[\\/](pose|branded)[\\/]/.test(f))
   .sort();
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(f));

@@ -8,7 +8,8 @@ import { addDays, mondayOf } from '../logic/review.ts';
 import { dayMeals, totals } from '../logic/store.ts';
 import { BAND, inBand, isTrack, rulesFor, type Track } from '../logic/target.ts';
 import { haptic } from './motion.ts';
-import { pmSect } from './premium.ts';
+import { ic } from './icons.ts';
+import { orb, sect } from './parts.ts';
 import { loadPantry, pantry } from './state.ts';
 
 /** The shelf of each food by its name; built once, when the food base is in. */
@@ -28,9 +29,6 @@ export const portionsOn = (d: string): number => Math.round((fvPortions(eatenOn(
 export const fishDaysOf = (d: string): number => week(d).filter((x) => x <= d && (marks(x).fish || ateOilyFish(eatenOn(x)))).length;
 export const okRun = (): number => runOf(ctx.today(), (d) => marks(d).ok === true);
 
-const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-9.5"/></svg>';
-const ring = (key: string, f: number, done: boolean) => `<span class="pg-r${done ? ' done' : ''}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="t" cx="20" cy="20" r="16.5"/><circle class="v" data-ring="pg-${key}" data-to="${Math.max(0, Math.min(1, f)).toFixed(3)}" cx="20" cy="20" r="16.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>${TICK}</span>`;
-
 /** The goals of the day, counted from the journal; portions and fish eaten without being written down take one tap. */
 export function goalsCard(d: string, t: DayTarget): string {
   const s = ctx.get();
@@ -45,13 +43,14 @@ export function goalsCard(d: string, t: DayTarget): string {
   const free = s.track === 'none';
   const rows: { key: string; f: number; done: boolean; title: string; sub: string; act?: string }[] = [
     ...(free ? [] : [{ key: 'p', f: sum.p / (t.p || 1), done: inBand('p', sum.p, t.p), title: 'Proteine', sub: `${n0(sum.p)} din ${n0(t.p)} g` }]),
-    { key: 'fv', f: fv / FV_GOAL, done: fv >= FV_GOAL, title: 'Legume și fructe', sub: `${n1(fv).replace(/,0$/, '')} din ${FV_GOAL} porții a câte 80 g`, act: `${(m.fv ?? 0) > 0 ? '<button class="pg-b" data-pg="fv-" aria-label="Scoate o porție">−</button>' : ''}<button class="pg-b" data-pg="fv+" aria-label="Adaugă o porție">+</button>` },
+    { key: 'fv', f: fv / FV_GOAL, done: fv >= FV_GOAL, title: 'Legume și fructe', sub: `${n1(fv).replace(/,0$/, '')} din ${FV_GOAL} porții a câte 80 g`, act: `${(m.fv ?? 0) > 0 ? `<button class="step" data-pg="fv-" aria-label="Scoate o porție">${ic('minus')}</button>` : ''}<button class="step" data-pg="fv+" aria-label="Adaugă o porție">${ic('plus')}</button>` },
     ...(free ? [] : [{ key: 'log', f: logged / LOG_GOAL, done: logged >= LOG_GOAL, title: 'Mâncarea notată', sub: `${logged} din ${LOG_GOAL} zile săptămâna asta` }]),
-    { key: 'fish', f: fish, done: fish > 0, title: 'Pește gras', sub: fish ? `${fish === 1 ? 'O dată' : `De ${fish} ori`} săptămâna asta, din 1–2` : 'O dată sau de două ori pe săptămână', act: `<button class="pg-b tick${fishToday ? ' on' : ''}" data-pg="fish" aria-pressed="${fishToday}" aria-label="Pește gras azi">${TICK}</button>` },
+    { key: 'fish', f: fish, done: fish > 0, title: 'Pește gras', sub: fish ? `${fish === 1 ? 'O dată' : `De ${fish} ori`} săptămâna asta, din 1–2` : 'O dată sau de două ori pe săptămână', act: `<button class="ghost" data-pg="fish" aria-pressed="${fishToday}">${fishToday ? 'Azi, da' : 'Am mâncat'}</button>` },
   ];
   const done = rows.filter((r) => r.done).length;
-  return `<section class="card pg" aria-label="Obiectivele zilei"><div class="pg-h"><div><h2>Ce depinde de tine</h2><p class="hint">${free ? 'Atinge când ai mâncat.' : 'Se numără singure din ce notezi.'} Pe astea le controlezi, cântarul doar urmează.</p></div><b>${done}<small>/${rows.length}</small></b></div>
-    <ul>${rows.map((r) => `<li class="${r.done ? 'done' : ''}">${ring(r.key, r.f, r.done)}<span><b>${r.title}</b><small>${r.sub}</small></span>${r.act ? `<span class="pg-a">${r.act}</span>` : ''}</li>`).join('')}</ul></section>`;
+  return `<section class="goals">${sect('Ce depinde de tine', `${done} din ${rows.length}`)}
+    <p class="hint">${free ? 'Atinge când ai mâncat.' : 'Se numără singure din ce notezi.'} Pe astea le controlezi, cântarul doar urmează.</p>
+    <ul>${rows.map((r) => `<li class="${r.done ? 'done' : ''}">${orb(`pg-${r.key}`, r.f, r.done)}<span><b>${r.title}</b><small>${r.sub}</small></span>${r.act ? `<span class="acts">${r.act}</span>` : ''}</li>`).join('')}</ul></section>`;
 }
 
 /** Without numbers: the rules of the book and one tick at the end of the day. */
@@ -59,8 +58,8 @@ export function rulesCard(d: string): string {
   const s = ctx.get();
   if (s.track !== 'none') return '';
   const ok = marks(d).ok === true;
-  return `<section class="card pg-rules${ok ? ' ok' : ''}"><h2>Regulile zilei</h2><ol>${rulesFor(s.plan?.phase === 'cut').map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
-    <button class="${ok ? 'ghost' : 'primary'} wide" data-pg="ok" aria-pressed="${ok}">${ok ? 'Bifat. Atinge ca să schimbi' : 'Azi m-am ținut de ele'}</button></section>`;
+  return `<section class="rules">${sect('Regulile zilei')}<ol>${rulesFor(s.plan?.phase === 'cut').map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
+    <button class="${ok ? 'ghost' : 'primary'} wide" data-pg="ok" aria-pressed="${ok}">${ok ? `${ic('check')}Zi ținută` : 'Azi m-am ținut de ele'}</button></section>`;
 }
 
 const TRACKS: Record<Track, { name: string; text: string }> = {
@@ -72,7 +71,7 @@ const ORDER: Track[] = ['all', 'two', 'none'];
 
 export function trackCard(): string {
   const cur = ctx.get().track;
-  return `${pmSect('Cât de exact urmărești')}<section class="card trk"><div class="seg small">${ORDER.map((k) => `<button data-track="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}">${TRACKS[k].name}</button>`).join('')}</div><p class="hint">${TRACKS[cur].text}</p></section>`;
+  return `${sect('Cât de exact urmărești')}<section><div class="seg">${ORDER.map((k) => `<button data-track="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}">${TRACKS[k].name}</button>`).join('')}</div><p class="hint">${TRACKS[cur].text}</p></section>`;
 }
 
 function setMark(d: string, next: DayHabits) {

@@ -7,7 +7,8 @@ import { dayMeals, totals } from '../logic/store.ts';
 import { tiers } from '../logic/tiers.ts';
 import { bookCard } from './book.ts';
 import { fishDaysOf } from './goals.ts';
-import { pmSect } from './premium.ts';
+import { haptic } from './motion.ts';
+import { orb, sect } from './parts.ts';
 
 type View = 'stack' | 'tiers' | 'studies' | 'rules';
 const VIEWS: Array<[View, string]> = [['stack', 'Azi'], ['tiers', 'Niveluri'], ['studies', 'Studii'], ['rules', 'Cum alegi']];
@@ -43,57 +44,57 @@ function stackHtml(): string {
     { id: 'caffeine', time: 'Cu o oră înainte de antrenament', what: 'Cafeină', how: `${mg} mg (3 mg pe kg); nu după-amiaza târziu, ca să nu-ți strice somnul` },
     { id: 'whey', time: 'Când îți lipsește proteina', what: 'Pudră proteică', how: '20–30 g; contează doar totalul zilei' },
   ];
-  const count = rows.filter((r) => done.has(r.id)).length;
-  return `<section class="card sp-today"><div class="sp-th"><div><h2>Azi</h2><p class="hint">Bifează ce ai luat. Lista se golește la miezul nopții.</p></div><b class="sp-count">${count}<small>/${rows.length}</small></b></div>
-    <ol class="sp-tl">${rows.map((r) => `<li class="${done.has(r.id) ? 'on' : ''}"><button class="sp-tick" data-sp-tick="${r.id}" aria-pressed="${done.has(r.id)}" aria-label="${esc(r.what)}: ${done.has(r.id) ? 'luat' : 'neluat'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10"/></svg></button><div><span class="sp-time">${r.time}</span><b>${r.what}</b><p>${esc(r.how)}</p></div></li>`).join('')}</ol></section>
-    <section class="card sp-note"><h2>De ce acestea</h2><p>Creatina și cafeina au cele mai multe dovezi pentru antrenament, iar pudra proteică te ajută să atingi proteina cu calorii puține. Niciuna nu arde grăsime; ce face slăbitul e deficitul.</p><p class="hint">Cafeina: 3–6 mg pe kg; aici e partea de jos (${Math.round(kg)} kg), cel mult ${CAFFEINE_DAY_MAX} mg pe zi în total, cu tot cu cafea. Pornește cu mai puțin dacă ești sensibil.</p></section>`;
+  return `<div class="takes">${rows.map((r) => `<button data-sp-tick="${r.id}" aria-pressed="${done.has(r.id)}">${orb(`sp-${r.id}`, 0, done.has(r.id))}<span><b>${r.what}</b><small>${esc(r.how)}</small><small>${r.time}</small></span></button>`).join('')}</div>
+    <p class="hint">Atinge ce ai luat. Lista se golește la miezul nopții.</p>
+    <section class="card"><h2>De ce acestea</h2><p>Creatina și cafeina au cele mai multe dovezi pentru antrenament, iar pudra proteică te ajută să atingi proteina cu calorii puține. Niciuna nu arde grăsime; ce face slăbitul e deficitul.</p><p class="hint">Cafeina: 3–6 mg pe kg. Aici e partea de jos, pentru ${Math.round(kg)} kg, cel mult ${CAFFEINE_DAY_MAX} mg pe zi în total, cu tot cu cafea. Pornește cu mai puțin dacă ești sensibil.</p></section>`;
 }
+
+const low = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+const note = (title: string, lead: string, text = '') => `<li><h3>${esc(title)}</h3><p>${esc(lead)}</p>${text ? `<p class="hint">${esc(text)}</p>` : ''}</li>`;
 
 /** The three tiers of the Muscle Ladder (ch. 14), with the doses for this body, today's training and this week's food. */
 function tiersHtml(): string {
   const today = ctx.today();
   const t = dayFuel(today), sum = totals(dayMeals(ctx.get(), today));
   const list = tiers({ kg: latestKg(), train: mealSlots(today).trainingMeal == null ? '' : trainingTime(today), proteinLeft: Math.max(0, t.p - sum.p), fishDays: fishDaysOf(today) });
-  return `<p class="sp-intro">Întâi mâncarea și antrenamentul. Suplimentele vin după, în ordinea asta, cu dozele socotite pentru tine și pentru ziua de azi.</p>
-    ${list.map((x) => `${pmSect(`Nivelul ${x.n}`, x.title)}<div class="sp-list">${x.items.map((i) => `<article class="sp-item"><header><span class="sp-dot" aria-hidden="true"></span><div><h3>${esc(i.name)}</h3><p>${esc(i.dose)}</p></div></header><p class="sp-tn">${esc(i.note)}</p></article>`).join('')}</div>`).join('')}
+  return `<p class="hint">Întâi mâncarea și antrenamentul. Suplimentele vin după, în ordinea asta, cu dozele socotite pentru tine și pentru ziua de azi.</p>
+    ${list.map((x) => `${sect(`Nivelul ${x.n}`, x.title)}<ul class="notes">${x.items.map((i) => note(i.name, i.dose, i.note)).join('')}</ul>`).join('')}
     ${bookCard(14, 23, 'Suplimentele, nivel cu nivel', 'supl')}`;
 }
 
 /** What the meta-analyses found: mostly that the effects are small or absent. */
 function studiesHtml(): string {
-  return `<p class="sp-intro">Ce arată meta-analizele până în decembrie 2026. Niciun supliment nu înlocuiește deficitul: cele mai bune dau sub 1–1,5 kg în câteva luni.</p>
-    <div class="sp-list">${SUPPLEMENTS.map((x) => `<article class="sp-item"><header><span class="sp-dot" aria-hidden="true"></span><div><h3>${esc(x.name)}</h3><p>${esc(x.effect)}</p></div></header>
-    <dl>${x.dose !== '—' ? `<div><dt>Doză</dt><dd>${esc(x.dose)}</dd></div>` : ''}<div><dt>Dovezi</dt><dd>${esc(x.level)}</dd></div></dl></article>`).join('')}</div>`;
+  return `<p class="hint">Ce arată meta-analizele până în decembrie 2026. Niciun supliment nu înlocuiește deficitul: cele mai bune dau sub 1–1,5 kg în câteva luni.</p>
+    <ul class="notes">${SUPPLEMENTS.map((x) => note(x.name, x.effect, `${x.dose !== '—' ? `Doză: ${low(x.dose).replace(/\.$/, '')}. ` : ''}Dovezi: ${low(x.level)}.`)).join('')}</ul>`;
 }
 
 function rulesHtml(): string {
   const rules: Array<[string, string]> = [
-    ['Deficitul face slăbitul', 'Suplimentele fără rețetă dau între 0 și ~1,3 kg în 2–6 luni. Mâncarea, proteina, somnul și pașii contează de zeci de ori mai mult.'],
+    ['Deficitul face slăbitul', 'Suplimentele fără rețetă dau între 0 și cam 1,3 kg în 2–6 luni. Mâncarea, proteina, somnul și pașii contează de zeci de ori mai mult.'],
     ['Întâi ce ajută antrenamentul', 'Creatina, cafeina și pudra proteică au cele mai solide dovezi. Restul, dacă vrei, cu așteptări mici.'],
     ['Cafeina are o limită', `Cel mult ${CAFFEINE_DAY_MAX} mg pe zi, din toate sursele, și nu seara: somnul scurt mută slăbitul de pe grăsime pe mușchi.`],
     ['Citește cifrele, nu reclama', '„Cu 50% mai multă grăsime pierdută” poate însemna 3% față de 2%. Cifrele din reclame la berberină sau „arzătoare” nu vin din meta-analize.'],
     ['Nimic de pe piața gri', '„Peptidele de cercetare” cumpărate online nu au puritatea, sterilitatea sau doza controlate.'],
     ['Întâi medicul', 'Vorbește cu medicul înainte de orice supliment, mai ales cu medicamente sau o boală cronică. La orice efect neplăcut, oprește-l.'],
   ];
-  return `<div class="sp-list">${rules.map(([t, b]) => `<article class="sp-item"><header><span class="sp-dot" aria-hidden="true"></span><div><h3>${esc(t)}</h3><p>${esc(b)}</p></div></header></article>`).join('')}</div>`;
+  return `<ul class="notes">${rules.map(([t, b]) => note(t, b)).join('')}</ul>`;
 }
 
 export function suplHtml(): string {
   const body = { stack: stackHtml, tiers: tiersHtml, studies: studiesHtml, rules: rulesHtml }[view]();
-  return `<header class="sp-head"><h1>Suplimente</h1><p>Ce arată studiile până în decembrie 2026.</p></header>
-    <nav class="sp-tabs" style="--n:${VIEWS.length}" aria-label="Secțiuni suplimente">${VIEWS.map(([k, l]) => `<button data-sp-view="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>
-    <div class="sp-body">${body}</div>
+  return `<nav class="seg" aria-label="Secțiuni suplimente">${VIEWS.map(([k, l]) => `<button data-sp-view="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>
+    ${body}
     <p class="sp-legal">Informații generale, nu sfat medical. Cu medicamente sau o boală cronică, întreabă medicul înainte.</p>`;
 }
 
 export function suplAction(el: HTMLElement): boolean {
   const d = el.dataset;
   const v = VIEWS.find(([k]) => k === d['spView'])?.[0];
-  if (v) { view = v; ctx.render(); scrollTo(0, 0); return true; }
+  if (v) { view = v; ctx.render(); return true; }
   if (d['spTick']) {
     const today = ctx.today();
     const t = ticks(today);
-    if (t.has(d['spTick'])) t.delete(d['spTick']); else t.add(d['spTick']);
+    if (t.has(d['spTick'])) { t.delete(d['spTick']); haptic('light'); } else { t.add(d['spTick']); haptic('success'); }
     saveTicks(today, t);
     ctx.render();
     return true;

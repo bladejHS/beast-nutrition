@@ -133,23 +133,26 @@ export function codeOf(raw: string): string {
 }
 
 export interface OcrRoster { name: string; codes: string[]; after: string[] }
+/** What the reader tells while it works: where it is, with how much of it is done, then each day as it is read. */
+export interface OcrTell { say: (text: string, part?: number) => void; day: (i: number, code: string) => void }
 
 /**
  * The row with `who` in a photo of the roster: the cells after the name, day 1 first, as codes ("" = not read).
  * `days` is the month's length; the cells after it are the next month's. Null when the name is not found.
  */
-export async function readRosterOnPhone(file: File, who: string, days: number, say: (t: string) => void): Promise<OcrRoster | null> {
+export async function readRosterOnPhone(file: File, who: string, days: number, tell: OcrTell): Promise<OcrRoster | null> {
+  const { say, day } = tell;
   const T = await import('tesseract.js') as unknown as { createWorker?: typeof import('tesseract.js').createWorker; default?: { createWorker: typeof import('tesseract.js').createWorker } };
   const createWorker = T.createWorker ?? T.default!.createWorker;
   const img = await createImageBitmap(file);
-  say('Pregătesc cititorul… (prima dată descarcă câțiva MB)');
+  say('Pregătesc cititorul. Prima dată descarcă câțiva MB.');
   const worker: Worker = await createWorker(['ron', 'eng'], 1);
   const want = fold(who).split(/\s+/).filter((w) => w.length >= 3);
   try {
     // a sheet wider than tall photographed upright needs a quarter turn; which way is found by reading the names
     const turns = img.height > img.width ? [-90, 90] : [0];
     for (const deg of turns) {
-      say('Caut rândul cu numele tău…');
+      say(`Caut rândul cu ${who}…`, deg > 0 ? 0.75 : 0.5);
       const sheet = binarise(turned(img, deg));
       // the names are in the left quarter of the sheet
       const nameW = Math.round(sheet.width * 0.25);
@@ -199,16 +202,17 @@ export async function readRosterOnPhone(file: File, who: string, days: number, s
       const unread: { i: number; grid: Uint8Array | null; slim: boolean }[] = [];
       const total = Math.min(cells.length - 1, days + 3);
       for (let i = 0; i < total; i++) {
-        say(`Citesc ziua ${i < days ? i + 1 : i - days + 1}${i < days ? '' : ' din luna următoare'}…`);
+        say(i < days ? `Citesc ziua ${i + 1} din ${days}` : `Citesc ziua ${i - days + 1} din luna următoare`);
         const xa = cells[i]!, xb = cells[i + 1]!, xm = (xa + xb) / 2;
         const cell = cellImage(sheet, xa, xb, at(xm, 0), at(xm, 1));
-        if (!cell) { codes.push(''); continue; }
+        if (!cell) { codes.push(''); day(i, ''); continue; }
         let read = codeOf((await worker.recognize(cell.canvas)).data.text);
         if (!read) read = codeOf((await worker.recognize(cell.plain)).data.text);
         const grid = shape(cell.canvas);
         if (read && grid) seen.push({ code: read, grid });
         if (!read) unread.push({ i: codes.length, grid, slim: cell.slim });
         codes.push(read);
+        day(i, read);
       }
       for (const u of unread) {
         const best = u.grid ? seen.map((x) => ({ code: x.code, d: differ(u.grid!, x.grid) })).sort((a, b) => a.d - b.d)[0] : undefined;

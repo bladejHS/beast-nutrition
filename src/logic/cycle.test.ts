@@ -119,7 +119,7 @@ test('the next session skips what the log shows as done', () => {
   const planned = FALLBACK_WEEK[0]!;
   assert.equal(nextSession({ planned, done: [] })!.id, 'mon-shadow');
   assert.equal(nextSession({ planned, done: [{ block: 'mon-shadow', name: '', kind: '', min: 1 }] })!.id, 'mon-bag');
-  assert.equal(CARB_LABEL.low, 'LOWER CARB');
+  assert.equal(CARB_LABEL.low, 'Lower carb');
 });
 
 const mk = (id: string, name: string, kcal: number, p: number, c: number, f: number, fiber = 0) => ({ id, name, en: `en ${name}`, cat: '', kcal, p, c, f, fiber, sugar: 0, sat: 0, sodium: 0, portions: [], source: 'usda' as const });

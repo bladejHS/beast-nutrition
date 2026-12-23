@@ -1,74 +1,54 @@
-// The NUTRIX mark (2026-11-20, the user: "o iconiță nouă, spectaculoasă, pentru specificul Beast Nutrition").
-// The X of the name is a fork and a chef's knife crossed like blades, inside a ring cut into the three macros
-// (protein blue, carbs amber, fat lilac, in a plan's proportions), on black with a violet core; behind it, three claw
-// marks: the beast that eats with a plan. The same geometry is drawn by the opening (public/splash/nutrix.js).
+// The mark of Nutrix (2026-12-23): the ivory N of the titles, with the day's liquid standing behind it, the same level
+// that fills on Acasă and in the opening. The outlines come from Cormorant (OFL), so the pictures need no font.
 
-/** Fork and knife, pointing up, centred on 0,0, 128 units long. Shared with public/splash/nutrix.js (copy). */
-export const FORK = [
-  'M-11.75 -36V-61.5a2 2 0 0 1 4 0V-36Z', 'M-5.25 -36V-61.5a2 2 0 0 1 4 0V-36Z', 'M1.25 -36V-61.5a2 2 0 0 1 4 0V-36Z', 'M7.75 -36V-61.5a2 2 0 0 1 4 0V-36Z',
-  'M-11.75 -38H11.75V-32Q11.75 -22 4 -17L3.6 -6H-3.6L-4 -17Q-11.75 -22 -11.75 -32Z',
-  'M-4.6 -8H4.6V59.5a4.6 4.6 0 0 1 -9.2 0Z',
+/** N, Cormorant 600: 1000 units to the em, y up, box 26 to 719 by -18 to 625. */
+const N = [
+  'M125 602 152 600V121Q152 68 172.5 40Q193 12 233 12Q236 12 236 6Q236 0 233 0Q207 0 193 1L140 2L81 1Q65 0 35 0Q32 0 32 6Q32 12 35 12Q78 12 101.5 40Q125 68 125 121ZM621 -17 ',
+  '140 543Q106 582 80 597.5Q54 613 29 613Q26 613 26 619Q26 625 29 625L69 624Q81 623 105 623L169 624Q181 625 197 625Q205 625 209 621Q213 617 221 605Q238 582 246 573L625 127L6',
+  '33 -14Q633 -17 628 -18Q623 -19 621 -17ZM633 -14 606 16V503Q606 556 585.5 584.5Q565 613 525 613Q523 613 523 619Q523 625 525 625L566 624Q598 622 619 622Q638 622 674 624L716',
+  ' 625Q719 625 719 619Q719 613 716 613Q676 613 654.5 584.5Q633 556 633 503Z',
 ].join('');
-export const BLADE = 'M-6 8V-44Q-6 -60 5 -66Q7.5 -50 7.5 -30V8Z';
-export const KNIFE_HANDLE = 'M-7 8H8.5V14H-7Z M-5.5 14H7V59a6.25 5 0 0 1 -12.5 0Z';
-export const RIVETS = [26, 40, 52];
-/** The macro ring: share of the circle per macro (P, C, F) and the gap between arcs, in degrees. */
-// 2026-12-13: the old mark in the FALCO theme (black + neon green), light → neon → deep green
-export const ARCS = [['#86efac', 0.3], ['#3ddc55', 0.4], ['#16a34a', 0.3]];
-export const GAP = 6;
 
-const polar = (cx, cy, r, deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
-function arc(cx, cy, r, a0, a1) {
-  const [x0, y0] = polar(cx, cy, r, a0), [x1, y1] = polar(cx, cy, r, a1);
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-}
+/** "Nutrix", Cormorant 500 with the opening's letter-spacing: 1000 units to the em, y down from the baseline. */
+export const WORD = [
+  'M122 -602 148 -600V-114Q148 -62 167.5 -37Q187 -12 227 -12Q229 -12 229 -6Q229 0 227 0Q201 0 187 -1L136 -2L82 -1Q67 0 38 0Q36 0 36 -6Q36 -12 38 -12Q81 -12 101.5 -37Q122 -62',
+  ' 122 -114ZM617 15 146 -543Q113 -582 87 -597.5Q61 -613 35 -613Q33 -613 33 -619Q33 -625 35 -625L74 -624Q86 -623 108 -623L159 -624Q169 -625 182 -625Q190 -625 194 -621Q198 -6',
+  '17 206 -605L230 -573L620 -103L628 13Q628 15 623.5 16Q619 17 617 15ZM628 13 603 -18V-510Q603 -562 584 -587.5Q565 -613 525 -613Q523 -613 523 -619Q523 -625 525 -625L565 -624',
+  'Q595 -622 616 -622Q634 -622 668 -624L710 -625Q712 -625 712 -619Q712 -613 710 -613Q628 -613 628 -510ZM785 -114V-266Q785 -303 778 -320Q771 -337 755 -337Q744 -337 724 -328H7',
+  '22Q719 -328 717.5 -333Q716 -338 719 -339L837 -394L841 -395Q844 -395 848.5 -392Q853 -389 853 -385V-152Q853 -94 873.5 -66.5Q894 -39 936 -39Q971 -39 1007 -59.5Q1043 -80 1068',
+  ' -115L1073 -104Q989 9 895 9Q844 9 814.5 -23.5Q785 -56 785 -114ZM1150 -46Q1165 -46 1199 -60H1200Q1204 -60 1206 -55.5Q1208 -51 1205 -49L1081 10L1077 11Q1067 11 1058 -13Q104',
+  '9 -37 1049 -76V-266Q1049 -303 1042 -320Q1035 -337 1019 -337Q1008 -337 987 -328H985Q982 -328 981 -333Q980 -338 983 -339L1101 -394L1105 -395Q1109 -395 1113 -392Q1117 -389 1',
+  '117 -385V-110Q1117 -76 1124.5 -61Q1132 -46 1150 -46ZM1275 -73V-304Q1275 -339 1265.5 -349Q1256 -359 1223 -359Q1220 -359 1220 -367Q1220 -374 1223 -374Q1267 -375 1294 -395.5',
+  'Q1321 -416 1329 -452Q1330 -455 1337 -455Q1344 -455 1344 -452V-107Q1344 -28 1421 -28Q1464 -28 1500 -56Q1501 -57 1503 -57Q1506 -57 1508 -53Q1510 -49 1507 -47Q1470 -16 1439 ',
+  '-2Q1408 12 1374 12Q1332 12 1303.5 -7.5Q1275 -27 1275 -73ZM1322 -352V-375Q1385 -375 1480 -385Q1483 -385 1485 -378Q1487 -371 1487 -362Q1487 -353 1484 -344.5Q1481 -336 1477 ',
+  '-337Q1410 -352 1322 -352ZM1788 -395Q1811 -395 1831 -381.5Q1851 -368 1851 -349Q1851 -334 1841 -323.5Q1831 -313 1814 -313Q1803 -313 1796 -317.5Q1789 -322 1778 -331Q1768 -34',
+  '0 1761.5 -344Q1755 -348 1744 -348Q1730 -348 1712.5 -333.5Q1695 -319 1654 -271L1648 -282Q1702 -347 1732.5 -371Q1763 -395 1788 -395ZM1548 -12Q1573 -12 1585.5 -17.5Q1598 -23',
+  ' 1602.5 -37.5Q1607 -52 1607 -81V-276Q1607 -309 1599.5 -323.5Q1592 -338 1574 -338Q1557 -338 1521 -324H1519Q1516 -324 1514.5 -329Q1513 -334 1516 -335L1639 -394L1645 -395Q16',
+  '55 -395 1665.5 -371.5Q1676 -348 1676 -310V-81Q1676 -52 1683.5 -37.5Q1691 -23 1711 -17.5Q1731 -12 1771 -12Q1774 -12 1774 -6Q1774 0 1771 0Q1738 0 1718 -1L1642 -2L1586 -1Q15',
+  '72 0 1548 0Q1545 0 1545 -6Q1545 -12 1548 -12ZM1903 -12Q1940 -12 1951.5 -25.5Q1963 -39 1963 -81V-266Q1963 -301 1956 -316.5Q1949 -332 1931 -332Q1915 -332 1888 -319H1887Q188',
+  '3 -319 1881 -324.5Q1879 -330 1883 -331L2019 -394L2023 -395Q2026 -395 2029.5 -392Q2033 -389 2033 -385Q2033 -378 2032 -345Q2031 -312 2031 -267V-81Q2031 -39 2042.5 -25.5Q205',
+  '4 -12 2091 -12Q2094 -12 2094 -6Q2094 0 2091 0Q2067 0 2052 -1L1997 -2L1942 -1Q1927 0 1903 0Q1900 0 1900 -6Q1900 -12 1903 -12ZM1941 -555Q1941 -577 1954.5 -589Q1968 -601 199',
+  '1 -601Q2013 -601 2025.5 -589Q2038 -577 2038 -555Q2038 -532 2026 -519.5Q2014 -507 1991 -507Q1968 -507 1954.5 -519.5Q1941 -532 1941 -555ZM2360 -12Q2390 -12 2390 -25Q2390 -3',
+  '3 2378 -51L2210 -303Q2187 -339 2162.5 -356.5Q2138 -374 2119 -374Q2117 -374 2117 -380Q2117 -386 2119 -386Q2140 -386 2150 -385L2181 -384L2248 -385Q2262 -386 2288 -386Q2290 ',
+  '-386 2290 -380Q2290 -374 2288 -374Q2272 -374 2265 -371Q2258 -368 2258 -361Q2258 -353 2270 -335L2437 -83Q2462 -46 2487.5 -29Q2513 -12 2534 -12Q2536 -12 2536 -6Q2536 0 2534',
+  ' 0L2501 -1Q2489 -2 2467 -2L2400 -1Q2386 0 2360 0Q2357 0 2357 -6Q2357 -12 2360 -12ZM2114 -12Q2142 -12 2174 -33Q2206 -54 2233 -92L2309 -197L2322 -185L2253 -85Q2232 -54 2232',
+  ' -38Q2232 -12 2285 -12Q2288 -12 2288 -6Q2288 0 2285 0Q2258 0 2245 -1L2185 -2L2148 -1Q2137 0 2114 0Q2112 0 2112 -6Q2112 -12 2114 -12ZM2315 -203 2380 -301Q2402 -332 2402 -3',
+  '49Q2402 -362 2389 -368Q2376 -374 2348 -374Q2346 -374 2346 -380Q2346 -386 2348 -386Q2375 -386 2389 -385L2449 -384L2486 -385Q2497 -386 2520 -386Q2522 -386 2522 -380Q2522 -3',
+  '74 2520 -374Q2492 -374 2461 -353.5Q2430 -333 2401 -294L2326 -192Z',
+].join('');
+export const WORD_WIDTH = 2523;
 
-function ring(cx, cy, r, w, glow) {
-  let a = -90 - 28, out = '';
-  for (const [col, share] of ARCS) {
-    const span = share * 360 - GAP;
-    const d = arc(cx, cy, r, a + GAP / 2, a + GAP / 2 + span);
-    if (glow) out += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w * 2.2}" stroke-linecap="round" opacity=".35" filter="url(#nxb)"/>`;
-    out += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
-    out += `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w * 0.22}" stroke-linecap="round" opacity=".45" transform="translate(0 ${-w * 0.18})"/>`;
-    a += share * 360;
-  }
-  return out;
-}
+const S = 512;
+const wave = (y, a, ph) => Array.from({ length: 65 }, (_, i) => {
+  const x = i / 64;
+  return `${(x * S).toFixed(1)} ${(y - a * Math.sin(2 * Math.PI * (x * 0.82 + ph)) - a * 0.3 * Math.sin(2 * Math.PI * (x * 1.9 + ph * 2.3))).toFixed(1)}`;
+}).join('L');
 
-function utensils(small) {
-  const metal = 'url(#nxm)', edge = '#bbf7d0';
-  const fork = `<g transform="rotate(-38)"><path d="${FORK}" fill="${metal}" stroke="${edge}" stroke-width="${small ? 0 : 0.9}"/></g>`;
-  const knife = `<g transform="rotate(38)"><path d="${BLADE}" fill="${metal}" stroke="${edge}" stroke-width="${small ? 0 : 0.9}"/>${small ? '' : '<path d="M7.5 -30Q7.5 -50 5 -66" fill="none" stroke="#fff" stroke-width="1.4" opacity=".9"/>'}<path d="${KNIFE_HANDLE}" fill="#111a33" stroke="${edge}" stroke-width="${small ? 1.2 : 1.1}"/>${small ? '' : RIVETS.map((y) => `<circle cx=".75" cy="${y}" r="1.9" fill="#3ddc55"/>`).join('')}</g>`;
-  // the knife crosses over the fork, as a blade would
-  return fork + knife;
-}
-
-const CLAWS = [-30, 0, 30].map((o) => `<path d="M${-70 + o} -96Q${-4 + o} -18 ${62 + o} 100Q${-22 + o} 4 ${-70 + o} -96Z" />`).join('');
-
-/** A whole SVG. `small` drops the details that turn to mud under 48 px. */
-export function svg({ px, k = 1, bg = true, rx = 0, small = px <= 64 }) {
-  const defs = `<defs>
-    <radialGradient id="nxg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3ddc55" stop-opacity=".34"/><stop offset=".45" stop-color="#0c2a13" stop-opacity=".55"/><stop offset="1" stop-color="#0a0a0a" stop-opacity="0"/></radialGradient>
-    <radialGradient id="nxs" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#86efac" stop-opacity=".1"/><stop offset="1" stop-color="#0a0a0a" stop-opacity="0"/></radialGradient>
-    <linearGradient id="nxm" x1="0" y1="-64" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#dfe9f7"/><stop offset="1" stop-color="#8592ab"/></linearGradient>
-    <linearGradient id="nxc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ddc55" stop-opacity=".0"/><stop offset=".5" stop-color="#3ddc55" stop-opacity=".4"/><stop offset="1" stop-color="#16a34a" stop-opacity="0"/></linearGradient>
-    <filter id="nxb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
-    <filter id="nxx" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
-  </defs>`;
-  const field = bg ? `<rect width="240" height="240" fill="#0a0a0a"/><rect width="240" height="240" fill="url(#nxs)"/><circle cx="120" cy="120" r="118" fill="url(#nxg)"/>` : '';
-  const claws = small ? '' : `<g transform="translate(120 120)" fill="url(#nxc)" opacity="1">${CLAWS}</g>`;
-  const core = `<g transform="translate(120 120) scale(${k}) translate(-120 -120)">
-    ${claws}
-    <circle cx="120" cy="120" r="${small ? 74 : 72}" fill="none" stroke="#222" stroke-width="${small ? 0 : 1.5}"/>
-    ${ring(120, 120, small ? 88 : 86, small ? 20 : 13, !small)}
-    <g transform="translate(120 121) scale(${small ? 1.08 : 0.98})">
-      ${small ? '' : `<g filter="url(#nxx)" opacity=".85"><g transform="rotate(-38)"><path d="${FORK}" fill="#3ddc55"/></g><g transform="rotate(38)"><path d="${BLADE}${KNIFE_HANDLE}" fill="#16a34a"/></g></g>`}
-      ${utensils(small)}
-    </g>
-  </g>`;
-  const star = (x, y, r, c) => `<path d="M${x} ${y - r}Q${x + r * 0.16} ${y - r * 0.16} ${x + r} ${y}Q${x + r * 0.16} ${y + r * 0.16} ${x} ${y + r}Q${x - r * 0.16} ${y + r * 0.16} ${x - r} ${y}Q${x - r * 0.16} ${y - r * 0.16} ${x} ${y - r}Z" fill="${c}"/>`;
-  const stars = small ? '' : `<g transform="translate(120 120) scale(${k}) translate(-120 -120)">${star(64, 126, 8, '#bbf7d0')}${star(176, 116, 7, '#86efac')}${star(76, 146, 3.5, '#f0fdf4')}</g>`;
-  const clip = rx ? `<clipPath id="cl"><rect width="240" height="240" rx="${rx}"/></clipPath>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 240 240">${defs}${clip}<g${rx ? ' clip-path="url(#cl)"' : ''}>${field}${core}${stars}</g></svg>`;
+/**
+ * `k`: the height of the letter as a share of the icon. `bold`: a little ink around the letter, for the sizes where
+ * its hairlines would vanish. `rx`: rounded corners, only where nothing else rounds them.
+ */
+export function icon({ k = 0.6, bold = 0, rx = 0, px = S } = {}) {
+  const s = (S * k) / 641, y = S * 0.5, top = wave(y, 15, 0.12), back = wave(y - 9, 16.5, 0.31);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${S} ${S}"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e0f1a"/><stop offset="1" stop-color="#15080c"/></linearGradient><linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ab2646"/><stop offset=".42" stop-color="#7a1a34"/><stop offset="1" stop-color="#3c0d1c"/></linearGradient><radialGradient id="h" cx=".5" cy="0" r=".8"><stop offset="0" stop-color="#ff9db0" stop-opacity=".12"/><stop offset="1" stop-color="#ff9db0" stop-opacity="0"/></radialGradient>${rx ? `<clipPath id="r"><rect width="${S}" height="${S}" rx="${rx}"/></clipPath>` : ''}</defs><g${rx ? ' clip-path="url(#r)"' : ''}><rect width="${S}" height="${S}" fill="url(#b)"/><path d="M${back}L${S} ${S}L0 ${S}Z" fill="#8e1f3a" opacity=".5"/><path d="M${top}L${S} ${S}L0 ${S}Z" fill="url(#l)"/><path d="M${top}" fill="none" stroke="#f5ece6" stroke-opacity=".5" stroke-width="2.5"/><rect width="${S}" height="${S}" fill="url(#h)"/><path transform="translate(${(S / 2 - 372.5 * s).toFixed(2)} ${(S / 2 + 303.5 * s).toFixed(2)}) scale(${s.toFixed(5)} ${(-s).toFixed(5)})" d="${N}" fill="#f7efe9"${bold ? ` stroke="#f7efe9" stroke-width="${bold}" stroke-linejoin="round"` : ''}/></g></svg>`;
 }

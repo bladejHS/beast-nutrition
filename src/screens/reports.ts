@@ -7,6 +7,7 @@ import { ABS, burnSplit, weightAtBf } from '../logic/bodynumbers.ts';
 import { bmrMifflin } from '../logic/calc.ts';
 import { addDays, finishedWeeks, mondayOf } from '../logic/review.ts';
 import { scenario, strengthOf, weeklyChange, type Scenario, type Strength } from '../logic/scenario.ts';
+import { dish } from './parts.ts';
 import { latestKg } from './state.ts';
 import { DATA_DAYS, DATA_WEEKS, dataSeen } from './weekly.ts';
 
@@ -32,9 +33,9 @@ export function scenarioCard(): string {
   const r = scenarioNow();
   const line = (label: string, value: string) => `<div class="line"><span>${label}</span><b>${value}</b></div>`;
   const missing = [r.rate == null ? 'două săptămâni încheiate pe planul de acum, cu cântăriri' : '', r.strength == null ? 'forța notată la check-in' : ''].filter(Boolean).join(' și ');
-  return `<section class="card scn${r.scenario ? (r.scenario.good ? ' good' : ' bad') : ''}"><h2>${r.scenario ? esc(r.scenario.title) : 'Ce se schimbă la tine'}</h2>
+  return `<section class="card"><h2>${r.scenario ? esc(r.scenario.title) : 'Ce se schimbă la tine'}</h2>
     ${r.scenario ? `<p>${esc(r.scenario.text)}</p>` : `<p class="hint">${missing ? `Apare după ${missing}.` : 'Semnele nu se potrivesc încă pe unul din cele cinci scenarii: mai așteaptă o săptămână.'}</p>`}
-    ${line('Greutatea', r.rate == null ? '–' : `${signed(r.rate, 2)}% pe săptămână`)}${line('Forța', r.strength ? SAID[r.strength] : '–')}${line('Talia', r.waist == null ? '–' : `${signed(r.waist, 1)} cm`)}
+    ${line('Greutatea', r.rate == null ? 'încă nu' : `${signed(r.rate, 2)}% pe săptămână`)}${line('Forța', r.strength ? SAID[r.strength] : 'încă nu')}${line('Talia', r.waist == null ? 'încă nu' : `${signed(r.waist, 1)} cm`)}
     <p class="hint">Cântarul singur nu spune ce ai câștigat sau pierdut. Un centimetru în plus la talie e aproape sigur grăsime.</p></section>`;
 }
 
@@ -45,11 +46,11 @@ export function burnCard(): string {
   const d = dataSeen();
   const total = d.maintenance ?? s.plan.maintenance;
   const b = burnSplit(total, bmrMifflin({ ...s.profile, weightKg: latestKg() }), s.plan.macros);
-  const parts: [string, string, number][] = [['bmr', 'Metabolismul bazal', b.bmr], ['move', 'Mișcarea, cu antrenamente', b.move], ['tef', 'Digestia', b.tef]];
+  const parts: [string, string, number][] = [['bmr', 'Metabolismul bazal', b.bmr], ['move', 'Mișcare și sport', b.move], ['tef', 'Digestia', b.tef]];
   const wait = d.maintenance ? '' : `<p class="hint">Deocamdată din formulă. Cifra ta reală apare după ${DATA_WEEKS} săptămâni cu cântăriri (ai ${Math.min(d.weeks, DATA_WEEKS)}) și ${DATA_DAYS} zile cu mâncarea notată (ai ${Math.min(d.days, DATA_DAYS)}).</p>`;
-  return `<section class="card burn"><h2>${d.maintenance ? 'Consumul tău real' : 'Consumul tău'}</h2><p class="big"><b>${n0(total)}</b> kcal pe zi</p>
-    <div class="burn-bar" role="img" aria-label="${parts.map(([, l, v]) => `${l}: ${n0(v)} kcal`).join(', ')}">${parts.map(([k, , v]) => `<i class="${k}" style="--w:${((v / total) * 100).toFixed(1)}%"></i>`).join('')}</div>
-    ${parts.map(([k, l, v]) => `<div class="line"><span><i class="burn-dot ${k}" aria-hidden="true"></i>${l}</span><b>${nb(n0(v), 'kcal')}</b><em>${Math.round((v / total) * 100)}%</em></div>`).join('')}
+  return `<section class="card"><h2>${d.maintenance ? 'Consumul tău real' : 'Consumul tău'}</h2><p class="big"><b data-count="burn" data-to="${Math.round(total)}">${n0(total)}</b>kcal pe zi</p>
+    <div class="split chart-box" role="img" aria-label="${parts.map(([, l, v]) => `${l}: ${n0(v)} kcal`).join(', ')}">${parts.map(([k, , v]) => `<i style="flex-grow:${v.toFixed(0)}"><u class="${k}" data-bar="burn-${k}" data-to="1"></u></i>`).join('')}</div>
+    ${parts.map(([k, l, v]) => `<div class="line"><span><i class="sw ${k}" aria-hidden="true"></i>${l}</span><b>${nb(n0(v), 'kcal')}</b><em>${Math.round((v / total) * 100)}%</em></div>`).join('')}
     ${wait}<p class="hint">Totalul e ce contează; împărțirea e o estimare. Mișcarea de zi cu zi e partea pe care o poți crește cel mai ușor.</p></section>`;
 }
 
@@ -61,8 +62,8 @@ export function absCard(): string {
   const at = ABS[s.profile.sex];
   const row = (label: string, target: number) => {
     const w = weightAtBf(kg, bf, target);
-    return `<div class="line"><span>${label}, la ~${target}% grăsime</span><b>${w == null ? 'acum' : `~${n0(w)} kg`}</b>${w == null ? '' : `<em>−${n0(kg - w)} kg</em>`}</div>`;
+    return dish(label, w == null ? `la cam ${target}% grăsime` : `la cam ${target}% grăsime, cu ${n0(kg - w)} kg mai puțin`, w == null ? 'acum' : `cam ${n0(w)} kg`);
   };
-  return `<section class="card"><h2>Când se vede abdomenul</h2><div class="line"><span>Acum, estimat</span><b>${n1(bf)}%</b></div>${row('Se ghicește', at.hint)}${row('Se vede clar', at.clear)}
+  return `<section class="card"><h2>Când se vede abdomenul</h2><p class="big"><b>${n1(bf)}</b>% grăsime acum, estimat</p><div class="recs">${row('Se ghicește', at.hint)}${row('Se vede clar', at.clear)}</div>
     <p class="hint">Abdomenul îl crești în sală și îl descoperi din deficit; exercițiile de abdomen nu ard grăsimea de pe burtă. Estimare din grăsimea de la start, cu un sfert din ce slăbești socotit masă slabă.</p></section>`;
 }

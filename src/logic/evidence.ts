@@ -51,12 +51,12 @@ export interface Lever { name: string; effect: string; certainty: string }
 
 /** The review's ranking by how much fat each lever moves. Medicines lead it, but only with a doctor. */
 export const LEVERS: Lever[] = [
-  { name: 'Deficit ținut, 0,5–1% pe săptămână, din alimente puțin procesate', effect: 'Mâncarea ultraprocesată face să mănânci cu ~370–500 kcal pe zi mai mult fără să-ți dai seama. Contează densitatea calorică și cât de repede se mănâncă: mâncarea care se mestecă mult taie singură din calorii.', certainty: 'Moderată–ridicată' },
+  { name: 'Deficit ținut, 0,5–1% pe săptămână, din alimente puțin procesate', effect: 'Mâncarea ultraprocesată face să mănânci cu 370–500 kcal pe zi mai mult fără să-ți dai seama. Contează densitatea calorică și cât de repede se mănâncă: mâncarea care se mestecă mult taie singură din calorii.', certainty: 'Moderată–ridicată' },
   { name: 'Proteină multă și antrenament de forță', effect: 'Păstrează sau chiar crește masa slabă în deficit. Proteina arde 20–30% din propriile calorii la digestie, față de 5–10% la carbohidrați și 0–3% la grăsimi.', certainty: 'Ridicată' },
   { name: 'Somn de 7–9 ore', effect: 'La aceeași scădere pe cântar, somnul scurt a mutat pierderea de pe grăsime pe mușchi. Somnul recuperat în weekend nu repară tot.', certainty: 'Moderată' },
   { name: 'Pași și mișcare zilnică', effect: '8.000–10.000 de pași pe zi opresc compensarea: corpul ia înapoi 28–49% din caloriile arse la sport prin mai puțină mișcare. HIIT nu topește mai multă grăsime decât cardio-ul ușor; câștigă doar timp.', certainty: 'Ridicată' },
   { name: 'Unelte de aderență: pauze de dietă, carb cycling, post, masă liberă planificată', effect: 'La același deficit, același rezultat ca dieta continuă. Folosește-le dacă te ajută să ții dieta, nu ca să arzi mai mult.', certainty: 'Moderată' },
-  { name: 'Suplimente fără rețetă', effect: 'Între 0 și ~1,3 kg în 2–6 luni. Nu înlocuiesc deficitul.', certainty: 'Scăzută–moderată' },
+  { name: 'Suplimente fără rețetă', effect: 'Între 0 și cam 1,3 kg în 2–6 luni. Nu înlocuiesc deficitul.', certainty: 'Scăzută–moderată' },
 ];
 
 export interface Method { name: string; error: string; use: string }

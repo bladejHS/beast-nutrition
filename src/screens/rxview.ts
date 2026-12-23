@@ -7,9 +7,12 @@
 import { ctx, esc, n1, parseNum } from '../app.ts';
 import { addDays } from '../logic/review.ts';
 import { pepValid, RX_SITES, rxDueIn, rxNextSite, rxSince, type Rx } from '../logic/rx.ts';
-import { siteMap } from './pepviz.ts';
-import { emHero, EM } from './ember.ts';
-import { back } from './parts.ts';
+import { doseCal, dueOrb, dueLine, liquid, siteMap } from './pepviz.ts';
+import { photoHero } from './hero.ts';
+import { ic, type IconName } from './icons.ts';
+import { back, colBars, shortDate } from './parts.ts';
+import { lineChart } from './chart.ts';
+import { slideThumbs } from './motion.ts';
 
 export const PEP_COLORS: Array<[string, string]> = [['#ff3b5c', 'Rubin'], ['#ff8a3d', 'Chihlimbar'], ['#b06bff', 'Ametist'], ['#3da9ff', 'Safir'], ['#ff5fa8', 'Roz']];
 export const PEP_UNITS: Rx['unit'][] = ['UI', 'mg', 'µg', 'ml'];
@@ -20,142 +23,117 @@ let openId = '';
 /** Which peptide the sub-tab shows. */
 export function rxOpen(id: string) { openId = id; }
 const num = (v: number) => String(v).replace('.', ',');
-const rhythm = (every?: number) => (!every ? 'fără ritm setat' : every === 1 ? 'zilnic' : `la ${every} zile`);
+export const rhythm = (every?: number) => (!every ? 'fără ritm setat' : every === 1 ? 'zilnic' : `la ${every} zile`);
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const current = (): Rx | undefined => (ctx.get().rx ?? []).find((r) => r.id === openId);
 
-/** The ring that counts down to the next dose, a dot orbiting it. */
-function orbit(r: Rx, today: string): string {
+/** The next dose: its glass, when it is and what it is, and the button that notes it. */
+function next(r: Rx, today: string): string {
   const due = rxDueIn(r, today);
-  const every = r.every ?? 0;
-  const f = due == null || !every ? 0 : Math.max(0, Math.min(1, 1 - due / every));
-  const word = !r.on ? 'Pe pauză' : due == null ? 'Fără ritm' : due < 0 ? `Întârziată ${-due} ${due === -1 ? 'zi' : 'zile'}` : due === 0 ? 'Azi' : due === 1 ? 'Mâine' : `În ${due} zile`;
-  const hot = r.on && due != null && due <= 0;
-  return `<section class="rv-next${hot ? ' hot' : ''}">
-    <div class="rv-orb" role="img" aria-label="Următoarea doză: ${esc(word)}">
-      <svg viewBox="0 0 160 160"><circle class="trk" cx="80" cy="80" r="66"/><circle class="arc" data-ring="rv-${r.id}" data-to="${f.toFixed(3)}" cx="80" cy="80" r="66" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
-      <i class="rv-sat" aria-hidden="true"></i><i class="rv-pulse" aria-hidden="true"></i>
-      <div><small>Următoarea</small><b>${esc(word)}</b>${r.at ? `<small>la ${esc(r.at)}</small>` : ''}</div>
-    </div>
-    <div class="rv-dose"><small>Doza ta</small><p><b>${num(r.amount)}</b><span>${esc(r.unit)}</span></p><small>${esc(rhythm(r.every))}${r.how ? ` · ${esc(r.how)}` : ''}</small></div>
-    ${r.on ? `<button class="rv-go" data-rx="dose" data-v="${r.id}"><span>${EM.plus}</span>Am făcut-o acum</button>` : ''}
-  </section>`;
+  const what = [`${num(r.amount)} ${r.unit}`, rhythm(r.every), r.at ? `la ${r.at}` : ''].filter(Boolean).join(', ');
+  return `<section class="card"><div class="due-h">${dueOrb(`rv-${r.id}`, r.on ? due : null, r.every ?? 1, r.color, 'xl')}<div><h2>${!r.on ? 'Pe pauză' : due == null ? 'Fără ritm setat' : due < 0 ? dueLine(due) : due === 0 ? 'Doza de azi' : `Doza următoare: ${dueLine(due).toLowerCase()}`}</h2><p>${esc(cap(what))}.${r.how ? ` ${esc(cap(r.how))}.` : ''}</p></div></div>
+    ${r.on ? `<button class="${due != null && due > 0 ? 'ghost' : 'primary'} wide" data-rx="dose" data-v="${r.id}">Am făcut-o acum</button>` : ''}</section>`;
 }
 
-/** Four weeks ending this week: a lit cell for each dose, a small mark for a morning check-in. */
+/** Four weeks ending this week: a filled day for each dose, a dot for a morning with effects. */
 function calendar(r: Rx, today: string): string {
   const dow = (new Date(`${today}T12:00:00`).getDay() + 6) % 7;
   const start = addDays(today, -(21 + dow));
   const doses = new Set(r.log.map((x) => x.date));
-  const cells = Array.from({ length: 28 }, (_, i) => {
-    const d = addDays(start, i);
-    const fx = r.checks?.[d]?.fx.length ?? 0;
-    const cls = [doses.has(d) ? 'on' : '', d === today ? 'now' : '', d > today ? 'fut' : '', fx ? 'fx' : ''].filter(Boolean).join(' ');
-    return `<i class="${cls}" style="--i:${i}"><span>${Number(d.slice(8))}</span></i>`;
-  }).join('');
+  const weeks = Array.from({ length: 4 }, (_, w) => Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(start, w * 7 + i);
+    return { label: String(Number(d.slice(8))), cls: [doses.has(d) ? 'on' : '', d === today ? 'now' : '', d > today ? 'fut' : '', r.checks?.[d]?.fx.length ? 'fx' : ''].filter(Boolean).join(' ') };
+  }));
   const n = r.log.filter((x) => x.date >= start && x.date <= today).length;
-  return `<section class="card rv-cal"><div class="ch"><h2>Ultimele 4 săptămâni</h2><span class="hint">${n} ${n === 1 ? 'doză' : 'doze'}</span></div>
-    <div class="rv-wd" aria-hidden="true">${['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'].map((x) => `<b>${x}</b>`).join('')}</div>
-    <div class="rv-grid">${cells}</div>
-    <p class="rv-key"><i class="on"></i>doză <i class="fx"></i>efecte notate <i class="now"></i>azi</p></section>`;
+  return `<section class="card"><h2>Ultimele 4 săptămâni</h2>${doseCal(weeks, { name: `${n} ${n === 1 ? 'doză' : 'doze'} în ultimele 4 săptămâni`, color: r.color })}
+    <p class="key" style="${liquid(r.color)}"><span><i class="k-on"></i>${n} ${n === 1 ? 'doză' : 'doze'}</span><span><i class="k-fx"></i>efecte notate</span><span><i class="k-now"></i>azi</span></p></section>`;
 }
 
-/** The last twelve doses as bars, each as high as the amount noted. */
+/** The last doses as bars, each as high as the amount noted; only once they differ, or there is nothing to compare. */
 function doseBars(r: Rx): string {
-  const last = r.log.slice(-12);
-  if (!last.length) return '';
-  const hi = Math.max(...last.map((x) => x.amount)) || 1;
-  return `<section class="card rv-bars"><div class="ch"><h2>Dozele notate</h2><span class="hint">${r.log.length} în total</span></div>
-    <ol>${last.map((x, i) => `<li style="--h:${(0.18 + 0.82 * (x.amount / hi)).toFixed(3)};--i:${i}"><em>${num(x.amount)}</em><i></i><small>${x.date.slice(8)}.${x.date.slice(5, 7)}</small></li>`).join('')}</ol></section>`;
+  const last = r.log.slice(-7);
+  if (last.length < 2 || last.every((x) => x.amount === last[0]?.amount)) return '';
+  return `<section class="card"><h2>Dozele notate</h2><p class="hint">Ultimele ${last.length}, în ${esc(r.unit)}.</p>
+    ${colBars(`rb-${r.id}`, last.map((x) => ({ label: `${x.date.slice(8)}.${x.date.slice(5, 7)}`, v: x.amount, text: num(x.amount) })), { max: Math.max(...last.map((x) => x.amount)) * 1.12, name: 'Dozele notate' })}</section>`;
 }
 
-/** The mornings of the last two weeks: how many effects, and the resting pulse when typed. */
+/** The mornings of the last two weeks: the effects with how often they came, and the resting pulse when typed. */
 function mornings(r: Rx, today: string): string {
   const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
-  const rows = days.map((d) => r.checks?.[d]);
-  const hrs = rows.flatMap((c, i) => (c?.hr ? [{ i, v: c.hr }] : []));
-  const lo = Math.min(...hrs.map((h) => h.v), 60) - 4, hi = Math.max(...hrs.map((h) => h.v), 80) + 4;
-  const x = (i: number) => 6 + (i / 13) * 288, y = (v: number) => 70 - ((v - lo) / (hi - lo)) * 60;
-  const line = hrs.length > 1 ? `<path class="rv-hr" pathLength="100" d="${hrs.map((h, k) => `${k ? 'L' : 'M'}${x(h.i).toFixed(1)} ${y(h.v).toFixed(1)}`).join(' ')}"/>${hrs.map((h) => `<circle cx="${x(h.i).toFixed(1)}" cy="${y(h.v).toFixed(1)}" r="3"/>`).join('')}` : '';
-  const heat = rows.map((c, i) => `<i style="--n:${Math.min(4, c?.fx.length ?? 0)};--i:${i}" class="${c ? 'has' : ''}"></i>`).join('');
+  const seen = new Map<number, number>();
+  for (const d of days) for (const k of r.checks?.[d]?.fx ?? []) seen.set(k, (seen.get(k) ?? 0) + 1);
+  const pulse = days.flatMap((d) => { const hr = r.checks?.[d]?.hr; return hr ? [{ d, v: hr }] : []; });
+  const noted = days.filter((d) => r.checks?.[d]).length;
   const t = r.checks?.[today];
-  const lastHr = hrs.at(-1)?.v;
-  return `<section class="card rv-feel"><div class="ch"><h2>Cum te simți</h2>${lastHr ? `<span class="hint">puls în repaus ${lastHr}</span>` : ''}</div>
-    <svg viewBox="0 0 300 76" aria-hidden="true">${line}</svg>
-    <div class="rv-heat" aria-hidden="true">${heat}</div>
-    <p class="hint">${t ? (t.fx.length ? `Azi: ${t.fx.map((k) => esc(PEP_FX[k] ?? '')).join(', ')}.` : 'Azi: nimic neobișnuit.') : 'Notează cum te simți dimineața: efectele și pulsul în repaus.'}</p>
+  return `<section class="card"><h2>Cum te simți</h2>
+    <p>${t ? (t.fx.length ? `Azi: ${t.fx.map((k) => esc((PEP_FX[k] ?? '').toLowerCase())).join(', ')}.` : 'Azi, nimic neobișnuit.') : 'Notează dimineața ce observi și pulsul în repaus.'}</p>
+    ${[...seen].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="line"><span>${esc(PEP_FX[k] ?? '')}</span><b>${n === 1 ? 'o dimineață' : `${n} dimineți`}</b></div>`).join('')}
+    ${noted ? `<p class="hint">Din ${noted} ${noted === 1 ? 'dimineață notată' : 'dimineți notate'} în ultimele 14 zile.</p>` : ''}
+    ${pulse.length > 1 ? `<h3>Pulsul în repaus</h3>${lineChart({ key: `hr-${r.id}`, name: 'Pulsul în repaus', unit: 'bătăi', dec: 0, span: 12, points: pulse, marks: pulse.length < 9 })}` : ''}
     <button class="ghost wide" data-rxv="feel">${t ? 'Schimbă ce ai notat azi' : 'Notează dimineața de azi'}</button></section>`;
 }
 
 /** The weight on the day it started and now, with the line between. */
 function weightSince(r: Rx): string {
   const s = ctx.get();
-  const pts = Object.entries(s.weights).filter(([d]) => d >= addDays(r.start, -3)).sort(([a], [b]) => a.localeCompare(b));
-  if (pts.length < 2) return '';
-  const vs = pts.map(([, v]) => v);
-  const lo = Math.min(...vs) - 0.3, hi = Math.max(...vs) + 0.3;
-  const d = pts.map(([, v], i) => `${i ? 'L' : 'M'}${(4 + (i / (pts.length - 1)) * 292).toFixed(1)} ${(54 - ((v - lo) / (hi - lo)) * 48).toFixed(1)}`).join(' ');
-  const delta = vs.at(-1)! - vs[0]!;
-  return `<section class="card rv-kg"><div class="ch"><h2>Greutatea de la start</h2><b class="${delta <= 0 ? 'dn' : 'up'}">${delta > 0 ? '+' : delta < 0 ? '−' : ''}${n1(Math.abs(delta))} kg</b></div>
-    <svg viewBox="0 0 300 60" aria-hidden="true"><path class="rv-kl" pathLength="100" d="${d}"/></svg>
-    <p class="hint">${n1(vs[0]!)} kg → ${n1(vs.at(-1)!)} kg, din ${esc(r.start.slice(8))}.${esc(r.start.slice(5, 7))}.</p></section>`;
+  const pts = Object.entries(s.weights).filter(([d]) => d >= addDays(r.start, -3)).sort(([a], [b]) => a.localeCompare(b)).map(([d, v]) => ({ d, v }));
+  const first = pts[0], last = pts.at(-1);
+  if (!first || !last || pts.length < 2) return '';
+  const delta = last.v - first.v;
+  return `<section class="card"><p class="big"><b>${delta > 0 ? '+' : delta < 0 ? '−' : ''}${n1(Math.abs(delta))}</b>kg din ${shortDate(r.start)}</p>
+    ${lineChart({ key: `kg-${r.id}`, name: 'Greutatea', unit: 'kg', points: pts })}</section>`;
 }
 
 function history(r: Rx): string {
   if (!r.log.length) return '';
-  return `<section class="card rv-hist"><div class="ch"><h2>Istoric</h2><span class="hint">${r.log.length}</span></div>
-    <ul>${[...r.log].reverse().slice(0, 30).map((x) => `<li><span class="rv-ic">${EM.drop}</span><span><b>${esc(RX_SITES[x.site] ?? '')}</b><small>${esc(x.date.slice(8))}.${esc(x.date.slice(5, 7))} · ${esc(x.time)}</small></span><em>${num(x.amount)} ${esc(r.unit)}</em><button class="link" data-rx="ddel" data-v="${r.id}" data-d="${x.id}" aria-label="Șterge doza din ${esc(x.date)}">×</button></li>`).join('')}</ul></section>`;
+  return `<details class="card"><summary><b>Istoric</b><small>${r.log.length}</small></summary>${[...r.log].reverse().slice(0, 30).map((x) => `<div class="line"><span>${shortDate(x.date)}, ${esc(x.time)}<small>${esc((RX_SITES[x.site] ?? '').toLowerCase())}</small></span><b>${num(x.amount)} ${esc(r.unit)}</b><button class="xs" data-rx="ddel" data-v="${r.id}" data-d="${x.id}" aria-label="Șterge doza din ${shortDate(x.date)}">${ic('close')}</button></div>`).join('')}</details>`;
 }
 
 export function rxvHtml(): string {
   const r = current();
-  if (!r) { openId = ''; return `${back('Peptide', 'data-tab="pept"')}<p class="hint pad">Peptida nu mai există.</p>`; }
+  if (!r) { openId = ''; return `${back('Peptide', 'data-tab="pept"')}<p class="hint pad">Peptida nu mai e aici.</p>`; }
   const today = ctx.today();
   const since = rxSince(r, today);
-  const color = r.color ?? PEP_COLORS[0]![0];
-  return `<div class="rv${ctx.fresh ? ' in' : ''}" style="--pc:${esc(color)}">
-    ${back('Peptide', 'data-tab="pept"')}
-    ${emHero({ photo: 'kit', pos: '50% 60%', tint: color, kicker: `Peptida ta · din ${r.start.slice(8)}.${r.start.slice(5, 7)}`, title: r.name, big: { v: r.amount, dec: !Number.isInteger(r.amount), unit: r.unit, key: `rv-${r.id}` }, chips: [[rhythm(r.every), 'ritm'], [String(r.log.length), r.log.length === 1 ? 'doză notată' : 'doze notate'], [since == null ? '—' : since === 0 ? 'azi' : since === 1 ? 'ieri' : `acum ${since} z`, 'ultima']] })}
-    ${orbit(r, today)}
-    <div class="rv-acts">
-      <button data-rxv="feel"><span>${EM.spark}</span>Cum mă simt</button>
-      <button data-rxv="edit"><span>${EM.chev}</span>Schimbă</button>
-      <button data-rx="toggle" data-v="${r.id}"><span>${EM.eye}</span>${r.on ? 'Pauză' : 'Repornesc'}</button>
-      <button data-rx="del" data-v="${r.id}"><span>×</span>Șterge</button>
-    </div>
+  const act = (icon: IconName, label: string, attr: string) => `<button ${attr}><span>${ic(icon)}</span>${label}</button>`;
+  return `${back('Peptide', 'data-tab="pept"')}
+    ${photoHero({ photo: 'kit', pos: '50% 38%', kicker: `Din ${shortDate(r.start)}`, title: r.name, big: { v: r.amount, dec: !Number.isInteger(r.amount), unit: r.unit, key: `rv-${r.id}` }, facts: [[rhythm(r.every), 'ritm'], [String(r.log.length), r.log.length === 1 ? 'doză notată' : 'doze notate'], ...(since == null ? [] : [[since === 0 ? 'azi' : since === 1 ? 'ieri' : `acum ${since} zile`, 'ultima'] satisfies [string, string]])] })}
+    ${next(r, today)}
+    <div class="hm-acts">${act('spark', 'Cum mă simt', 'data-rxv="feel"')}${act('edit', 'Schimbă', 'data-rxv="edit"')}${act(r.on ? 'pause' : 'play', r.on ? 'Pauză' : 'Repornesc', `data-rx="toggle" data-v="${r.id}"`)}${act('bin', 'Șterge', `data-rx="del" data-v="${r.id}"`)}</div>
     ${calendar(r, today)}
-    <section class="card rv-sites"><h2>Locurile, pe rând</h2>${siteMap(RX_SITES, rxNextSite(r), r.log.map((x) => x.site))}</section>
+    <section class="card"><h2>Locurile, pe rând</h2>${siteMap(RX_SITES, rxNextSite(r), r.log.map((x) => x.site), RX_SITES.length, r.color)}</section>
     ${doseBars(r)}
     ${mornings(r, today)}
     ${weightSince(r)}
     ${history(r)}
-    <section class="card rv-flags"><h2>Oprește și mergi la medic dacă apar</h2>
-      <ul><li>Durere puternică de burtă care nu trece, cu sau fără vărsături</li><li>Puls în repaus mult peste obișnuitul tău, palpitații, amețeală la ridicare</li><li>Umflătură, căldură sau puroi la locul injecției, febră</li><li>Erupție pe tot corpul, umflarea feței sau greutate la respirat: 112</li></ul>
-      <p class="hint">Doza, unitatea și ritmul le scrii tu. Aplicația nu propune, nu calculează și nu crește doze. Ce nu are aprobare și vine de pe piața gri nu are conținutul garantat.</p></section>
-  </div>`;
+    <section class="card"><h2>Oprește și mergi la medic dacă apar</h2>
+      <ul class="flags"><li>Durere puternică de burtă care nu trece, cu sau fără vărsături</li><li>Puls în repaus mult peste obișnuitul tău, palpitații, amețeală la ridicare</li><li>Umflătură, căldură sau puroi la locul injecției, febră</li><li>Erupție pe tot corpul, umflarea feței sau greutate la respirat: suni la 112</li></ul>
+      <p class="hint">Doza, unitatea și ritmul le scrii tu. Aplicația nu propune, nu calculează și nu crește doze. Ce nu are aprobare și vine de pe piața gri nu are conținutul garantat.</p></section>`;
 }
 
 /** The form to add a peptide or change one: name, dose and unit, rhythm, hour, colour. */
 export function pepForm(r: Rx | null): string {
   const unit = r?.unit ?? 'UI';
   const every = r?.every ?? null;
-  const col = r?.color ?? PEP_COLORS[0]![0];
+  const col = r?.color ?? PEP_COLORS[0]?.[0] ?? '';
+  const seg = (attr: string, list: [string, string][], cur: string) => `<div class="seg" role="radiogroup">${list.map(([v, l]) => `<button type="button" role="radio" ${attr}="${v}" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   return `<h2>${r ? `Schimbă ${esc(r.name)}` : 'Adaugă o peptidă'}</h2>
     <p class="hint">Scrii tu doza și ritmul. Aplicația le notează și numără, fără să propună sau să calculeze ceva.</p>
     <label class="field">Numele<input id="pp-name" value="${esc(r?.name ?? '')}" placeholder="cum scrie pe ea" maxlength="40" autocomplete="off"></label>
-    <label class="field">Doza ta<input id="pp-amt" type="text" inputmode="decimal" value="${r ? num(r.amount) : ''}" placeholder="o scrii tu"></label>
-    <div class="field">Unitatea<div class="pp-seg" role="radiogroup">${PEP_UNITS.map((u) => `<button type="button" role="radio" data-ppu="${u}" aria-checked="${u === unit}" class="${u === unit ? 'on' : ''}">${u}</button>`).join('')}</div></div>
-    <div class="field">Cât de des<div class="pp-seg wide" role="radiogroup">${[1, 2, 3, 7, 14].map((d) => `<button type="button" role="radio" data-ppe="${d}" aria-checked="${d === every}" class="${d === every ? 'on' : ''}">${d === 1 ? 'Zilnic' : `${d} zile`}</button>`).join('')}</div>
-      <input id="pp-every" type="text" inputmode="numeric" value="${every ?? ''}" placeholder="alt număr" aria-label="La câte zile, alt număr" class="pp-every"></div>
-    <div class="grid2"><label class="field">Ora<input id="pp-at" type="time" value="${esc(r?.at ?? '')}"></label>
-      <label class="field">Notă<input id="pp-how" value="${esc(r?.how ?? '')}" placeholder="opțional" maxlength="60"></label></div>
-    <div class="field">Culoarea ecranului<div class="pp-col">${PEP_COLORS.map(([c, n]) => `<button type="button" data-ppc="${c}" aria-label="${n}" aria-pressed="${c === col}" class="${c === col ? 'on' : ''}" style="--c:${c}"></button>`).join('')}</div></div>
+    <label class="field">Doza ta<input id="pp-amt" type="text" inputmode="decimal" value="${r ? num(r.amount) : ''}" placeholder="o scrii tu" autocomplete="off"></label>
+    ${seg('data-ppu', PEP_UNITS.map((u) => [u, u]), unit)}
+    <p class="field">Cât de des</p>
+    ${seg('data-ppe', [1, 2, 3, 7, 14].map((d) => [String(d), d === 1 ? 'Zilnic' : `${d} zile`]), String(every ?? ''))}
+    <div class="grid2"><label class="field">Sau la câte zile<input id="pp-every" type="text" inputmode="numeric" value="${every ?? ''}" autocomplete="off"></label>
+      <label class="field">Ora<input id="pp-at" type="time" value="${esc(r?.at ?? '')}"></label></div>
+    <label class="field">Notă<input id="pp-how" value="${esc(r?.how ?? '')}" placeholder="opțional" maxlength="60" autocomplete="off"></label>
+    <p class="field">Culoarea lichidului ei</p><div class="tints">${PEP_COLORS.map(([c, n]) => `<button type="button" data-ppc="${c}" aria-label="${n}" aria-pressed="${c === col}" class="${c === col ? 'on' : ''}" style="${liquid(c)}"><i class="orb"><u></u></i><small>${n}</small></button>`).join('')}</div>
     <button class="primary wide" data-rxv="save" data-v="${r?.id ?? ''}">${r ? 'Salvează' : 'Creează ecranul peptidei'}</button>`;
 }
 
 function feelSheet(r: Rx): string {
   const t = r.checks?.[ctx.today()];
-  return `<h2>Cum te simți azi</h2><p class="hint">${esc(r.name)} · atinge ce ai observat.</p>
-    <div class="pp-fx">${PEP_FX.map((x, i) => `<button type="button" data-ppfx="${i}" class="${t?.fx.includes(i) ? 'on' : ''}" aria-pressed="${!!t?.fx.includes(i)}">${esc(x)}</button>`).join('')}</div>
+  return `<h2>Cum te simți azi</h2><p class="hint">${esc(r.name)}. Atinge ce ai observat.</p>
+    <div class="chips">${PEP_FX.map((x, i) => `<button type="button" data-ppfx="${i}" class="${t?.fx.includes(i) ? 'on' : ''}" aria-pressed="${!!t?.fx.includes(i)}">${esc(x)}</button>`).join('')}</div>
     <label class="field">Pulsul în repaus, dimineața<input id="pp-hr" type="text" inputmode="numeric" value="${t?.hr ?? ''}" placeholder="bătăi pe minut"></label>
     <button class="primary wide" data-rxv="feelsave">Salvează</button>`;
 }
@@ -168,7 +146,7 @@ export function rxvAction(el: HTMLElement): boolean {
     if (d[k] == null) continue;
     el.parentElement?.querySelectorAll<HTMLElement>(`[${group}]`).forEach((b) => { const on = b === el; b.classList.toggle('on', on); b.setAttribute(b.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-pressed', String(on)); });
     if (k === 'ppe') { const box = document.querySelector<HTMLInputElement>('#pp-every'); if (box) box.value = d[k] ?? ''; }
-    if (k === 'ppc') document.querySelector<HTMLElement>('#sheet .sh')?.style.setProperty('--pc', d[k] ?? '');
+    slideThumbs(document.getElementById('sheet') ?? document, false);
     return true;
   }
   if (d['ppfx'] != null) { const on = !el.classList.contains('on'); el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on)); return true; }
@@ -193,7 +171,7 @@ export function rxvAction(el: HTMLElement): boolean {
     const val = (id: string) => document.querySelector<HTMLInputElement>(id)?.value ?? '';
     const unitPicked = pick('data-ppu');
     const unit = PEP_UNITS.find((u) => u === unitPicked) ?? 'UI';
-    const x = { name: val('#pp-name').trim(), amount: parseNum(val('#pp-amt')), every: Math.round(parseNum(val('#pp-every'))), unit, at: val('#pp-at'), how: val('#pp-how').trim(), color: pick('data-ppc') || PEP_COLORS[0]![0] };
+    const x = { name: val('#pp-name').trim(), amount: parseNum(val('#pp-amt')), every: Math.round(parseNum(val('#pp-every'))), unit, at: val('#pp-at'), how: val('#pp-how').trim(), color: pick('data-ppc') || (PEP_COLORS[0]?.[0] ?? '') };
     const bad = pepValid(x);
     if (bad) { ctx.toast(bad); return true; }
     const was = s.rx.find((y) => y.id === d['v']);
@@ -213,17 +191,8 @@ export function rxvAction(el: HTMLElement): boolean {
   return false;
 }
 
-/** The tile on Peptide that opens a peptide's own screen, its countdown in its colour. */
-export function pepTile(r: Rx): string {
-  const today = ctx.today();
-  const due = rxDueIn(r, today);
-  const every = r.every ?? 0;
-  const f = due == null || !every ? 0 : Math.max(0, Math.min(1, 1 - due / every));
-  const word = !r.on ? 'pauză' : due == null ? '—' : due <= 0 ? 'AZI' : `${due}z`;
-  return `<button class="pp-tile${r.on && due != null && due <= 0 ? ' hot' : ''}" data-tab="rxv" data-rxo="${r.id}" style="--pc:${esc(r.color ?? PEP_COLORS[0]![0])}">
-    <span class="pp-ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="trk" cx="22" cy="22" r="18"/><circle class="arc" cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="${(f * 100).toFixed(1)} 100"/></svg><b>${esc(word)}</b></span>
-    <span class="pp-tt"><small>${esc(rhythm(r.every))}${r.at ? ` · ${esc(r.at)}` : ''}</small><b>${esc(r.name)}</b><span>${num(r.amount)} ${esc(r.unit)} · ${r.log.length} ${r.log.length === 1 ? 'doză notată' : 'doze notate'}</span></span>
-    <i class="gt-go" aria-hidden="true">›</i>
-  </button>`;
+/** A peptide of the user's own, as a row on Peptide; `row` draws it like the others there. */
+export function pepRow(r: Rx, row: (attr: string, glass: string, name: string, what: string, next: string) => string): string {
+  const due = r.on ? rxDueIn(r, ctx.today()) : null;
+  return row(`data-tab="rxv" data-rxo="${r.id}"`, dueOrb(r.id, due, r.every ?? 1, r.color, '', false), r.name, `${num(r.amount)} ${r.unit}, ${rhythm(r.every)}${r.at ? `, la ${r.at}` : ''}`, r.on ? dueLine(due) : 'Pe pauză');
 }
-

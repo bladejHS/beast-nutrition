@@ -1,84 +1,330 @@
-/* Motion (2026-11-28, the user's "Premium Animation Guidelines"): calm, quick, Apple-Health-like. Pages slide in by
-   300–450 ms, cards rise once, sheets grow out of what was tapped, a tick and a tap of haptics confirm what was saved.
-   Only transform and opacity move, so it holds 60 fps. Nothing loops, nothing pulses, and Reduce Motion turns all of it
-   off (styles-motion.css and `still()` here). */
+/* Motion (2026-11-28, the user's "Premium Animation Guidelines", and "să incluzi multe animații" of 2026-12-23): calm,
+   quick, and only when something happens. A photo opens like a level going down, a switch slides, a list closes the gap
+   a dish leaves, a fold opens at the pace of the eye, a sheet follows the finger, dots run to their number once they
+   are reached. Nothing loops and nothing pulses, and "reduce motion" stills all of it. */
 
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const EASE = 'cubic-bezier(.22, 1, .36, 1)';
+const OUT = 'cubic-bezier(.16, 1, .3, 1)';
 
-// ---- haptics --------------------------------------------------------------------------------------------------
+// ---- haptics
 // Android has navigator.vibrate. iOS Safari (18+) has no API, but toggling a native switch gives its own tick, so a
 // hidden one is flipped.
 let tick: HTMLLabelElement | null = null;
+/** The hidden switch: flipping it must not be taken for the user ticking something. */
+export const TICK = 'hx-switch';
 export function haptic(kind: 'light' | 'success' = 'light') {
   try {
     if (typeof navigator.vibrate === 'function') { navigator.vibrate(kind === 'success' ? [10, 60, 16] : 8); return; }
     if (!tick) {
-      const input = Object.assign(document.createElement('input'), { type: 'checkbox', id: 'hx-switch', tabIndex: -1 });
-      input.setAttribute('switch', '');
-      input.setAttribute('aria-hidden', 'true');
-      tick = Object.assign(document.createElement('label'), { htmlFor: 'hx-switch' });
-      tick.setAttribute('aria-hidden', 'true');
       const box = document.createElement('div');
+      box.setAttribute('aria-hidden', 'true');
       box.style.cssText = 'position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-9px;top:-9px';
-      box.append(input, tick);
+      box.innerHTML = `<input type="checkbox" switch id="${TICK}" tabindex="-1"><label for="${TICK}"></label>`;
       document.body.append(box);
+      tick = box.querySelector('label');
     }
-    tick.click();
+    tick?.click();
     if (kind === 'success') window.setTimeout(() => tick?.click(), 90);
   } catch { /* no haptics on this device */ }
 }
 
-// ---- pages ----------------------------------------------------------------------------------------------------
-/** A tab opens: the page fades in with a short slide from the side it comes from; its cards rise one after another. */
-export function pageIn(main: HTMLElement | null, dir: number) {
+// ---- what comes in when it is reached
+/** Runs `play` once an element is on screen: at once for what is already there, on scroll for the rest. */
+const waiting = new WeakMap<Element, (() => void)[]>();
+let io: IntersectionObserver | null = null;
+export function whenSeen(el: Element, play: () => void) {
+  io ??= new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { io?.unobserve(e.target); const plays = waiting.get(e.target) ?? []; waiting.delete(e.target); plays.forEach((play) => play()); }
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+  waiting.set(el, [...(waiting.get(el) ?? []), play]);
+  io.observe(el);
+}
+
+/** The blocks whose content draws itself: dots, bars, charts, rows (style.css and screens.css, under `.wait`). */
+const BLOCKS = '.card, .list, .menu, .plate, .stats, .facts, .water, .dayc, .shots, .chart-box, .lc, .road, .goals, .meal, .medals, .drs, .tline, .flow, .glasses, .takes, .notes';
+/** A screen has just been opened: its first blocks rise in order, and each block draws itself when it is reached. */
+export function pageIn(main: HTMLElement | null) {
   if (!main || still()) return;
-  main.style.setProperty('--dx', `${dir * 18}px`);
-  main.classList.add('mv-page');
-  stagger(main);
+  const top = [...main.querySelectorAll<HTMLElement>(':scope > *:not(.hero, .hm, .bar), :scope > .pm > *')].filter((el) => !el.classList.contains('pm'));
+  let n = 0;
+  for (const el of top) {
+    if (n > 7 || el.getBoundingClientRect().top > innerHeight) break;
+    el.style.setProperty('--i', String(n++));
+    el.classList.add('rise');
+  }
+  main.querySelectorAll<HTMLElement>(BLOCKS).forEach(drawIn);
+  read = innerHeight;
 }
 
-/** The same page with other content (another day, another week): a short crossfade, no slide. */
-export function swapIn(main: HTMLElement | null) {
+let read = 0;
+/** How far down the open screen has been read (called on scroll). */
+export const readTo = () => { read = Math.max(read, scrollY + innerHeight); };
+/** The screen was drawn again before its lower part was reached: what is still unread keeps its entrance. Returns the
+ *  test for the numbers and bars that keep theirs (app.ts afterRender). */
+export function drawUnread(main: HTMLElement | null): (el: Element) => boolean {
+  if (!main || still()) return () => false;
+  const low = [...main.querySelectorAll<HTMLElement>(`${BLOCKS}, [data-count], [data-bar], [data-ring]`)].filter((el) => el.getBoundingClientRect().top + scrollY > read);
+  for (const el of low) if (el.matches(BLOCKS)) drawIn(el);
+  const kept = new Set<Element>(low);
+  return (el) => kept.has(el);
+}
+
+/** What stays where it is while the content under it changes. */
+const STAYS = '.hero, .hm, .seg, .dayc, .dayrow, .fhead, .pager, .pm-sec';
+/** Another view or another day on the same screen: what is under the choice comes in from its side. `anew`: these
+ *  blocks have not been seen yet, so they also draw themselves. */
+export function viewIn(main: HTMLElement | null, dir: number, anew: boolean) {
   if (!main || still()) return;
-  main.classList.add('mv-swap');
+  let n = 0;
+  for (const el of main.querySelectorAll<HTMLElement>(`:scope > *:not(${STAYS})`)) {
+    if (el.getBoundingClientRect().top > innerHeight) break;
+    el.animate([{ opacity: 0, transform: `translateX(${dir * 26}px)` }, { opacity: 1, transform: 'none' }], { duration: 360, delay: Math.min(n++, 5) * 35, easing: OUT, fill: 'backwards' });
+  }
+  if (anew) main.querySelectorAll<HTMLElement>(BLOCKS).forEach((el) => { if (!el.closest('.hero, .hm')) drawIn(el); });
+}
+/** A block that draws itself as soon as it is on the screen. */
+function drawIn(el: HTMLElement) {
+  el.classList.add('wait');
+  whenSeen(el, () => el.classList.add('seen'));
+}
+/** Another range or another series in the same card: only the line is drawn again. `control` finds what was tapped. */
+export function chartIn(main: HTMLElement | null, control: string) {
+  if (still()) return;
+  main?.querySelector(control)?.closest('.card, .measures')?.querySelectorAll<HTMLElement>('.lc').forEach(drawIn);
 }
 
-/** The first cards of a page rise in order, 40 ms apart; the rest arrive with the last of them. */
-function stagger(main: HTMLElement) {
-  const cards = [...main.querySelectorAll<HTMLElement>(':scope > *, :scope > .pm > *')].filter((el) => !el.classList.contains('pm') && !el.classList.contains('fab'));
-  cards.slice(0, 12).forEach((el, i) => { el.style.setProperty('--i', String(i)); el.classList.add('mv-rise'); });
+// ---- from one screen to the next
+/** The level going down: the new photo is uncovered from the top, along a wave that calms as it reaches the bottom. */
+function levelFrames(): Keyframe[] {
+  const STEPS = 26, N = 28;
+  return Array.from({ length: STEPS + 1 }, (_, s) => {
+    const t = s / STEPS, e = 1 - Math.pow(1 - t, 2.4), y = -6 + e * 116, a = 5 * (1 - t) + 0.6;
+    const edge = Array.from({ length: N + 1 }, (_, i) => { const x = 1 - i / N; return `${(x * 100).toFixed(1)}% ${(y + a * Math.sin(x * 7.5 + t * 9)).toFixed(2)}%`; });
+    return { clipPath: `polygon(0% -10%, 100% -10%, ${edge.join(', ')})` };
+  });
 }
 
-// ---- sheets ---------------------------------------------------------------------------------------------------
-/** What was last pressed: the sheet that opens next grows out of it (a food, a recipe, a meal). */
+let turn = 0;
+/** Changes the screen inside a view transition: the page goes the way the tab was, the photo opens over the old one.
+ *  Without one (older phones, reduced motion) the screen simply opens. `tapped`: what was pressed; the picture in it
+ *  grows into the photo of the screen it opens. */
+export function glide(paint: () => void, dir: number, tapped: HTMLElement | null = null) {
+  if (still() || typeof document.startViewTransition !== 'function' || document.visibilityState !== 'visible') { paint(); return; }
+  const root = document.documentElement, mine = ++turn, tile = tapped?.querySelector<HTMLElement>('.bk-ph') ?? null;
+  const round = tile ? getComputedStyle(tile).borderRadius : '0px';
+  root.dataset['way'] = tile ? 'in' : dir > 0 ? 'next' : dir < 0 ? 'prev' : 'in';
+  // a photo already scrolled away has nothing to hand over: it would fly in from above
+  const photo = () => document.querySelector<HTMLElement>('#app .ph, #app .liq');
+  const away = (el: HTMLElement) => el.getBoundingClientRect().bottom < 80;
+  const old = photo();
+  if (old && (tile || away(old))) old.style.viewTransitionName = 'none';
+  if (tile) tile.style.viewTransitionName = 'photo';
+  // the words of the top travel apart from the page: left in it, they would sit under the photo until the very end
+  const head = () => document.querySelector<HTMLElement>('#app .hero, #app .hm');
+  const was = head();
+  if (was) was.style.viewTransitionName = 'head-old';
+  let is: HTMLElement | null = null;
+  const src = old?.querySelector('img')?.src ?? '';
+  let same = false;
+  const move = document.startViewTransition(async () => {
+    paint();
+    const now = photo(), img = now?.querySelector('img') ?? null;
+    if (now && away(now)) now.style.viewTransitionName = 'none';
+    is = head();
+    if (is) is.style.viewTransitionName = 'head-new';
+    same = !!img && img.src === src;
+    // the new photo gets a moment to decode: a dark box that fills in later would spoil the move
+    if (img && !img.complete) await Promise.race([img.decode().catch(() => {}), new Promise((r) => { window.setTimeout(r, 160); })]);
+  });
+  move.ready.then(() => {
+    if (mine !== turn || !photo()) return;
+    if (tile) {
+      root.animate([{ borderRadius: round }, { borderRadius: '0px' }], { duration: 560, pseudoElement: '::view-transition-image-pair(photo)', easing: OUT });
+      root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, pseudoElement: '::view-transition-new(photo)', easing: 'linear' });
+    } else if (!same) root.animate(levelFrames(), { duration: 560, pseudoElement: '::view-transition-new(photo)', easing: 'linear' });
+  }, () => { /* a second tap skips the first move */ });
+  const done = () => { if (is) is.style.viewTransitionName = ''; if (mine === turn) delete root.dataset['way']; };
+  move.finished.then(done, done);
+}
+
+// ---- a list that closes the gap
+const places = (root: HTMLElement) => {
+  const at = new Map<string, number>();
+  for (const el of root.querySelectorAll<HTMLElement>('[data-key]')) {
+    const host = el.parentElement?.closest<HTMLElement>('[data-key]');
+    at.set(el.dataset['key'] ?? '', el.getBoundingClientRect().top - (host ? host.getBoundingClientRect().top : -scrollY));
+  }
+  return at;
+};
+/** Where the keyed blocks stand now; the function it returns, called after the redraw, moves them from there. */
+export function keepPlaces(root: HTMLElement): () => void {
+  if (still()) return () => {};
+  const before = places(root);
+  return () => {
+    if (!before.size) return;
+    const after = places(root);
+    for (const el of root.querySelectorAll<HTMLElement>('[data-key]')) {
+      const key = el.dataset['key'] ?? '', was = before.get(key), now = after.get(key) ?? 0;
+      if (was == null) el.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60, easing: OUT, fill: 'backwards' });
+      else if (Math.abs(was - now) > 1 && Math.abs(was - now) < 1600) el.animate([{ transform: `translateY(${was - now}px)` }, { transform: 'none' }], { duration: 420, easing: OUT });
+    }
+  };
+}
+
+// ---- the switch
+const thumbs = new Map<string, { x: number; w: number }>();
+/** Every switch gets a thumb that slides from the choice it had to the one it has. */
+export function slideThumbs(root: ParentNode, fresh: boolean) {
+  turnKnobs(root, fresh);
+  const seen = new Map<string, number>();
+  root.querySelectorAll<HTMLElement>('.seg').forEach((seg) => {
+    const on = seg.querySelector<HTMLElement>(':scope > .on');
+    const first = seg.querySelector<HTMLElement>(':scope > button');
+    if (!on || !first) return;
+    const base = Object.keys(first.dataset).join() + (first.dataset['f'] ?? '') + (first.dataset['k'] ?? '');
+    const nth = (seen.get(base) ?? 0) + 1;
+    seen.set(base, nth);
+    const key = `${base}:${nth}`, to = { x: on.offsetLeft, w: on.offsetWidth }, from = thumbs.get(key);
+    thumbs.set(key, to);
+    if (still() || fresh || !from || !to.w || (from.x === to.x && from.w === to.w)) return;
+    const thumb = document.createElement('i');
+    thumb.className = 'thumb';
+    thumb.style.width = `${to.w}px`;
+    seg.append(thumb);
+    seg.classList.add('slid');
+    // it stretches a little on the way, as something pushed does
+    const mid = Math.max(from.w, to.w) * 1.12, dir = to.x > from.x ? 1 : -1;
+    const slide = thumb.animate([
+      { transform: `translateX(${from.x}px)`, width: `${from.w}px` },
+      { transform: `translateX(${(from.x + to.x) / 2 - (dir > 0 ? 0 : mid - (from.w + to.w) / 2)}px)`, width: `${mid}px`, offset: 0.35 },
+      { transform: `translateX(${to.x}px)`, width: `${to.w}px` },
+    ], { duration: 380, easing: OUT });
+    // the button's own background takes over, so a turned phone cannot leave the thumb behind
+    slide.finished.then(() => { thumb.remove(); seg.classList.remove('slid'); }, () => {});
+  });
+}
+
+// ---- on or off
+const knobs = new Map<string, boolean>();
+/** A redraw brings the switch already turned: its knob still travels there from where it was. */
+function turnKnobs(root: ParentNode, fresh: boolean) {
+  root.querySelectorAll<HTMLElement>('.switch').forEach((el) => {
+    const box = el.querySelector<HTMLInputElement>(':scope > input'), pill = el.querySelector<HTMLElement>(':scope > i');
+    // `data-v` is the value the next tap sets: it turns over with the switch, so it cannot name it
+    const key = Object.entries((box ?? el).dataset).filter(([name]) => name !== 'v').flat().join() || (box?.id || box?.name || '');
+    const on = box ? box.checked : el.getAttribute('aria-checked') === 'true', was = knobs.get(key);
+    knobs.set(key, on);
+    if (box) box.addEventListener('change', () => knobs.set(key, box.checked));
+    if (still() || fresh || !pill || was == null || was === on) return;
+    const css = getComputedStyle(pill), knob = getComputedStyle(pill, '::after');
+    const dark = 'rgba(245, 236, 230, .13)', lit = '#a3203c';
+    pill.animate([{ backgroundColor: was ? lit : dark }, { backgroundColor: css.backgroundColor }], { duration: 260, easing: 'ease-out' });
+    pill.animate([{ translate: was ? '22px 0' : '0 0' }, { translate: knob.translate === 'none' ? '0 0' : knob.translate }], { duration: 420, easing: OUT, pseudoElement: '::after' });
+  });
+}
+
+// ---- folds
+/** Opens or closes a <details> at the pace of the eye instead of at once. */
+export function fold(box: HTMLDetailsElement) {
+  const head = box.querySelector('summary');
+  if (!head || still()) { box.open = !box.open; return; }
+  const from = box.offsetHeight, opening = !box.open || box.classList.contains('closing');
+  box.getAnimations().forEach((a) => a.cancel());
+  box.classList.toggle('closing', !opening);
+  if (opening) box.open = true;
+  const css = getComputedStyle(box);
+  const extra = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + box.offsetHeight - box.clientHeight;
+  const to = opening ? box.offsetHeight : head.offsetHeight + extra;
+  box.style.overflow = 'clip';
+  const move = box.animate({ height: [`${from}px`, `${to}px`] }, { duration: opening ? 380 : 260, easing: OUT });
+  move.onfinish = () => { box.style.overflow = ''; if (!opening) { box.open = false; box.classList.remove('closing'); } };
+  move.oncancel = () => { box.style.overflow = ''; };
+}
+
+// ---- sheets
+/** What was last pressed: a dish in it carries its plate over to the sheet it opens. */
 let pressed: HTMLElement | null = null;
-document.addEventListener('pointerdown', (ev) => {
-  pressed = (ev.target as HTMLElement).closest<HTMLElement>('.row, .cook-row, .mealc, [data-food], [data-cook], .fab, .card, button');
-}, { capture: true, passive: true });
+// the tests load this module in Node, where there is no page
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', (ev) => { pressed = ev.target instanceof Element ? ev.target.closest<HTMLElement>('button, .row, summary') : null; }, { capture: true, passive: true });
 
-/** The sheet's panel starts at the size and place of what was tapped, then opens to its own (shared element). */
+/** The sheet rises from the bottom; the plate that was tapped flies up into its place. */
 export function sheetIn(panel: HTMLElement | null) {
-  if (!panel || still()) return;
-  const from = pressed?.isConnected ? pressed.getBoundingClientRect() : null;
+  const from = pressed?.isConnected ? pressed.querySelector<SVGElement>('.fa')?.getBoundingClientRect() ?? null : null;
   pressed = null;
-  const to = panel.getBoundingClientRect();
-  const big = !from || from.width > to.width * 0.95 || from.height < 8;
-  const frames: Keyframe[] = big
-    ? [{ transform: 'translateY(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }]
-    : [{ transform: `translate(${(from.left - to.left).toFixed(1)}px, ${(from.top - to.top).toFixed(1)}px) scale(${(from.width / to.width).toFixed(3)}, ${Math.max(0.05, from.height / to.height).toFixed(3)})`, opacity: 0.5, borderRadius: '18px' }, { transform: 'none', opacity: 1 }];
-  panel.style.transformOrigin = 'top left';
-  panel.animate(frames, { duration: big ? 320 : 380, easing: EASE }).finished.then(() => { panel.style.transformOrigin = ''; }, () => {});
+  if (!panel || still()) return;
+  const plate = panel.querySelector<HTMLElement>('.fa.big');
+  const to = plate?.getBoundingClientRect() ?? null;
+  panel.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.2, 1, .3, 1)' });
+  if (!plate || !from || !to || !from.width) return;
+  const lift = panel.offsetHeight, dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  // the panel itself is still on its way up, so its own journey is taken off the plate's
+  plate.animate([{ transform: `translate(${dx}px, ${dy - lift}px) scale(${from.width / to.width})` }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.2, 1, .3, 1)' });
 }
 
-// ---- success --------------------------------------------------------------------------------------------------
-/** Saved, added, logged: these toasts get the drawn tick and the success haptic. */
-const GOOD = /adăugat|notat|salvat|e în planul|copiate|aplicat|noua țintă/i;
+/** The sheet goes down after it has already left the page: what comes next never waits for it. */
+export function sheetOut(sheet: HTMLElement) {
+  const panel = sheet.querySelector<HTMLElement>('.sh');
+  if (!panel || still()) return;
+  const ghost = document.createElement('div');
+  ghost.className = 'sheet-out';
+  ghost.inert = true;
+  const copy = panel.cloneNode(true);
+  if (!(copy instanceof HTMLElement)) return;
+  copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+  ghost.append(copy);
+  document.body.append(ghost);
+  copy.scrollTop = panel.scrollTop;
+  const at = panel.style.transform || 'none';
+  copy.style.transform = '';
+  copy.animate([{ transform: at }, { transform: 'translateY(100%)' }], { duration: 260, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
+}
+
+/** One sheet takes the place of another: the panel grows or shrinks to the new height, its words fade in. */
+export function sheetSwap(panel: HTMLElement | null, height: number) {
+  if (!panel || still() || !height) return;
+  const to = panel.offsetHeight;
+  if (Math.abs(to - height) > 2) panel.animate({ height: [`${height}px`, `${to}px`] }, { duration: 320, easing: OUT });
+  for (const el of panel.children) if (!el.matches('.grab, .x')) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+}
+
+/** Pulled down by its handle, or by its content once that is at the top, the sheet closes. */
+export function dragSheet(sheet: HTMLElement, close: () => void) {
+  let panel: HTMLElement | null = null, start = 0, last = 0, speed = 0, at = 0;
+  sheet.addEventListener('pointerdown', (ev) => {
+    const t = ev.target;
+    if (!(t instanceof Element) || t.closest('input, select, textarea, [data-drag], .strip, .ruler')) return;
+    const el = t.closest<HTMLElement>('.sh');
+    if (!el || (el.scrollTop > 0 && !t.closest('.grab'))) return;
+    panel = el; start = last = ev.clientY; at = ev.timeStamp; speed = 0;
+  });
+  sheet.addEventListener('pointermove', (ev) => {
+    if (!panel) return;
+    const y = Math.max(0, ev.clientY - start);
+    speed = (ev.clientY - last) / Math.max(1, ev.timeStamp - at);
+    last = ev.clientY; at = ev.timeStamp;
+    if (y < 6) return;
+    panel.style.transition = 'none';
+    panel.style.transform = `translateY(${y}px)`;
+    sheet.style.setProperty('--dim', String(Math.max(0, 1 - y / 460)));
+  });
+  const end = () => {
+    if (!panel) return;
+    const y = last - start, held = panel;
+    panel = null;
+    sheet.style.removeProperty('--dim');
+    if (y > 110 || (y > 24 && speed > 0.6)) { close(); return; }
+    held.style.transition = ''; held.style.transform = '';
+    if (y > 6 && !still()) held.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: 320, easing: OUT });
+  };
+  sheet.addEventListener('pointerup', end);
+  sheet.addEventListener('pointercancel', end);
+}
+
+// ---- success
+/** Saved, added, logged: these words get the drawn tick and the success haptic. */
+const GOOD = /adăug|notat|salvat|e în planul|copiate|aplicat|noua țintă|zi curată|câștigat/i;
 export function toastDone(el: HTMLElement, msg: string) {
-  el.classList.remove('mv-ok');
   if (!GOOD.test(msg)) return;
-  el.insertAdjacentHTML('afterbegin', '<svg class="mv-tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.4l3.2 3.1L17 8.8"/></svg>');
-  void el.offsetWidth;
-  el.classList.add('mv-ok');
+  el.insertAdjacentHTML('afterbegin', '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><circle pathLength="1" cx="12" cy="12" r="10"/><path pathLength="1" d="m7.4 12.4 3.2 3.2 6-6.6"/></svg>');
   haptic('success');
 }

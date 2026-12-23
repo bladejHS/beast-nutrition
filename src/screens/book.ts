@@ -1,14 +1,17 @@
 /* Cartea (2026-12-23, the user: "vreau sa punctezi fiecare parte din carte si sa o adaugi in nutrix"): the lock, the
    nutrition chapters point by point, with the user's own numbers beside them and the way into the screen that applies
    each one, and the search. The content comes from the encrypted pack (logic/bookstore.ts), never from this code. */
-import { ctx, esc, type Tab } from '../app.ts';
-import { keepWhole, searchBook, type BookChapter, type BookItem, type BookPack, type BookSection } from '../logic/book.ts';
+import { afterRender, ctx, esc, type Tab } from '../app.ts';
+import { keepWhole, plain, searchBook, type BookChapter, type BookItem, type BookPack, type BookSection } from '../logic/book.ts';
 import { forget, refresh, savedPack, unlock } from '../logic/bookstore.ts';
 import { bodyView } from './body.ts';
 import { mineFor } from './bookmine.ts';
-import { emHero } from './ember.ts';
 import { fuelHome, fuelSub } from './fuel.ts';
-import { back } from './parts.ts';
+import { photo, photoHero } from './hero.ts';
+import { ic } from './icons.ts';
+import { ledHtml } from './led.ts';
+import { back, cup, sect } from './parts.ts';
+import { latestKg } from './state.ts';
 import { suplView } from './supl.ts';
 
 const PACK_URL = `${import.meta.env.BASE_URL}book.enc`;
@@ -32,11 +35,13 @@ const pack = (): BookPack | null => (held === undefined ? (held = savedPack()) :
 
 export function bookHome(): void { at = { k: 'list' }; from = null; }
 
+const sections = (n: number) => (n === 1 ? 'o secțiune' : n % 100 > 0 && n % 100 < 20 ? `${n} secțiuni` : `${n} de secțiuni`);
+
 /** The state of the book in one line, for Setări. */
 export function bookLine(): string {
   const p = pack();
-  if (!p) return 'Încuiată: se deschide o singură dată, cu codul tău';
-  return `Capitolele de nutriție, punct cu punct · ${seenAll(p)} din ${sectionsOf(p)} secțiuni deschise`;
+  if (!p) return 'Încuiată. Se deschide o singură dată, cu codul tău';
+  return `Nutriția din carte, punct cu punct: ai deschis ${seenAll(p)} din ${sections(sectionsOf(p))}`;
 }
 
 /** A pack published since the last opening replaces the one on the phone. */
@@ -46,11 +51,13 @@ export async function bookRefresh(): Promise<void> {
 }
 
 /* ── what each chapter looks like ── */
-const PHOTO: Record<number, [string, string]> = { 2: ['berries', '50% 45%'], 3: ['scale', '50% 100%'], 5: ['prep', '50% 5%'], 14: ['steak', '50% 60%'] };
+const PHOTO: Record<number, [string, string]> = { 2: ['berries', '50% 38%'], 3: ['scale', '50% 100%'], 5: ['prep', '50% 60%'], 14: ['steak', '50% 60%'], 16: ['plate', '50% 60%'] };
 const ANY_PHOTO: [string, string] = ['flatlay', '50% 40%'];
+const photoOf = (n: number) => PHOTO[n] ?? ANY_PHOTO;
+/** The chapter's photo, small: on a tap it opens into the photo on top of the chapter (motion.ts, glide). */
+const thumb = (n: number) => { const [name, pos] = photoOf(n); return `<i class="bk-ph" aria-hidden="true"><img src="${photo(name)}" alt="" loading="lazy" decoding="async" style="object-position:${pos}">${name === 'scale' ? ledHtml(latestKg()) : ''}</i>`; };
 
 const printed = (p: string) => p.replace('-', '–');
-const chapterRef = (c: BookChapter) => `Capitolul ${c.n} · p. ${printed(c.pages)}`;
 const sectionId = (chapter: number, section: number) => `b${chapter}.${section}`;
 const seenIn = (c: BookChapter) => { const read = ctx.get().read; return c.sections.filter((s) => read.includes(sectionId(c.n, s.i))).length; };
 const seenAll = (p: BookPack) => p.chapters.reduce((a, c) => a + seenIn(c), 0);
@@ -62,15 +69,17 @@ export function bookHero(): string {
   const p = pack();
   if (p && at.k === 'ch') {
     const n = at.n, c = p.chapters.find((x) => x.n === n);
-    if (c) { const [photo, pos] = PHOTO[c.n] ?? ANY_PHOTO; return emHero({ photo, pos, kicker: chapterRef(c), title: c.t, sub: c.en }); }
+    if (c) {
+      const [name, pos] = photoOf(c.n), [title = c.t, about = ''] = c.t.split(': ');
+      return photoHero({ photo: name, pos, ...(name === 'scale' ? { led: latestKg() } : {}), kicker: `Capitolul ${c.n}, paginile ${printed(c.pages)}`, title, sub: `${about ? `${about.charAt(0).toUpperCase()}${about.slice(1)}. ` : ''}În carte: ${c.en}.` });
+    }
   }
-  if (!p) return emHero({ photo: 'steak', pos: '50% 60%', kicker: 'The Muscle Ladder', title: 'Cartea', sub: 'Încuiată pe acest telefon.' });
-  return emHero({ photo: 'steak', pos: '50% 60%', kicker: 'The Muscle Ladder', title: 'Cartea', big: { v: seenAll(p), unit: `din ${sectionsOf(p)} secțiuni deschise`, key: 'book' }, sub: 'Punct cu punct, cu cifrele tale lângă ele.' });
+  if (!p) return photoHero({ photo: 'steak', pos: '50% 60%', title: 'The Muscle Ladder', sub: 'Cartea e încuiată pe acest telefon.' });
+  return photoHero({ photo: 'flatlay', pos: '50% 0%', title: 'The Muscle Ladder', ...(seenAll(p) ? { big: { v: seenAll(p), unit: `din ${sections(sectionsOf(p))} deschise`, key: 'book' } } : {}), sub: 'Nutriția din carte, punct cu punct, cu cifrele tale lângă ea.' });
 }
 
 /* ── the lock ── */
-const lockHtml = () => `<section class="card bk-lock"><h2>Cartea e încuiată pe acest telefon</h2>
-  <p>Aplicația e publică, cartea nu. De aceea capitolele de nutriție sunt publicate criptat și se deschid cu un cod, o singură dată pe telefon. Apoi merg și fără internet.</p>
+const lockHtml = () => `<section class="bk-lock"><p>Aplicația e publică, cartea nu. De aceea capitolele de nutriție sunt publicate criptat și se deschid cu un cod, o singură dată pe telefon. Apoi merg și fără internet.</p>
   <form id="bk-unlock"><label class="field">Codul cărții<input name="code" type="text" class="bk-code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
     <button class="primary wide">Deschide cartea</button></form></section>`;
 
@@ -91,41 +100,79 @@ async function submitUnlock(form: HTMLFormElement): Promise<void> {
 }
 
 /* ── the chapters ── */
-function chapterRow(c: BookChapter): string {
+/** How far a chapter is: how much it holds, then how much of it was opened. */
+function progress(c: BookChapter): { text: string; bar: string } {
   const seen = seenIn(c), all = c.sections.length;
-  return `<button class="row bk-ch${seen === all ? ' read' : ''}" data-bk="ch:${c.n}"><i class="bk-n">${c.n}</i><span><b>${esc(c.t)}</b><small>${esc(c.en)}</small><i class="bk-mini"><u style="--v:${((seen / all) * 100).toFixed(1)}%"></u></i></span><em>${seen}/${all}</em></button>`;
+  const text = seen === all ? 'deschis tot' : seen ? `${seen} din ${sections(all)} deschise` : sections(all);
+  return { text: `Capitolul ${c.n}, ${text}`, bar: seen ? `<i class="track"><u data-bar="bk-${c.n}" data-to="${(seen / all).toFixed(3)}"></u></i>` : '' };
+}
+function chapterRow(c: BookChapter): string {
+  const at = progress(c);
+  return `<button class="row bk-ch" data-bk="ch:${c.n}">${thumb(c.n)}<span><b>${esc(c.t)}</b><small>${at.text}</small>${at.bar}</span><i class="chev" aria-hidden="true"></i></button>`;
+}
+
+/** The words of the query in a text, as places: [from, to). Empty when the plain text is not letter for letter as long. */
+function placesOf(text: string, words: string[]): [number, number][] {
+  const hay = plain(text), out: [number, number][] = [];
+  if (hay.length !== text.length) return out;
+  for (const w of words) for (let i = hay.indexOf(w); i >= 0; i = hay.indexOf(w, i + w.length)) out.push([i, i + w.length]);
+  return out.sort((a, b) => a[0] - b[0]);
+}
+/** The part of a point around the first word that was found, with the words marked. */
+function excerpt(text: string, words: string[]): string {
+  const found = placesOf(text, words), first = found[0]?.[0] ?? 0, LONG = 170;
+  const start = first > 90 ? text.indexOf(' ', first - 50) + 1 : 0;
+  const last = text.length - start > LONG ? text.lastIndexOf(' ', start + LONG) : text.length, end = last > start ? last : text.length;
+  let out = start ? '…' : '', from = start;
+  for (const [a, b] of found) {
+    if (a < from || b > end) continue;
+    out += `${esc(text.slice(from, a))}<mark>${esc(text.slice(a, b))}</mark>`;
+    from = b;
+  }
+  return `${out}${esc(text.slice(from, end))}${end < text.length ? '…' : ''}`;
 }
 
 function hitsHtml(p: BookPack): string {
   if (query.trim().length < 2) return '';
-  const hits = searchBook(p, query);
+  const hits = searchBook(p, query), words = plain(query).split(/\s+/).filter((w) => w.length > 1);
   if (!hits.length) return '<p class="hint bk-none">Nimic găsit. Încearcă un cuvânt mai scurt.</p>';
-  return `<div class="list">${hits.map((h) => `<button class="row bk-hit" data-bk="ch:${h.chapter}:${h.section}"><span><b>${esc(h.title)}</b><small>Capitolul ${h.chapter}</small><em>${esc(h.text.length > 170 ? `${h.text.slice(0, 168)}…` : h.text)}</em></span></button>`).join('')}</div>`;
+  return `<div class="list">${hits.map((h) => `<button class="row bk-hit" data-bk="ch:${h.chapter}:${h.section}"><span><b>${esc(h.title)}</b><small>Capitolul ${h.chapter}</small><span class="ex">${excerpt(h.text, words)}</span></span></button>`).join('')}</div>`;
 }
 
 function listHtml(p: BookPack): string {
-  const searching = query.trim().length >= 2;
+  const [main, ...rest] = inOrder(p);
   return `${back()}
-  <label class="bk-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" data-bk-search value="${esc(query)}" placeholder="Caută: proteine, refeed, fibre" aria-label="Caută în carte" autocomplete="off"></label>
+  <label class="find">${ic('search')}<input type="search" data-bk-search value="${esc(query)}" placeholder="Caută: proteine, refeed, fibre" aria-label="Caută în carte" autocomplete="off"></label>
   <div id="bk-hits">${hitsHtml(p)}</div>
-  <div id="bk-list" class="${searching ? 'off' : ''}">
-    <div class="list">${inOrder(p).map(chapterRow).join('')}</div>
+  <div id="bk-list" ${query.trim().length >= 2 ? 'hidden' : ''}>
+    ${main ? `<button class="bk-top" data-bk="ch:${main.n}">${thumb(main.n)}<span><b>${esc(main.t)}</b><small>${progress(main).text}</small>${progress(main).bar}</span></button>` : ''}
+    <div class="bk-rows">${rest.map(chapterRow).join('')}</div>
     <button class="ghost wide" data-bk="forget">Șterge cartea de pe acest telefon</button>
   </div>`;
 }
 
-const table = (title: string, rows: string[][]) => {
-  const [headRow = [], ...body] = rows;
-  // a week at a glance: cells this short need no room of their own, so the whole row fits the phone
+/** A phone is narrow and the book's tables are not: one with long cells becomes a list, one row under the other; one
+ *  with more columns than rows is turned on its side. */
+function table(title: string, rows: string[][]): string {
+  const cell = (x: string | undefined) => keepWhole(esc(x ?? '')).replace(/(\d(?:<\/span>)?) (kg|g|kcal|cm|ml)(?!\p{L})/gu, '$1\u00a0$2');
+  const figure = (cls: string, inner: string) => `<figure class="bk-tbl ${cls}"><figcaption>${esc(title)}</figcaption>${inner}</figure>`;
+  const [headRow = [], ...body] = rows, only = body[0];
   const tight = headRow.length > 5 && rows.every((r) => r.every((x) => x.length <= 4));
-  return `<figure class="bk-tbl${tight ? ' tight' : headRow.length > 4 ? ' many' : ''}"><figcaption>${esc(title)}</figcaption><div class="bk-scroll"><table><thead><tr>${headRow.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((x) => `<td>${keepWhole(esc(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></figure>`;
-};
+  const wide = headRow.reduce((a, _, k) => a + Math.max(...rows.map((r) => (r[k] ?? '').length)), 0);
+  if (only && body.length === 1) return figure('', `<dl class="bk-dl">${headRow.map((h, k) => `<div><dt>${esc(h)}</dt><dd>${cell(only[k])}</dd></div>`).join('')}</dl>`);
+  if (!tight && wide > 75 && body.length > headRow.length - 3) {
+    return figure('', `<dl class="bk-dl">${body.map((r) => `<div><dt>${cell(r[0])}</dt>${r.slice(1).map((x, k) => `<dd>${headRow.length > 2 ? `<small>${esc(headRow[k + 1] ?? '')}</small>` : ''}<span>${cell(x)}</span></dd>`).join('')}</div>`).join('')}</dl>`);
+  }
+  const turned = !tight && headRow.length > 4 && body.length < 4;
+  const [top = [], ...lines] = turned ? headRow.map((_, k) => rows.map((r) => r[k] ?? '')) : rows;
+  return figure(tight ? 'tight' : '', `<div class="bk-scroll" data-scroll><table class="tbl"><thead><tr>${top.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${lines.map((r) => `<tr>${r.map((x, k) => (k ? `<td>${cell(x)}</td>` : `<th scope="row">${cell(x)}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`);
+}
 
 /** Where a point of the book is applied in NUTRIX. */
 const GO: Record<string, { label: string; tab: Tab; before?: () => void }> = {
   weekly: { label: 'Check-in', tab: 'corp', before: () => bodyView('ci') },
   reports: { label: 'Rapoarte', tab: 'corp', before: () => bodyView('kg') },
-  body: { label: 'Rapoarte, corp', tab: 'corp', before: () => bodyView('body') },
+  body: { label: 'Rapoarte, la corp', tab: 'corp', before: () => bodyView('body') },
   plan: { label: 'Planul meu', tab: 'plan' }, home: { label: 'Acasă', tab: 'azi' }, meals: { label: 'Plan alimentar', tab: 'mese' },
   settings: { label: 'Setări', tab: 'fuel', before: () => fuelHome() },
   supplements: { label: 'Suplimente', tab: 'supl', before: () => suplView('tiers') },
@@ -136,7 +183,7 @@ function item(i: BookItem): string {
   switch (i.k) {
     case 'p': return `<li>${esc(i.t)}</li>`;
     case 't': return table(i.t, i.rows);
-    case 'n': return `<button class="bk-app" data-bkgo="${esc(i.to)}"><span>În NUTRIX · ${esc(GO[i.to]?.label ?? 'Acasă')}</span>${esc(i.t)}</button>`;
+    case 'n': return `<button class="row bk-app" data-bkgo="${esc(i.to)}"><span><b>Se aplică în ${esc(GO[i.to]?.label ?? 'Acasă')}</b><small>${esc(i.t)}</small></span><i class="chev" aria-hidden="true"></i></button>`;
   }
 }
 
@@ -154,16 +201,17 @@ function items(list: BookItem[]): string {
 function chapterHtml(p: BookPack, n: number, openAt: number | null): string {
   const list = inOrder(p), i = list.findIndex((c) => c.n === n), c = list[i];
   if (!c) return `${back('Cartea', 'data-bk="list"')}<p class="hint">Capitolul nu există.</p>`;
-  const prev = list[i - 1], next = list[i + 1], open = openAt ?? c.sections[0]?.i;
+  const read = ctx.get().read, open = openAt ?? c.sections[0]?.i, others = [list[i + 1], list[i - 1]].filter((x) => x != null);
   const section = (s: BookSection) => {
-    const mine = mineFor(c.n, s.i);
-    return `<details class="card bk-s" id="bk-s-${s.i}" data-sec="${sectionId(c.n, s.i)}" ${s.i === open ? 'open' : ''}><summary><span><b>${esc(s.t)}</b><small>${esc(s.en)}${/\d/.test(s.page) ? ` · p. ${esc(printed(s.page))}` : ''}</small></span>${mine.length ? '<i class="bk-me">La tine</i>' : ''}</summary>
-      <div class="bk-b">${mine.length ? `<div class="bk-mine"><span>La tine</span>${mine.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}${items(s.items)}</div></details>`;
+    const mine = mineFor(c.n, s.i), id = sectionId(c.n, s.i), page = /\d/.test(s.page) ? `, <span class="nb">p. ${esc(printed(s.page))}</span>` : '';
+    // an open section is a read one, so its glass is on its way up already
+    return `<details class="sub bk-s" id="bk-s-${s.i}" data-sec="${id}" ${s.i === open ? 'open' : ''}><summary>${cup(`cup-${id}`, read.includes(id) || s.i === open ? 1 : 0)}<span><b>${esc(s.t)}</b><small>${esc(s.en)}${page}</small></span></summary>
+      <div class="bk-b">${mine.length ? `<div class="bk-mine"><h3>La tine</h3>${mine.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}${items(s.items)}</div></details>`;
   };
   return `${from ? back(ORIGIN[from][0], ORIGIN[from][1]) : back('Cartea', 'data-bk="list"')}
-  ${c.sections.length > 1 ? `<div class="bk-bar"><span class="hint">${c.sections.length} secțiuni</span><button class="ghost" data-bk="all">Deschide toate</button></div>` : ''}
-  ${c.sections.map(section).join('')}
-  <nav class="bk-pager" aria-label="Capitole">${prev ? `<button class="ghost" data-bk="ch:${prev.n}">‹ ${esc(prev.t)}</button>` : '<span></span>'}${next ? `<button class="ghost" data-bk="ch:${next.n}">${esc(next.t)} ›</button>` : '<span></span>'}</nav>`;
+  ${c.sections.length > 1 ? `<header class="pm-sec"><h2>${sections(c.sections.length).replace(/^o /, 'O ')}</h2><button class="lnk" data-bk="all">Deschide tot</button></header>` : ''}
+  <div class="folds bk-secs">${c.sections.map(section).join('')}</div>
+  ${others.length ? `${sect('Citește mai departe')}<div class="bk-rows">${others.map(chapterRow).join('')}</div>` : ''}`;
 }
 
 export function bookHtml(): string {
@@ -174,20 +222,21 @@ export function bookHtml(): string {
 
 /** A way into a chapter from the screen that applies it; nothing while the book is locked. */
 export const bookCard = (n: number, section: number, text: string, origin: Origin): string => (pack()
-  ? `<button class="card bk-card" data-bk="ch:${n}:${section}" data-bk-from="${origin}"><small class="bk-k">Din carte · capitolul ${n}</small><b>${esc(text)}</b></button>` : '');
+  ? `<div class="list"><button class="row bk-card" data-bk="ch:${n}:${section}" data-bk-from="${origin}">${thumb(n)}<span><small>Din carte, capitolul ${n}</small><b>${esc(text)}</b></span><i class="chev" aria-hidden="true"></i></button></div>` : '');
 
 /* ── taps, typing, opening ── */
 function goTo(next: Screen, origin: Origin | null): void {
   at = next; from = origin;
   ctx.fresh = true; ctx.go('carte'); scrollTo(0, 0);
-  if (next.k === 'ch' && next.s) document.getElementById(`bk-s-${next.s}`)?.scrollIntoView({ block: 'start' });
+  if (next.k !== 'ch') return;
+  if (next.s) document.getElementById(`bk-s-${next.s}`)?.scrollIntoView({ block: 'start' });
 }
 
 function forgetBook(): void {
   const again = forget();
   held = null;
   bookHome(); ctx.fresh = true; ctx.render(); scrollTo(0, 0);
-  ctx.toast('Cartea a fost ștearsă de pe acest telefon.', () => { again(); held = savedPack(); ctx.render(); });
+  ctx.toast('Cartea a fost ștearsă de pe acest telefon.', () => { again(); held = savedPack(); ctx.fresh = true; ctx.render(); });
 }
 
 export function bookAction(el: HTMLElement): boolean {
@@ -207,7 +256,7 @@ export function bookAction(el: HTMLElement): boolean {
   if (kind === 'all') {
     const all = [...document.querySelectorAll<HTMLDetailsElement>('.bk-s')], open = all.some((d) => !d.open);
     for (const d of all) d.open = open;
-    el.textContent = open ? 'Închide toate' : 'Deschide toate';
+    el.textContent = open ? 'Închide tot' : 'Deschide tot';
   }
   if (kind === 'forget') forgetBook();
   return true;
@@ -219,7 +268,7 @@ export function bookInput(t: HTMLInputElement): boolean {
   query = t.value;
   const p = pack(), hits = document.getElementById('bk-hits');
   if (p && hits) hits.innerHTML = hitsHtml(p);
-  document.getElementById('bk-list')?.classList.toggle('off', query.trim().length >= 2);
+  document.getElementById('bk-list')?.toggleAttribute('hidden', query.trim().length >= 2);
   return true;
 }
 
@@ -233,5 +282,12 @@ function markRead(ids: string[]): void {
 export function bookBind(): void {
   const form = document.querySelector<HTMLFormElement>('#bk-unlock');
   form?.addEventListener('submit', (ev) => { ev.preventDefault(); void submitUnlock(form); });
-  document.querySelectorAll<HTMLDetailsElement>('details.bk-s').forEach((d) => d.addEventListener('toggle', () => { if (d.open) markRead([d.dataset['sec'] ?? '']); }));
+  document.querySelectorAll<HTMLDetailsElement>('details.bk-s').forEach((d) => {
+    d.addEventListener('toggle', () => {
+      if (!d.open) return;
+      const glass = d.querySelector<HTMLElement>('[data-bar]');
+      if (glass && glass.dataset['to'] !== '1') { glass.dataset['to'] = '1'; afterRender(d, false); }
+      markRead([d.dataset['sec'] ?? '']);
+    });
+  });
 }

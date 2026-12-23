@@ -212,7 +212,9 @@ button.course:active { opacity: .6; }
 
 /* a food's page */
 .food { padding-top: 4px; }
-.food h2, .food > .hint:first-of-type { text-align: center; }
+.food h2, .food > .hint:first-of-type, .food > .hint:first-of-type + .hint, .food > .hint:first-of-type + .hint + .hint { text-align: center; }
+/* the floating close button takes its room first, so auto margins would centre the plate in what is left */
+.food > .fa.big, .rec-h > .fa.big { margin-left: calc(50% - 84px); }
 .food h2 { margin-top: 16px; clear: both; }
 .food h3 { margin-top: 30px; }
 /* − the amount +, in one rounded control; the number can be typed */

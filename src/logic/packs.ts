@@ -82,15 +82,32 @@ export function decodeIds(s: string): number[] {
   return s.split(',').map((d) => (n += parseInt(d, 36)));
 }
 
+/** The legal ending of a company's registered name. */
+const FIRM = /[\s,-]+(?:s\.?\s?r\.?\s?l|s\.?\s?a(?:\/n\.?v)?|s\.?p\.?a|s\.?a\.?s|sarl|gmbh(?:\s*&\s*co\.?\s*(?:kg|ohg))?|ag|kg|ltd|limited|inc|llc|plc|n\.?v|b\.?v|s\.?l|kft|zrt|d\.?o\.?o)\.?$/i;
+
+/** A name as the lists show it: with a capital, and with the brand instead of the company that registered the code
+ *  ("Coca-Cola · Coca-Cola Services Sa/Nv" is just "Coca-Cola"). */
+export function titled(name: string): string {
+  const cut = name.lastIndexOf(' · ');
+  const own = cut > 0 ? name.slice(0, cut) : name, brand = cut > 0 ? name.slice(cut + 3).trim() : '';
+  const known = ` ${brand}`.replace(FIRM, '').trim();
+  const words = parts(own), by = parts(known);
+  // "Huevos · Huevos Guillen S.L" keeps its brand: one shared word says what it is, not who made it
+  const told = by.every((w) => words.includes(w)) || (words.length > 1 && !!words[0]?.startsWith(by[0] ?? ''));
+  const said = known !== brand && told ? '' : known;
+  return `${own.charAt(0).toUpperCase()}${own.slice(1)}${said ? ` · ${said}` : ''}`;
+}
+
 export function brandRowToFood(r: BrandRow, shelf = 'România', kinds: string[] = []): Food {
-  const [id, name, kcal, p, c, f, fiber, sugar, sat, sodium, size, ml, label, pack, fl, kind, other] = r;
+  const [id, written, kcal, p, c, f, fiber, sugar, sat, sodium, size, ml, label, pack, fl, kind, other] = r;
   const unit = ml ? 'ml' : 'g';
   const off = typeof id === 'string';
+  const name = off ? titled(written) : written;
   const portions: [string, number][] = size ? [[`${label || '1 porție'} (${size} ${unit})`, size]] : [];
   if (pack && pack !== size) portions.push([`tot pachetul (${pack} ${unit})`, pack]);
   const what = (kind && kinds[kind - 1]) || 'Produs de marcă';
   return {
-    id: off ? `o${id}` : `b${id}`, name, en: other || name, cat: off ? `${what} · Open Food Facts ${shelf}` : 'Produs de marcă · USDA',
+    id: off ? `o${id}` : `b${id}`, name, en: other ? titled(other) : name, cat: off ? `${what} · Open Food Facts ${shelf}` : 'Produs de marcă · USDA',
     kcal, p, c, f, fiber: fiber ?? 0, sugar: sugar ?? 0, sat: sat ?? 0, sodium: sodium ?? 0,
     portions, source: off ? 'off' : 'fdc', ...(fiber == null ? { noFiber: true } : {}), ...(off ? { code: id } : {}), ...(fl ? { fl } : {}),
   };
@@ -246,7 +263,7 @@ async function packBarcode(code: string, load: Loader, shelf?: string): Promise<
   if (typeof n !== 'number') return null;
   const [row, meta] = await Promise.all([rowAt(n, load), metaOf(load)]);
   if (isRow(row)) return { kind: 'food', food: { ...brandRowToFood(row, shelf, meta.kinds), code: key } };
-  return Array.isArray(row) && typeof row[1] === 'string' ? { kind: 'name', name: row[1] } : null;
+  return Array.isArray(row) && typeof row[1] === 'string' ? { kind: 'name', name: titled(row[1]) } : null;
 }
 
 /** A code printed by a shop's scale (scan.ts): the same item number leads to the product at any weight. The numbers
@@ -281,7 +298,7 @@ function offTitle(p: Record<string, unknown>): string {
   const title = String(p['product_name_ro'] || p['product_name'] || p['product_name_en'] || '').trim();
   const brands = p['brands'];
   const brand = (Array.isArray(brands) ? String(brands[0] ?? '') : String(brands ?? '')).split(',')[0]?.trim();
-  return title && brand ? `${title} · ${brand}` : title;
+  return title && titled(brand ? `${title} · ${brand}` : title);
 }
 
 /** The serving and the whole pack, when the producer gave them in grams or millilitres. */

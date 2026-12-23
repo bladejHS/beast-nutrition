@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanCode, Confirm, expandUpcE, sameCode, scaleCode, validGtin } from './scan.ts';
 import type { Food } from './foods.ts';
-import { brandRowToFood, byBarcode, CHECK, fit, offDeBarcode, offRoBarcode, offRoScale, offToFood, searchOffDe, searchOffRo, wordFiles, type BrandRow } from './packs.ts';
+import { brandRowToFood, byBarcode, CHECK, fit, offDeBarcode, offRoBarcode, offRoScale, offToFood, searchOffDe, searchOffRo, titled, wordFiles, type BrandRow } from './packs.ts';
 
 test('the check digit accepts real codes and refuses a wrong digit', () => {
   assert.equal(validGtin('5449000000996'), true); // Coca-Cola, EAN-13
@@ -151,5 +151,21 @@ test('a weighed product keeps the grams of its label, and the name on the label 
   const grams = async (code: string) => { const r = await byBarcode(code, [], from); return r?.kind === 'scale' ? [r.food.name, r.grams] : r; };
   assert.deepEqual(await grams('2412345004564'), ['Salam de vară · Ferma', 456], 'the very label');
   assert.deepEqual(await grams('2412345012309'), ['Salam de vară · Ferma', 1230], 'another weight, the same name');
-  assert.deepEqual(await grams('2412345013504'), { kind: 'name', name: 'elit oase afumate' }, 'the shop gave the number to something else');
+  assert.deepEqual(await grams('2412345013504'), { kind: 'name', name: 'Elit oase afumate' }, 'the shop gave the number to something else');
+});
+
+test('a name gets its capital, and the brand instead of the company behind it', () => {
+  assert.equal(titled('Coca-Cola · Coca-Cola Services Sa/Nv'), 'Coca-Cola');
+  assert.equal(titled('fritz-kola Superzero · fritz-kola GmbH'), 'Fritz-kola Superzero');
+  assert.equal(titled('Kelloggs corn flakes · Kellogg España S.L'), 'Kelloggs corn flakes');
+  assert.equal(titled('Biscuiți Maria · Galletas Gullon S.A'), 'Biscuiți Maria · Galletas Gullon');
+  assert.equal(titled('Fusilli · Reifengut GmbH & Co. KG'), 'Fusilli · Reifengut');
+  assert.equal(titled('Iaurt grecesc · Inc'), 'Iaurt grecesc');
+  assert.equal(titled('Huevos · Huevos Guillen S.L'), 'Huevos · Huevos Guillen');
+  assert.equal(titled('FattBar · FattBar Ltd'), 'FattBar');
+  assert.equal(titled('șuncă de Praga'), 'Șuncă de Praga');
+  // brands that only end like a company stay whole
+  assert.equal(titled('Lapte 3,5% · Zuzu'), 'Lapte 3,5% · Zuzu');
+  assert.equal(titled('Paste · Pasta Zara'), 'Paste · Pasta Zara');
+  assert.equal(titled('Ciocolată · Milka'), 'Ciocolată · Milka');
 });

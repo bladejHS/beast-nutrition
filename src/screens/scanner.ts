@@ -97,6 +97,8 @@ export function openScanner(found: (code: string) => void) {
     try {
       stream = await camera();
     } catch {
+      // the digits were typed while the permission question was still open: the sheet already shows the product
+      if (!video.isConnected) return;
       $('#scan')!.hidden = true;
       say('Camera nu e permisă pentru aplicație. O pornești din setările telefonului, sau faci o poză codului, sau scrii cifrele.');
       return;

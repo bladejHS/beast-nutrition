@@ -1,15 +1,18 @@
-/* The link with HYBRID (2026-12-13): no account, no e-mail. HYBRID's link code is pasted here once; from then on NUTRIX
-   keeps its whole state in the cloud next to HYBRID's row and reads HYBRID's feed: the plan around today, what was done,
-   readiness and weigh-ins. */
+/* The link with the training app (HYBRID 2026-12-13, RUNG 2026-12-23): no account, no e-mail. The app's link code is pasted
+   here once; from then on NUTRIX keeps its whole state in the cloud next to that app's row and reads its feed: the plan
+   around today, what was done, and what else it notes (HYBRID: readiness, weigh-ins; RUNG: sleep). One app at a time: the
+   code pasted last is the one that feeds the plan. */
 import { planAuto } from './weekly.ts';
 import { ctx, esc } from '../app.ts';
 import { linkCode, normalizeCode, pull, push, setLinkCode, setSyncInfo, syncInfo, type Row } from '../logic/cloud.ts';
 import { FEED_KEY, parseFeed, readFeed } from '../logic/hybridfeed.ts';
+import { trainingApp } from '../logic/source.ts';
 import { parseBackup, type State } from '../logic/store.ts';
 import { freshFuel } from './state.ts';
 
-interface Ui { busy: boolean; err: string; remote: Row | null; code: string }
-const ui: Ui = { busy: false, err: '', remote: null, code: '' };
+interface Ui { busy: boolean; err: string; remote: Row | null; code: string; other: boolean }
+const ui: Ui = { busy: false, err: '', remote: null, code: '', other: false };
+const appName = () => trainingApp(localStorage) ?? 'RUNG sau HYBRID';
 let replace: (next: State) => void = () => {};
 let timer = 0;
 
@@ -60,18 +63,20 @@ function adopt(next: State, at: number) {
   setSyncInfo({ modified: at, pushed: at, at: Date.now() });
 }
 
-/** HYBRID's feed into local storage, and its weigh-ins into NUTRIX's weights for days NUTRIX has none. True when something changed. */
-async function pullHybrid(code = linkCode()): Promise<boolean> {
+/** The training feed into local storage, and its weigh-ins into NUTRIX's weights for days NUTRIX has none. Both apps write
+ *  it in the cloud's "hybrid" row, each under codes of its own; RUNG's says `app`. */
+async function pullTraining(code = linkCode()): Promise<'none' | 'same' | 'new'> {
   const row = await pull('hybrid', code);
   const feed = parseFeed(row?.data);
-  if (!row || !feed || !isRec(row.data)) return false;
-  const before = readFeed(localStorage)?.savedAt ?? -1;
-  try { localStorage.setItem(FEED_KEY, JSON.stringify({ savedAt: feed.savedAt, feed: row.data['feed'] })); } catch { return false; }
+  if (!row || !feed || !isRec(row.data)) return 'none';
+  const next = JSON.stringify({ savedAt: feed.savedAt, ...(row.data['app'] === 'rung' ? { app: 'rung' } : {}), feed: row.data['feed'] });
+  let before: string | null;
+  try { before = localStorage.getItem(FEED_KEY); localStorage.setItem(FEED_KEY, next); } catch { return 'none'; }
   const s = ctx.get();
   let weights = false;
   if (s.profile) for (const b of feed.body) if (s.weights[b.date] == null) { s.weights[b.date] = b.kg; weights = true; }
   if (weights) ctx.commit();
-  return weights || before !== feed.savedAt;
+  return weights || before !== next ? 'new' : 'same';
 }
 
 export async function syncNow() {
@@ -79,7 +84,7 @@ export async function syncNow() {
   let changed = false;
   const errBefore = ui.err;
   try {
-    changed = await pullHybrid();
+    changed = (await pullTraining()) === 'new';
     const remote = await pull('nutrix');
     const info = syncInfo();
     const at = savedAtOf(remote);
@@ -94,32 +99,33 @@ export async function syncNow() {
 }
 
 function form() {
-  return `<label class="field">Codul din HYBRID<input id="linkIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+  return `<label class="field">Codul din RUNG sau HYBRID<input id="linkIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
     <div class="btns"><button class="primary" data-cloud="link" ${ui.busy ? 'disabled' : ''}>Leagă</button></div>
-    <p class="hint">Îl găsești în HYBRID → Operator → Legătura cu NUTRIX (Copiază codul). Îl lipești o singură dată.</p>${ui.err ? `<p class="warn">${esc(ui.err)}</p>` : ''}`;
+    <p class="hint">Îl găsești în RUNG → Mai mult → Setări, sau în HYBRID → Operator, la „Legătura cu NUTRIX”. Îl lipești o singură dată.</p>${ui.err ? `<p class="warn">${esc(ui.err)}</p>` : ''}`;
 }
 
 /** The card in Plan. */
 export function accountHtml() {
   const code = linkCode();
-  if (!code) return `<section class="card"><h2>Legătura cu HYBRID</h2><p class="hint">Legate, antrenamentele din HYBRID ajung aici singure (ziua reală, ce ai făcut, pregătirea, cântăririle), iar datele NUTRIX se salvează și în cloud.</p>${form()}</section>`;
+  if (!code) return `<section class="card"><h2>Legătura cu antrenamentele</h2><p class="hint">Legată cu RUNG sau cu HYBRID, aplicația primește singură antrenamentele: ziua reală și ce ai făcut. Carbohidrații, orele meselor și apa se potrivesc după ele, iar datele NUTRIX se salvează și în cloud.</p>${form()}</section>`;
   const info = syncInfo();
   const feed = readFeed(localStorage);
   const hy = feed
-    ? `<div class="line"><span>Din HYBRID</span><b>${esc(when(feed.savedAt))}</b></div>${feed.readiness ? `<div class="line"><span>Pregătire (${esc(new Date(`${feed.readiness.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }))})</span><b>${feed.readiness.overall}% · ${esc(feed.readiness.state)}</b></div>` : ''}`
-    : '<p class="warn">Încă nimic din HYBRID. Deschide HYBRID o dată cu internet.</p>';
-  return `<section class="card"><h2>Legătura cu HYBRID</h2>
+    ? `<div class="line"><span>Din ${appName()}</span><b>${esc(when(feed.savedAt))}</b></div>${feed.readiness ? `<div class="line"><span>Pregătire (${esc(new Date(`${feed.readiness.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }))})</span><b>${feed.readiness.overall}% · ${esc(feed.readiness.state)}</b></div>` : ''}`
+    : '<p class="warn">Încă niciun antrenament. Deschide aplicația de antrenament o dată cu internet.</p>';
+  return `<section class="card"><h2>Legătura cu ${feed ? appName() : 'antrenamentele'}</h2>
     <div class="line"><span>Cod</span><b>${esc(code)}</b></div>
     <div class="line"><span>Ultima salvare în cloud</span><b>${info.at ? esc(when(info.at)) : 'încă nu'}</b></div>
     ${hy}
-    ${ui.err ? `<p class="warn">${esc(ui.err)}</p>` : ''}
-    <div class="btns"><button class="ghost" data-cloud="sync">Actualizează acum</button><button class="ghost" data-cloud="unlink">Dezleagă</button></div></section>`;
+    ${ui.err && !ui.other ? `<p class="warn">${esc(ui.err)}</p>` : ''}
+    <div class="btns"><button class="ghost" data-cloud="sync">Actualizează acum</button><button class="ghost" data-cloud="other">Schimbă codul</button><button class="ghost" data-cloud="unlink">Dezleagă</button></div>
+    ${ui.other ? `${form()}<p class="hint">Antrenamentele vin dintr-o singură aplicație: cea cu codul lipit ultimul. Mesele și cântăririle tale rămân.</p>` : ''}</section>`;
 }
 
 /** On the first screen, before a plan exists: link to HYBRID and bring back NUTRIX's own data saved under the code. */
 export function accountLoginHtml() {
   if (linkCode()) return '';
-  return `<section class="card"><h2>Ai HYBRID?</h2><p class="hint">Lipește codul din HYBRID: NUTRIX primește antrenamentele, iar dacă ai mai folosit NUTRIX îți revin mesele, cântăririle și planul.</p>${form()}</section>`;
+  return `<section class="card"><h2>Ai RUNG sau HYBRID?</h2><p class="hint">Lipește codul de acolo: NUTRIX primește antrenamentele, iar dacă ai mai folosit NUTRIX îți revin mesele, cântăririle și planul.</p>${form()}</section>`;
 }
 
 /** One line on Azi: HYBRID's readiness today, from the last feed. */
@@ -142,9 +148,8 @@ async function link() {
   if (!code) { ctx.toast('Codul are 16 caractere, de forma XXXX-XXXX-XXXX-XXXX.'); return; }
   ui.busy = true; ui.err = ''; ctx.render();
   try {
-    // without the old copy, pullHybrid reports true exactly when the code has HYBRID data
-    try { localStorage.removeItem(FEED_KEY); } catch { /* nothing to remove */ }
-    if (!(await pullHybrid(code))) { ui.busy = false; ui.err = 'Codul nu are încă date HYBRID. Verifică-l, sau deschide HYBRID o dată cu internet.'; ctx.render(); return; }
+    if ((await pullTraining(code)) === 'none') { ui.busy = false; ui.err = 'Codul nu are încă antrenamente. Verifică-l, sau deschide aplicația din care vine o dată cu internet.'; ctx.render(); return; }
+    ui.other = false;
     const remote = await pull('nutrix', code);
     const next = stateOf(remote);
     const local = ctx.get();
@@ -153,7 +158,7 @@ async function link() {
     if (remote && next && local.profile) { ui.code = code; freshFuel(); ctx.render(); pickSheet(remote, local); return; }
     setLinkCode(code);
     if (local.profile) { setSyncInfo({ modified: Date.now() }); await pushNow(); }
-    freshFuel(); ctx.toast('Legat. NUTRIX primește antrenamentele din HYBRID.');
+    freshFuel(); ctx.toast(`Legat. NUTRIX primește antrenamentele din ${appName()}.`);
   } catch (e) { ui.err = errorText(e); }
   ui.busy = false; ctx.render();
 }
@@ -163,8 +168,9 @@ export function accountAction(el: HTMLElement): boolean {
   if (!act) return false;
   if (act === 'link') void link();
   else if (act === 'sync') { void syncNow().then(() => { ctx.render(); if (!ui.err) ctx.toast('Sincronizat.'); }); }
-  else if (act === 'unlink') { setLinkCode(null); try { localStorage.removeItem(FEED_KEY); } catch { /* nothing to remove */ } ui.err = ''; freshFuel(); ctx.render(); ctx.toast('Dezlegat. Datele rămân pe telefon; folosesc săptămâna obișnuită din All Rounder.'); }
+  else if (act === 'other') { ui.other = !ui.other; ui.err = ''; ctx.render(); document.querySelector<HTMLInputElement>('#linkIn')?.focus(); }
+  else if (act === 'unlink') { ui.other = false; setLinkCode(null); try { localStorage.removeItem(FEED_KEY); } catch { /* nothing to remove */ } ui.err = ''; freshFuel(); ctx.render(); ctx.toast('Dezlegat. Datele rămân pe telefon; folosesc săptămâna obișnuită din All Rounder.'); }
   else if (act === 'keepRemote') { const r = ui.remote; const next = stateOf(r); ui.remote = null; ctx.close(); if (next) { setLinkCode(ui.code); adopt(next, savedAtOf(r)); freshFuel(); ctx.render(); ctx.toast('Am adus datele din cloud.'); } }
-  else if (act === 'keepLocal') { ui.remote = null; ctx.close(); setLinkCode(ui.code); setSyncInfo({ modified: Date.now() }); void pushNow().then(() => ctx.toast('Legat. Datele de pe telefon sunt salvate în cloud.')).catch((e: unknown) => { ui.err = errorText(e); ctx.render(); }); }
+  else if (act === 'keepLocal') { ui.remote = null; ctx.close(); setLinkCode(ui.code); setSyncInfo({ modified: Date.now() }); freshFuel(); ctx.render(); void pushNow().then(() => ctx.toast('Legat. Datele de pe telefon sunt salvate în cloud.')).catch((e: unknown) => { ui.err = errorText(e); ctx.render(); }); }
   return true;
 }

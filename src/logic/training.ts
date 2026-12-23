@@ -1,6 +1,7 @@
-/* Reads the training plan and log of HYBRID (through the cloud, see hybridfeed.ts) and rates each day.
+/* Reads the training plan and log of HYBRID or RUNG (through the cloud, see hybridfeed.ts and source.ts) and rates each day.
    The classes and thresholds below are this app's own rule. */
 import { readFeed, weekOf } from './hybridfeed.ts';
+import { feedSleep } from './source.ts';
 
 export type Demand = 'high' | 'moderate' | 'low' | 'rest';
 export const DEMAND_LABEL: Record<Demand, string> = { high: 'HIGH DEMAND', moderate: 'MODERATE DEMAND', low: 'LOW DEMAND', rest: 'REST' };
@@ -11,7 +12,7 @@ export interface Session { id: string; name: string; kind: string; min: number; 
 /** A session as done, kept apart from the plan. `detail`: the volume the log has, such as rounds or metres. */
 export interface Logged { block?: string; name: string; kind: string; min: number; rpe?: number; detail?: string }
 export interface Training {
-  /** True when the plan came from HYBRID through the cloud. */
+  /** True when the plan came from HYBRID or RUNG through the cloud. */
   linked: boolean;
   /** Monday = 0. */
   week: Session[][];
@@ -168,7 +169,7 @@ export function readTraining(store: Store, today = localIso()): Training {
   for (const [d, list] of Object.entries(feed.log)) log[d] = [...(log[d] ?? []), ...list];
   const days: Record<string, Session[]> = {};
   for (const [d, day] of Object.entries(feed.days)) days[d] = day.sessions;
-  return { linked: true, week: weekOf(feed, today), days, log, sleep };
+  return { linked: true, week: weekOf(feed, today), days, log, sleep: { ...sleep, ...feedSleep(store) } };
 }
 
 function localIso(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }

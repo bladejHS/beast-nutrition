@@ -1,0 +1,1395 @@
+[
+{
+"n":"Smart Doner Curcan",
+"k":244,
+"p":11.82,
+"c":30.95,
+"f":7.91,
+"s":3.42,
+"z":2.7,
+"sare":1.83,
+"g":230,
+"u":"g",
+"b":1,
+"a":"cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), muștar, țelină, soia, ouă și produse derivate",
+"fb":1.1
+},
+{
+"n":"Smart Doner Pui picant",
+"k":209,
+"p":8.97,
+"c":25.26,
+"f":7.78,
+"s":3.37,
+"z":3.2,
+"sare":2.05,
+"g":230,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), muștar, țelină, soia, ouă și produse derivate",
+"fb":0.92
+},
+{
+"n":"Royal Cheesy Curcan",
+"k":237,
+"p":9.88,
+"c":31.69,
+"f":7.68,
+"s":3.32,
+"z":2.3,
+"sare":2.03,
+"g":230,
+"u":"g",
+"b":1,
+"a":"cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), muștar, țelină, soia",
+"fb":0.98
+},
+{
+"n":"Royal Cheesy Pui picant",
+"k":235,
+"p":11.46,
+"c":32.56,
+"f":6.36,
+"s":2.75,
+"z":2.3,
+"sare":1.98,
+"g":230,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), muștar, țelină, soia",
+"fb":0.97
+},
+{
+"n":"Doner Kebab Curcan",
+"k":264,
+"p":13.08,
+"c":35.43,
+"f":7.44,
+"s":3.21,
+"z":3.09,
+"sare":0.63,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Ouă și produse derivate, lapte și produse derivate (lactoză), cereale cu conținut de gluten, soia, muștar, țelină, dioxid de sulf în mod natural",
+"fb":1.68,
+"ps":[
+[
+"mediu (300 g)",
+300
+],
+[
+"mare (370 g)",
+370
+]
+]
+},
+{
+"n":"Doner Kebab Pui picant",
+"k":165,
+"p":8.1,
+"c":19.9,
+"f":6.1,
+"s":0.8,
+"z":2.8,
+"sare":1.6,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Ouă și produse derivate, lapte și produse derivate (lactoză), cereale cu conținut de gluten, soia, muștar, țelină, conține dioxid de sulf în mod natural",
+"fb":1.5,
+"ps":[
+[
+"mediu (300 g)",
+300
+],
+[
+"mare (370 g)",
+370
+]
+]
+},
+{
+"n":"Roll Kebab Curcan",
+"k":235,
+"p":11.16,
+"c":20.11,
+"f":11.42,
+"s":3.98,
+"z":1.04,
+"sare":0.52,
+"g":320,
+"u":"g",
+"b":1,
+"a":"Ouă și produse derivate, lapte și produse derivate (lactoză), cereale cu conținut de gluten, soia, muștar, țelină, conține dioxid de sulf în mod natural",
+"fb":3.39,
+"ps":[
+[
+"mediu (320 g)",
+320
+],
+[
+"mare (400 g)",
+400
+]
+]
+},
+{
+"n":"Roll Kebab Pui picant",
+"k":165,
+"p":8.1,
+"c":19.9,
+"f":6.1,
+"s":0.8,
+"z":2.8,
+"sare":1.6,
+"g":400,
+"u":"g",
+"b":1,
+"a":"Ouă și produse derivate, lapte și produse derivate (lactoză), cereale cu conținut de gluten, soia, muștar, țelină, conține dioxid de sulf în mod natural",
+"fb":1.5,
+"ps":[
+[
+"mediu (400 g)",
+400
+],
+[
+"mare (480 g)",
+480
+]
+]
+},
+{
+"n":"Box Kebab Curcan",
+"k":241,
+"p":11.34,
+"c":28.63,
+"f":8.71,
+"s":3.14,
+"z":1.29,
+"sare":0.58,
+"g":270,
+"u":"g",
+"b":1,
+"a":"Ouă și produse derivate, lapte și produse derivate (lactoză), cereale cu conținut de gluten, soia",
+"fb":1.2
+},
+{
+"n":"Cartofi Twister",
+"k":331,
+"p":6.27,
+"c":37.69,
+"f":16.59,
+"s":11.56,
+"z":1.22,
+"sare":1.36,
+"g":110,
+"u":"g",
+"b":1,
+"a":"",
+"fb":2.95
+},
+{
+"n":"Panini",
+"k":278,
+"p":9.71,
+"c":55.3,
+"f":1.43,
+"s":0.12,
+"z":5.4,
+"sare":0.85,
+"g":null,
+"u":"g",
+"b":null,
+"a":"",
+"fb":2.5
+},
+{
+"n":"Ayran",
+"k":36,
+"p":1.9,
+"c":2.8,
+"f":2.0,
+"s":1.3,
+"z":2.8,
+"sare":0.93,
+"g":250,
+"u":"ml",
+"b":1,
+"a":"Lapte și produse din lapte, Proteină de lapte, lactoză",
+"ps":[
+[
+"1 porție (250 ml)",
+250
+],
+[
+"1 porție (500 ml)",
+500
+]
+]
+},
+{
+"n":"Pizza Șuncă și Ciuperci",
+"k":269,
+"p":13.52,
+"c":22.09,
+"f":13.52,
+"s":3.09,
+"z":0.96,
+"sare":1.17,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), soia",
+"fb":2.4,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza vegetală",
+"k":187,
+"p":9.76,
+"c":24.7,
+"f":4.32,
+"s":1.72,
+"z":1.36,
+"sare":0.86,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză)",
+"fb":5.2,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza tonno E cipolla",
+"k":235,
+"p":16.62,
+"c":26.18,
+"f":6.27,
+"s":2.12,
+"z":1.0,
+"sare":1.12,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză)",
+"fb":3.5,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza șuncă",
+"k":279,
+"p":15.32,
+"c":28.43,
+"f":11.0,
+"s":5.02,
+"z":1.12,
+"sare":1.18,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), soia",
+"fb":2.5,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza kebab",
+"k":284,
+"p":15.96,
+"c":25.69,
+"f":12.43,
+"s":4.87,
+"z":0.88,
+"sare":1.34,
+"g":300,
+"u":"g",
+"b":1,
+"a":"",
+"fb":2.78,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza mesopotamia",
+"k":232,
+"p":15.99,
+"c":24.04,
+"f":7.29,
+"s":3.15,
+"z":1.02,
+"sare":1.09,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), soia, muștar, țelină",
+"fb":2.9,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza mesocapricciosa",
+"k":238,
+"p":13.6,
+"c":28.26,
+"f":7.18,
+"s":3.1,
+"z":0.96,
+"sare":1.16,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), soia, muștar, țelină",
+"fb":2.9,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza quattro stagioni",
+"k":238,
+"p":13.6,
+"c":28.26,
+"f":7.18,
+"s":3.1,
+"z":0.96,
+"sare":1.16,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), soia, muștar, țelină",
+"fb":2.9,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza mexicana",
+"k":227,
+"p":14.57,
+"c":19.43,
+"f":9.6,
+"s":3.8,
+"z":1.02,
+"sare":1.37,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), muștar, țelină",
+"fb":2.4,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza șuncă și salam",
+"k":256,
+"p":15.37,
+"c":21.93,
+"f":11.27,
+"s":3.12,
+"z":1.14,
+"sare":1.28,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), soia, muștar, țelină",
+"fb":2.6,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza dinamita",
+"k":266,
+"p":15.37,
+"c":26.49,
+"f":10.42,
+"s":3.11,
+"z":1.02,
+"sare":1.12,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), soia, muștar, țelină",
+"fb":2.4,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza funghi",
+"k":292,
+"p":19.94,
+"c":30.0,
+"f":9.0,
+"s":2.1,
+"z":1.14,
+"sare":0.9,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză)",
+"fb":2.0,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza margherita",
+"k":270,
+"p":16.84,
+"c":30.0,
+"f":9.0,
+"s":2.1,
+"z":1.14,
+"sare":0.9,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză)",
+"fb":1.0,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Pizza family standard",
+"k":252,
+"p":15.23,
+"c":24.98,
+"f":9.54,
+"s":3.56,
+"z":1.14,
+"sare":1.21,
+"g":300,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), soia, muștar, țelină",
+"fb":2.79,
+"ps":[
+[
+"mică (300 g)",
+300
+],
+[
+"medie (500 g)",
+500
+],
+[
+"family (1000 g)",
+1000
+]
+]
+},
+{
+"n":"Crepes căpșuni",
+"k":378,
+"p":10.68,
+"c":61.01,
+"f":9.8,
+"s":5.4,
+"z":44.8,
+"sare":0.55,
+"g":160,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), ouă și produse derivate. Poate conține urme de arahide"
+},
+{
+"n":"Crepes cireșe amare",
+"k":386,
+"p":10.84,
+"c":63.55,
+"f":9.8,
+"s":5.4,
+"z":48.16,
+"sare":0.55,
+"g":160,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), ouă și produse derivate. Poate conține urme de arahide"
+},
+{
+"n":"Crepes Afine",
+"k":373,
+"p":10.67,
+"c":60.35,
+"f":9.8,
+"s":5.4,
+"z":45.66,
+"sare":0.55,
+"g":160,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), ouă și produse derivate. Poate conține arahide"
+},
+{
+"n":"Crepes Fructe de pădure",
+"k":369,
+"p":10.81,
+"c":58.77,
+"f":9.8,
+"s":5.4,
+"z":45.78,
+"sare":0.55,
+"g":160,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), ouă și produse derivate. Poate conține arahide"
+},
+{
+"n":"Crepes Nutella",
+"k":454,
+"p":12.7,
+"c":53.99,
+"f":20.6,
+"s":9.11,
+"z":45.7,
+"sare":0.55,
+"g":160,
+"u":"g",
+"b":1,
+"a":"Cereale care conțin gluten, lapte și produse derivate (inclusiv lactoză), ouă și produse derivate, soia. Poate conține arahide"
+},
+{
+"n":"Ristretto",
+"k":2,
+"p":0.1,
+"c":0.0,
+"f":0.2,
+"s":0,
+"z":0,
+"sare":0,
+"g":25,
+"u":"ml",
+"b":1,
+"a":"Conține lapte și produse derivate (inclusiv lactoză), dacă se adaugă lapte",
+"fb":0.0
+},
+{
+"n":"Espresso Scurt",
+"k":2,
+"p":0.1,
+"c":0.0,
+"f":0.2,
+"s":0,
+"z":0,
+"sare":0,
+"g":35,
+"u":"ml",
+"b":1,
+"a":"Conține lapte și produse derivate (inclusiv lactoză), dacă se adaugă lapte",
+"fb":0.0
+},
+{
+"n":"Espresso Lung",
+"k":2,
+"p":0.1,
+"c":0.0,
+"f":0.2,
+"s":0,
+"z":0,
+"sare":0,
+"g":80,
+"u":"ml",
+"b":1,
+"a":"Conține lapte și produse derivate (inclusiv lactoză), dacă se adaugă lapte",
+"fb":0.0
+},
+{
+"n":"Espresso Doppio",
+"k":2,
+"p":0.1,
+"c":0.0,
+"f":0.2,
+"s":0,
+"z":0,
+"sare":0,
+"g":70,
+"u":"ml",
+"b":1,
+"a":"Conține lapte și produse derivate (inclusiv lactoză), dacă se adaugă lapte",
+"fb":0.0
+},
+{
+"n":"Espresso Macchiato",
+"k":33,
+"p":1.7,
+"c":2.25,
+"f":1.72,
+"s":1.0,
+"z":2.25,
+"sare":0.1,
+"g":40,
+"u":"ml",
+"b":1,
+"a":"Lapte și produse derivate (inclusiv lactoză)",
+"fb":0.0
+},
+{
+"n":"Espresso Con Panna",
+"k":146,
+"p":1.15,
+"c":4.75,
+"f":13.6,
+"s":13.6,
+"z":4.75,
+"sare":0.1,
+"g":80,
+"u":"ml",
+"b":1,
+"a":"Lapte și produse derivate (inclusiv lactoză)",
+"fb":0.0
+},
+{
+"n":"Cappuccino",
+"k":49,
+"p":2.8,
+"c":5.68,
+"f":1.7,
+"s":1.1,
+"z":4.5,
+"sare":0.2,
+"g":250,
+"u":"ml",
+"b":1,
+"a":"Lapte și produse derivate (inclusiv lactoză)",
+"fb":0.5
+},
+{
+"n":"Cappuccino Vienez",
+"k":71,
+"p":2.73,
+"c":4.95,
+"f":4.0,
+"s":2.73,
+"z":4.0,
+"sare":0.2,
+"g":250,
+"u":"ml",
+"b":1,
+"a":"Lapte și produse derivate (inclusiv lactoză)",
+"fb":0.5
+},
+{
+"n":"Flat White",
+"k":49,
+"p":2.58,
+"c":3.46,
+"f":2.73,
+"s":1.53,
+"z":3.46,
+"sare":0.1,
+"g":300,
+"u":"ml",
+"b":1,
+"a":"lapte și produse derivate (inclusiv lactoză)",
+"fb":0.0
+},
+{
+"n":"Tonic coffee",
+"k":33,
+"p":0.1,
+"c":7.9,
+"f":0.2,
+"s":0.2,
+"z":7.9,
+"sare":0,
+"g":250,
+"u":"ml",
+"b":1,
+"a":"lapte și produse derivate (inclusiv lactoză)",
+"fb":0.0
+},
+{
+"n":"Iced Mocha",
+"k":56,
+"p":3.0,
+"c":5.16,
+"f":3.2,
+"s":1.2,
+"z":3.78,
+"sare":0.2,
+"g":250,
+"u":"ml",
+"b":1,
+"a":"lapte și produse derivate (inclusiv lactoză)",
+"fb":0.5
+},
+{
+"n":"Iced Coffee",
+"k":96,
+"p":2.9,
+"c":14.04,
+"f":3.08,
+"s":1.76,
+"z":14.04,
+"sare":0.1,
+"g":200,
+"u":"ml",
+"b":1,
+"a":"lapte și produse derivate (inclusiv lactoză)",
+"fb":0.0
+},
+{
+"n":"Iced Latte",
+"k":49,
+"p":2.6,
+"c":5.93,
+"f":1.6,
+"s":1.0,
+"z":4.1,
+"sare":0.2,
+"g":250,
+"u":"ml",
+"b":1,
+"a":"lapte și produse derivate (inclusiv lactoză), alune",
+"fb":0.5
+},
+{
+"n":"Limonadă cherry",
+"k":114,
+"p":0.3,
+"c":26.8,
+"f":0.1,
+"s":0,
+"z":27.3,
+"sare":0.6,
+"g":270,
+"u":"ml",
+"b":1,
+"a":""
+},
+{
+"n":"Limonadă mango",
+"k":117,
+"p":0.2,
+"c":27.9,
+"f":0.1,
+"s":0,
+"z":28.3,
+"sare":0,
+"g":270,
+"u":"ml",
+"b":1,
+"a":"",
+"fb":0.0
+},
+{
+"n":"Limonadă fructul pasiunii",
+"k":110,
+"p":0.1,
+"c":26.4,
+"f":0.1,
+"s":0,
+"z":26.8,
+"sare":0,
+"g":270,
+"u":"ml",
+"b":1,
+"a":"",
+"fb":0.0
+},
+{
+"n":"Meso Sundae",
+"k":163,
+"p":3.7,
+"c":20.0,
+"f":7.5,
+"s":4.5,
+"z":20.0,
+"sare":0.2,
+"g":85,
+"u":"g",
+"b":1,
+"a":"lapte și produse derivate (inclusiv lactoză)",
+"fb":0.2
+},
+{
+"n":"Topping cu gust de caramel",
+"k":378,
+"p":3.4,
+"c":79.3,
+"f":4.7,
+"s":3.2,
+"z":71.5,
+"sare":0.29,
+"g":null,
+"u":"g",
+"b":null,
+"a":"lapte și produse derivate (inclusiv lactoză)",
+"fb":0.0
+},
+{
+"n":"Topping cu gust de căpșuni",
+"k":338,
+"p":0.7,
+"c":83.2,
+"f":0.0,
+"s":0,
+"z":82.4,
+"sare":0,
+"g":null,
+"u":"g",
+"b":null,
+"a":"",
+"fb":0.7
+},
+{
+"n":"Topping cu gust de ciocolată",
+"k":352,
+"p":3.5,
+"c":75.4,
+"f":2.6,
+"s":1.6,
+"z":74.1,
+"sare":0.13,
+"g":null,
+"u":"g",
+"b":null,
+"a":"",
+"fb":0.0
+},
+{
+"n":"Înghețată la cornet",
+"k":163,
+"p":3.7,
+"c":20.0,
+"f":7.5,
+"s":4.5,
+"z":20.0,
+"sare":0.2,
+"g":75,
+"u":"g",
+"b":1,
+"a":"lapte și produse derivate (inclusiv lactoză)",
+"fb":0.2
+},
+{
+"n":"Cornet",
+"k":410,
+"p":7.1,
+"c":85.0,
+"f":4.1,
+"s":2.4,
+"z":33.0,
+"sare":0.5,
+"g":null,
+"u":"g",
+"b":null,
+"a":"cereale care conțin gluten",
+"fb":0.0
+},
+{
+"n":"Topping Oreo",
+"k":434,
+"p":7.4,
+"c":69.0,
+"f":14.0,
+"s":8.9,
+"z":64.0,
+"sare":0.54,
+"g":null,
+"u":"g",
+"b":null,
+"a":"cereale care conțin gluten, soia",
+"fb":1.4
+},
+{
+"n":"Coffee Eclair",
+"k":234,
+"p":5.3,
+"c":30.0,
+"f":10.0,
+"s":4.5,
+"z":19.0,
+"sare":0.47,
+"g":80,
+"u":"g",
+"b":1,
+"a":"ouă, gluten (grâu), lapte și produse derivate (inclusiv lactoză), soia. Poate conține urme de nuci",
+"fb":0.0
+},
+{
+"n":"Blueberry Mascarpone Crispy Triangle",
+"k":247,
+"p":2.9,
+"c":27.8,
+"f":13.4,
+"s":6.4,
+"z":22.1,
+"sare":0.2,
+"g":158,
+"u":"g",
+"b":1,
+"a":"cereale care conțin gluten (grâu, orz), ouă, lapte și produse derivate (inclusiv lactoză). Poate conține urme de fructe cu coajă, arahide și soia",
+"fb":1.7
+},
+{
+"n":"Strawberry Cheesecake",
+"k":241,
+"p":3.6,
+"c":27.8,
+"f":12.7,
+"s":6.6,
+"z":21.7,
+"sare":0.3,
+"g":121,
+"u":"g",
+"b":1,
+"a":"gluten (grâu), ouă, lapte. Poate conține urme de arahide, soia și fructe cu coajă",
+"fb":0.7
+},
+{
+"n":"Premium Apple Pie",
+"k":161,
+"p":1.5,
+"c":27.2,
+"f":4.7,
+"s":1.9,
+"z":15.9,
+"sare":0.23,
+"g":208,
+"u":"g",
+"b":1,
+"a":"gluten (grâu), ouă, lapte, migdale (fructe cu coajă). Poate conține urme de arahide, soia și alte fructe cu coajă",
+"fb":2.0
+},
+{
+"n":"Brownie",
+"k":472,
+"p":6.6,
+"c":44.6,
+"f":27.5,
+"s":12.2,
+"z":35.0,
+"sare":0.11,
+"g":83,
+"u":"g",
+"b":1,
+"a":"gluten (grâu), ouă, lapte, soia, nuci pecan (fructe cu coajă)",
+"fb":3.6
+},
+{
+"n":"Lemon-Slice (Vegan)",
+"k":311,
+"p":3.2,
+"c":42.5,
+"f":13.9,
+"s":2.1,
+"z":23.5,
+"sare":0.88,
+"g":63,
+"u":"g",
+"b":1,
+"a":"gluten (grâu), soia. Poate conține urme de ouă, lapte, arahide și fructe cu coajă (nuci)",
+"fb":1.3
+},
+{
+"n":"Premium Cheesecake",
+"k":291,
+"p":7.5,
+"c":18.0,
+"f":22.0,
+"s":14.0,
+"z":17.0,
+"sare":0.87,
+"g":null,
+"u":"g",
+"b":null,
+"a":"grâu, ouă, lapte. Poate conține urme de fructe cu coajă lemnoasă, soia",
+"fb":0.5
+},
+{
+"n":"Croissant",
+"k":420,
+"p":8.4,
+"c":41.5,
+"f":24.0,
+"s":16.2,
+"z":9.2,
+"sare":1.05,
+"g":null,
+"u":"g",
+"b":null,
+"a":"grâu, ouă, lapte. Poate conține urme de lecitină de soia și nuci",
+"fb":2.3
+},
+{
+"n":"Chocolate and Hazelnut Croissant",
+"k":426,
+"p":7.5,
+"c":46.9,
+"f":22.6,
+"s":11.2,
+"z":15.7,
+"sare":0.89,
+"g":90,
+"u":"g",
+"b":1,
+"a":"grâu, alune, lapte, soia, ouă. Poate conține urme de nuci",
+"fb":2.9
+},
+{
+"n":"Yogurt & Cranberry Muffin",
+"k":369,
+"p":5.1,
+"c":45.0,
+"f":18.0,
+"s":2.7,
+"z":25.0,
+"sare":0.3,
+"g":110,
+"u":"g",
+"b":1,
+"a":"grâu, ouă, lapte. Poate conține urme de soia, fructe cu coajă lemnoasă, alune, nuci pecan și muștar",
+"fb":0.7
+},
+{
+"n":"Chocolate Muffin",
+"k":421,
+"p":5.4,
+"c":44.0,
+"f":24.0,
+"s":4.7,
+"z":30.0,
+"sare":1.0,
+"g":110,
+"u":"g",
+"b":1,
+"a":"grâu, ouă, lapte, soia. Poate conține urme de fructe cu coajă lemnoasă, alune, nuci pecan și muștar",
+"fb":3.0
+},
+{
+"n":"Sos roșu dulce",
+"k":50,
+"p":1.5,
+"c":9.09,
+"f":0.7,
+"s":0.1,
+"z":4.4,
+"sare":0.72,
+"g":70,
+"u":"g",
+"b":1,
+"a":"nu conține alergeni din ingredientele declarate",
+"fb":1.8
+},
+{
+"n":"Sos roșu picant",
+"k":58,
+"p":2.7,
+"c":9.34,
+"f":0.7,
+"s":0.1,
+"z":5.3,
+"sare":1.45,
+"g":70,
+"u":"g",
+"b":1,
+"a":"nu conține alergeni din ingredientele declarate",
+"fb":2.8
+},
+{
+"n":"Sos cu brânză cedar",
+"k":195,
+"p":11.0,
+"c":1.5,
+"f":16.0,
+"s":10.0,
+"z":0.5,
+"sare":2.5,
+"g":100,
+"u":"g",
+"b":1,
+"a":"lapte și produse derivate (inclusiv lactoză)"
+},
+{
+"n":"Carrot Cake",
+"k":401,
+"p":4.3,
+"c":30.8,
+"f":28.8,
+"s":15.1,
+"z":21.9,
+"sare":0.2,
+"g":140,
+"u":"g",
+"b":1,
+"a":"gluten, lapte și produse derivate, ouă, nuci, susan, migdale, alune, fistic, arahide",
+"fb":0.7
+},
+{
+"n":"Medovik",
+"k":414,
+"p":4.8,
+"c":44.0,
+"f":24.2,
+"s":15.5,
+"z":30.2,
+"sare":0.1,
+"g":125,
+"u":"g",
+"b":1,
+"a":"gluten, lapte și produse derivate, ouă, susan, nuci, migdale, alune, fistic, arahide",
+"fb":0.3
+},
+{
+"n":"Ecler cu vanilie",
+"k":262,
+"p":5.3,
+"c":24.2,
+"f":15.9,
+"s":9.4,
+"z":15.7,
+"sare":0.1,
+"g":112,
+"u":"g",
+"b":1,
+"a":"gluten, lapte și produse derivate, ouă, susan, nuci, migdale, alune, fistic, arahide",
+"fb":0.4
+},
+{
+"n":"Tiramisu",
+"k":291,
+"p":4.2,
+"c":23.6,
+"f":20.0,
+"s":12.6,
+"z":20.2,
+"sare":0.1,
+"g":150,
+"u":"g",
+"b":1,
+"a":"gluten, lapte și produse derivate, ouă, susan, nuci, migdale, alune, fistic, arahide",
+"fb":0.1
+},
+{
+"n":"Prăjitură cu cocos",
+"k":391,
+"p":4.7,
+"c":46.5,
+"f":20.3,
+"s":15.7,
+"z":32.3,
+"sare":0.1,
+"g":135,
+"u":"g",
+"b":1,
+"a":"gluten, lapte și produse derivate, ouă, susan, nuci, migdale, alune, fistic, arahide",
+"fb":1.6
+},
+{
+"n":"Biscuite cu ciocolată",
+"k":517,
+"p":8.2,
+"c":60.0,
+"f":25.8,
+"s":12.5,
+"z":38.8,
+"sare":0.1,
+"g":50,
+"u":"g",
+"b":1,
+"a":"gluten, lapte și produse derivate, ouă, susan, nuci, migdale, alune, fistic, arahide",
+"fb":3.7
+},
+{
+"n":"Prăjitură cafea",
+"k":281,
+"p":7.1,
+"c":24.5,
+"f":17.1,
+"s":10.6,
+"z":17.9,
+"sare":0.1,
+"g":135,
+"u":"g",
+"b":1,
+"a":"gluten, lapte și produse derivate, ouă, susan, nuci, migdale, alune, fistic, arahide",
+"fb":0.2
+},
+{
+"n":"Tort ciocolată și nuci",
+"k":355,
+"p":7.5,
+"c":31.2,
+"f":22.0,
+"s":7.6,
+"z":22.6,
+"sare":0.1,
+"g":150,
+"u":"g",
+"b":1,
+"a":"gluten, lapte și produse derivate, ouă, nuci, susan, migdale, alune, fistic, arahide",
+"fb":1.2
+},
+{
+"n":"Prăjitură ciocolată și zmeură",
+"k":308,
+"p":5.5,
+"c":37.2,
+"f":14.9,
+"s":8.8,
+"z":30.3,
+"sare":0.1,
+"g":130,
+"u":"g",
+"b":1,
+"a":"gluten, lapte și produse derivate, ouă, susan, nuci, migdale, alune, fistic, arahide",
+"fb":1.3
+}
+]

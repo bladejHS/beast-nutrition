@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { offEuBarcode, searchOffEu, type Loader } from './foods.ts';
+import { offEuBarcode, searchOffEu, type Loader } from './packs.ts';
 
 // the real European shelf (2026-11-21), read from the app's own files: Carrefour, Auchan, Delhaize (Mega Image), Italy
-const dir = new URL('../../public/branded/off-eu-2026-11-11/', import.meta.url);
+const dir = new URL('../../public/branded/off-eu-2026-12-24/', import.meta.url);
 const load: Loader = async (path) => { try { return JSON.parse(readFileSync(new URL(path, dir), 'utf8')); } catch { return null; } };
 
 test('the European shelf finds the house brands sold in Romania', async () => {

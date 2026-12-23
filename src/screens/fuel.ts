@@ -489,7 +489,7 @@ function micro() {
   return `${back()}${head('Micronutrienți', 'Estimări din alimentele notate. Nu arată o carență.')}
   <div class="seg"><button data-f="mic" data-v="0" class="${microWeek ? '' : 'on'}">Azi</button><button data-f="mic" data-v="1" class="${microWeek ? 'on' : ''}">Media pe 7 zile</button></div>
   ${entries.length ? `${part('Vitamine', 'v')}${part('Minerale', 'm')}${none.length ? `<details class="card"><summary><b>Fără date încă</b><small>${none.length}</small></summary><p class="hint">Niciun aliment notat nu are aceste valori în bază. Unde se găsesc:</p><ul class="labs-n">${none.map((m) => `<li><b>${m.name}</b><small>${esc(m.sources)}</small></li>`).join('')}</ul></details>` : ''}` : '<section class="card"><h2>Încă nimic notat</h2><p>Notează alimente ca să apară datele. Valorile lipsă nu sunt tratate ca zero.</p><button class="primary wide" data-tab="azi">Mergi la Acasă</button></section>'}
-  <p class="hint">Iodul nu există în baza USDA, deci nu poate fi calculat. Produsele de marcă și alimentele manuale nu au micronutrienți.</p>`;
+  <p class="hint">Iodul lipsește din baza principală de alimente, deci nu e calculat. Produsele de marcă și alimentele manuale nu au micronutrienți.</p>`;
 }
 
 function factsFor(week: string): DayFacts[] {

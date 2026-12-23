@@ -30,6 +30,11 @@ export function cleanCode(raw: string): string | null {
 /** The same product whatever zeros the scanner or the database put in front. */
 export const sameCode = (a: string, b: string) => a.replace(/^0+/, '') === b.replace(/^0+/, '');
 
+/** The codes a shop's scale prints: 2x, the item's number in that shop, the weight in grams, the check digit. */
+export function scaleCode(code: string): { item: string; grams: number } | null {
+  return /^2\d{12}$/.test(code) && validGtin(code) ? { item: code.slice(0, 7), grams: Number(code.slice(7, 12)) } : null;
+}
+
 /** A code counts once the camera has read it `need` times in a row: one blurred frame can pass the check digit by luck. */
 export class Confirm {
   private last = '';

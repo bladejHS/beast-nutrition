@@ -1,7 +1,8 @@
 /* Logging food: search, amount, and back to the search for the next food, so a meal is one sheet, not four. */
 import { afterRender, ctx, esc, n0, n1, nb, parseNum } from '../app.ts';
-import { byBarcode, loadFoods, search, searchBranded, searchExact, searchOffDe, searchOffEu, searchOffRo, searchOffWorld, searchUsdaBrands, type Food } from '../logic/foods.ts';
+import { loadFoods, search, searchExact, type Food } from '../logic/foods.ts';
 import { frequentFoods, remember } from '../logic/frequent.ts';
+import { byBarcode, CHECK, searchBranded, searchOffDe, searchOffEu, searchOffRo, searchOffWorld, searchUsdaBrands, type Found, type Hits } from '../logic/packs.ts';
 import { dayMeals, entryFrom, MEALS, totals, type Entry } from '../logic/store.ts';
 import { openAi } from './ai.ts';
 import { foodArt } from './foodart.ts';
@@ -27,10 +28,13 @@ const shown = new Map<string, Food>();
 const mealName = (i: number) => MEALS[i] ?? 'Masa';
 const toMeal = () => `Adaugă la ${esc(mealName(meal).toLowerCase())}`;
 
+/** What kind of food it is; the shelf it comes from is in the title of the group. */
+const kindOf = (f: Food) => `${f.cat.split(' · ')[0] ?? ''}${(f.fl ?? 0) & (CHECK.confirmed | CHECK.read) ? ', verificat cu eticheta' : ''}`;
+
 /** A food the search found; its numbers are for 100 g. */
 function foodRow(f: Food) {
   shown.set(f.id, f);
-  return `<button class="row" data-food="${esc(f.id)}"><span><b>${esc(f.name)}</b><small>${esc(f.cat)}</small></span><em>${nb(n0(f.kcal), 'kcal')}<small>${nb(n0(f.p), 'g')} proteine</small></em></button>`;
+  return `<button class="row" data-food="${esc(f.id)}"><span><b>${esc(f.name)}</b><small>${esc(kindOf(f))}</small></span><em>${nb(n0(f.kcal), 'kcal')}<small>${nb(n0(f.p), 'g')} proteine</small></em></button>`;
 }
 
 /** The grams last eaten of a food, from the journal: a recent food can then go in with one tap. */
@@ -82,42 +86,76 @@ function showRecent() {
   const rows = top.length ? top.map((t) => knownRow(t.food, t.n)) : all.slice(0, 20).map((f) => knownRow(f));
   res.innerHTML = rows.length
     ? `<div class="list">${rows.join('')}</div><p class="hint">${top.length ? 'Cele mai adăugate în ultimele 90 de zile. ' : ''}Butonul din dreapta adaugă porția de data trecută.</p>`
-    : '<p class="hint">Peste 13.000 de alimente și 3,5 milioane de produse de marcă: rafturile din România, Germania, restul Europei și din toate celelalte țări, plus USDA. Poți căuta în română.</p>';
+    : '<p class="hint">Peste 21.000 de alimente simple, mâncăruri românești și meniuri de restaurant, plus 3,4 milioane de produse cu cod de bare din toate țările. Caută în română, după nume sau după marcă.</p>';
 }
 
-/** One search for everything: foods first (instant, from the app's files), then the Romanian shelf and USDA brands,
- *  then Open Food Facts online, which is slower, can fail and only adds to the list. */
+/** How many rows of a group show at once. */
+const FIRST = 8;
+/** A group of results; what is past the first rows waits behind one tap, so the next groups stay within reach. */
+function group(title: string, foods: Food[]): string {
+  if (!foods.length) return '';
+  const rows = foods.map((f) => foodRow(f));
+  const cut = rows.length > FIRST + 2 ? FIRST : rows.length;
+  const rest = rows.slice(cut);
+  return `<h3>${title}</h3><div class="list">${rows.slice(0, cut).join('')}</div>${rest.length ? `<details class="sub more" data-more="${title}"><summary><b>Încă ${rest.length}</b></summary><div class="list">${rest.join('')}</div></details>` : ''}`;
+}
+
+/** One search for everything: foods first (instant, from the app's files), then each shelf of products as it answers,
+ *  the Romanian one first, then Open Food Facts online, which is slower, can fail and only adds to the list. */
 async function runSearch(q: string) {
-  const res = document.querySelector('#res');
+  const res = document.querySelector<HTMLElement>('#res');
   const run = ++searchRun;
   if (!res) return;
   if (q.trim().length < 2) { showRecent(); return; }
   searching(true);
   shown.clear();
-  const list = (title: string, foods: Food[] | undefined) => (foods?.length ? `<h3>${title}</h3><div class="list">${foods.map((f) => foodRow(f)).join('')}</div>` : '');
   const wait = (text: string) => `<p class="hint" role="status">${text}</p>`;
+  /** New results only join at the end; a group the user has opened stays open. */
+  const paint = (html: string) => {
+    const open = new Set([...res.querySelectorAll<HTMLElement>('details[open]')].map((d) => d.dataset['more']));
+    res.innerHTML = html;
+    res.querySelectorAll<HTMLDetailsElement>('details').forEach((d) => { if (open.has(d.dataset['more'])) d.open = true; });
+  };
   let all: Food[] = ctx.get().custom;
   try { all = [...all, ...await loadFoods()]; } catch { /* brands can still answer */ }
   if (run !== searchRun) return;
   // exact words first; a typo is forgiven only after the brands had their say, so "quark" is not Quarter Pounder
   const plain = searchExact(all, q);
-  const foods = list('Alimente', plain);
-  if (q.trim().length < 3) { res.innerHTML = foods || list('Poate te referi la', search(all, q)) || wait('Nimic găsit încă. Mai scrie câteva litere.'); return; }
-  res.innerHTML = `${foods}${wait('Caut și în produsele de marcă…')}<div class="list">${'<div class="skel s-row"></div>'.repeat(3)}</div>`;
-  const [ro, de, eu, world, usda] = await Promise.all([searchOffRo(q, undefined, 25).catch(() => null), searchOffDe(q, undefined, 25).catch(() => null), searchOffEu(q, undefined, 25).catch(() => null), searchOffWorld(q, undefined, 25).catch(() => null), searchUsdaBrands(q).catch(() => null)]);
-  if (run !== searchRun) return;
-  const shelves = [ro, de, eu, world, usda];
-  const close = shelves.flatMap((x) => x?.near ?? []).slice(0, 25);
-  const found = shelves.reduce((a, x) => a + (x?.total ?? 0), 0), brands = shelves.reduce((a, x) => a + (x?.foods.length ?? 0), 0);
-  const more = found > brands ? `<p class="hint">${found.toLocaleString('ro-RO')} produse de marcă găsite. Adaugă marca sau tipul ca să restrângi.</p>` : '';
-  const typo = plain.length || brands || close.length ? [] : search(all, q);
-  const local = `${foods}${list('Produse din România', ro?.foods)}${list('Produse din Germania (Lidl, Kaufland)', de?.foods)}${list('Produse din Europa (Carrefour, Auchan, Mega Image)', eu?.foods)}${list('Produse din restul lumii', world?.foods)}${list('Produse USDA', usda?.foods)}${more}${list('Asemănătoare', close)}${list('Poate te referi la', typo)}`;
-  res.innerHTML = `${local}${wait('Caut și în Open Food Facts…')}`;
+  let local = group('Alimente', plain);
+  if (q.trim().length < 3) { paint(local || group('Poate te referi la', search(all, q)) || wait('Nimic găsit încă. Mai scrie câteva litere.')); return; }
+  const loading = `${wait('Caut și în produsele de marcă…')}<div class="list">${'<div class="skel s-row"></div>'.repeat(3)}</div>`;
+  paint(local + loading);
+  const quiet = (job: Promise<Hits>) => job.catch(() => null);
+  const shelves: [string, Promise<Hits | null>][] = [
+    ['Produse din România', quiet(searchOffRo(q, undefined, 25))],
+    ['Produse din Germania (Lidl, Kaufland)', quiet(searchOffDe(q, undefined, 25))],
+    ['Produse din Europa (Carrefour, Auchan, Mega Image)', quiet(searchOffEu(q, undefined, 25))],
+    ['Produse din restul lumii', quiet(searchOffWorld(q, undefined, 25))],
+    ['Produse USDA', quiet(searchUsdaBrands(q, undefined, 25))],
+  ];
+  const misspelt: [string, Food[]][] = [], close: Food[] = [], loose: Food[] = [];
+  let found = 0, brands = 0;
+  for (const [title, job] of shelves) {
+    const hits = await job;
+    if (run !== searchRun) return;
+    if (!hits) continue;
+    (hits.loose ? loose : close).push(...hits.near);
+    if (hits.typo) { misspelt.push([title, hits.foods]); continue; }
+    found += hits.total;
+    brands += hits.foods.length;
+    local += group(title, hits.foods);
+    paint(local + loading);
+  }
+  if (found > brands) local += `<p class="hint">${found.toLocaleString('ro-RO')} produse de marcă găsite. Adaugă marca sau tipul ca să restrângi.</p>`;
+  // a word one letter off, or half of what was asked, counts only when nothing matches as typed
+  const none = !plain.length && !found;
+  if (none) local += misspelt.map(([title, foods]) => group(title, foods)).join('');
+  local += group('Asemănătoare', [...close, ...(none ? loose : [])].slice(0, 25));
+  if (!local) local = group('Poate te referi la', search(all, q));
+  paint(`${local}${wait('Caut și în Open Food Facts…')}`);
   const off = await searchBranded(q).catch(() => null);
   if (run !== searchRun) return;
-  const seen = new Set([...(ro?.foods ?? []), ...(de?.foods ?? []), ...(eu?.foods ?? []), ...(world?.foods ?? []), ...close].map((f) => f.id));
-  const extra = list('Open Food Facts, online', off?.filter((f) => !seen.has(f.id)));
-  res.innerHTML = local + extra || wait('Nimic găsit. Încearcă și în engleză, scanează codul sau introdu valorile manual.');
+  paint(local + group('Open Food Facts, online', off?.filter((f) => !shown.has(f.id)) ?? []) || wait('Nimic găsit. Încearcă și în engleză, scanează codul sau introdu valorile manual.'));
 }
 
 /** The day's meals: its slots, and any slot that already has food. */
@@ -187,21 +225,39 @@ function keepRecent(f: Food) {
   s.recent = remember(s.recent, f, new Set(frequentFoods(s.days, [...s.custom, ...s.recent], logDate, { max: 30 }).map((x) => x.food.name)));
 }
 
-function openQuantity(f: Food) {
+/** What is known about a product's numbers, in the words of someone holding the pack. */
+function trust(f: Food): string {
+  const fl = f.fl ?? 0;
+  if (fl & CHECK.odd) return '<p class="warn">Caloriile și macronutrienții din baza de date nu se potrivesc între ele. Compară cu eticheta înainte să adaugi.</p>';
+  const said = f.source === 'home' ? 'Rețetă de casă, calculată din ingrediente: a ta poate ieși puțin altfel.'
+    : fl & CHECK.confirmed ? 'Valori verificate cu poza etichetei.'
+    : fl & CHECK.read ? 'Valori citite de pe poza etichetei.'
+    : fl & CHECK.derived ? 'O valoare lipsea și e calculată din calorii.' : '';
+  return `${said ? `<p class="hint">${said}</p>` : ''}${fl & CHECK.named ? '<p class="hint">Numele e citit de pe poza ambalajului.</p>' : ''}`;
+}
+
+/** The food whose amount is on the sheet. */
+let picked: Food | null = null;
+
+/** `weighed`: the grams on the label of a product weighed in the shop. */
+function openQuantity(f: Food, weighed = 0) {
+  picked = f;
   // the food's own serving (its first portion that is not the whole pack), if it has one
   const serving = f.portions.find(([l]) => !/^tot pachetul/i.test(l)) ?? f.portions[0];
   const pg = serving?.[1] ?? 0;
   const portion = !serving ? '' : /\d\s*(g|ml)\b/.test(serving[0]) ? serving[0] : `${serving[0]}, ${n0(pg)} g`;
-  let servings = pg > 0 && likesServings();
+  let servings = !weighed && pg > 0 && likesServings();
   const t = dayFuel(logDate), eaten = totals(dayMeals(ctx.get(), logDate)).kcal;
   // 2026-11-29, the user: only grams or servings, no shortcut chips
   ctx.open(`<div class="food">${foodArt(f.name, [f.name], 'big')}<h2>${esc(f.name)}</h2>
     <p class="hint">${f.en && f.en !== f.name ? `${esc(f.en)}. ` : ''}${perHundred(f)}</p>
+    ${trust(f)}${weighed ? `<p class="warn">Cod de la cântarul magazinului, ${nb(n0(weighed), 'g')}. Fiecare magazin are codurile lui: verifică dacă produsul și greutatea sunt ale tale.</p>` : ''}
     ${pg > 0 ? `<div class="seg q-unit"><button type="button" data-qu="s" class="${servings ? 'on' : ''}">Porții<small>${esc(portion)}</small></button><button type="button" data-qu="g" class="${servings ? '' : 'on'}">Grame</button></div>` : ''}
     ${amountBox({ less: 'data-step="-1"', more: 'data-step="1"', input: 'id="g"', label: '<span class="sr" id="qlab">Cantitate</span>', unit: '<span class="unit" id="qunit">g</span>' })}
     <div id="pv"></div>
     ${f.allergens ? `<p class="warn">Alergeni: ${esc(f.allergens)}</p>` : ''}
     <button class="primary wide" id="addgo">${toMeal()}</button>
+    ${f.code && f.source !== 'mine' ? '<button class="ghost wide" data-fix>Corectează după etichetă</button>' : ''}
     <button class="ghost wide" data-back-search>Înapoi la căutare</button></div>`, esc(f.name));
   const input = document.querySelector<HTMLInputElement>('#g'), pv = document.querySelector<HTMLElement>('#pv');
   const unit = document.querySelector('#qunit'), label = document.querySelector('#qlab');
@@ -224,7 +280,7 @@ function openQuantity(f: Food) {
     paint(!keep);
   };
   // first value: one serving, or 100 g for a generic food
-  input.value = servings ? '1' : String(f.source === 'usda' ? 100 : pg || 100);
+  input.value = servings ? '1' : String(weighed || (f.source === 'usda' || f.source === 'bls' ? 100 : pg || 100));
   setUnit(servings, false);
   input.addEventListener('input', () => { unitWord(); paint(); });
   document.querySelector('.q-unit')?.addEventListener('click', (ev) => {
@@ -252,26 +308,46 @@ function openQuantity(f: Food) {
   });
 }
 
-let notFoundCode = '';
+/** The product whose values are being asked for: its code, and its name when a database knows it. */
+let asked = { code: '', name: '' };
 
 /** A food typed in from its label: saved in Alimentele mele (src/screens/mine.ts), then its amount for this meal. */
-function openManual(code = '') {
-  notFoundCode = code;
-  openFoodEditor({ code, then: openQuantity });
+function openManual(code = '', name = '') {
+  asked = { code, name };
+  openFoodEditor({ code, name, then: (f) => openQuantity(f) });
+}
+
+/** A product with wrong numbers, corrected once from its label: the user's own version is then found first. */
+function openFix(f: Food) {
+  const serving = f.portions.find(([l]) => !/^tot pachetul/i.test(l))?.[1] ?? null;
+  openFoodEditor({
+    code: f.code ?? '', then: (x) => openQuantity(x),
+    note: 'Sunt valorile din baza de date, la 100 g. Schimbă ce diferă de etichetă și salvează: data viitoare scanarea îți dă varianta ta.',
+    draft: { name: f.name, kcal: f.kcal, p: f.p, c: f.c, f: f.f, fiber: f.noFiber ? null : f.fiber, sugar: f.sugar || null, portion: serving },
+  });
+}
+
+/** No database has the values: the label can give them once, under this code. */
+function askValues(code: string, name: string, offline: boolean) {
+  asked = { code, name };
+  const title = name || 'Produs negăsit';
+  const why = name ? 'Codul e cunoscut, dar valorile lui nu le-a scris nimeni încă.'
+    : offline ? 'Căutarea are nevoie de internet.' : `Codul ${esc(code)} nu e pe niciun raft din aplicație, nici în USDA, nici în Open Food Facts.`;
+  ctx.open(`<h2>${esc(title)}</h2><p>${why} Le pui tu o singură dată, de pe etichetă, și rămân salvate.</p>
+      <button class="primary wide" data-label>Scanează eticheta cu valorile</button>
+      <button class="ghost wide" data-manual-code>Scriu valorile eu</button>
+      <div class="btns"><button class="ghost" data-scan>Scanează din nou</button><button class="ghost" data-back-search>Înapoi la căutare</button></div>`, esc(title));
 }
 
 /** Scan, then the amount; a product no database knows can be saved once, by hand, under its code. */
 function openBarcode() {
   openScanner((code) => void (async () => {
     ctx.open(`<h2>Caut produsul</h2>${brew(`Codul ${esc(code)}`)}`, 'Caut produsul');
-    let f: Food | null = null, offline = false;
-    try { f = await byBarcode(code, ctx.get().custom); } catch { offline = true; }
-    if (f) { openQuantity(f); return; }
-    notFoundCode = code;
-    ctx.open(`<h2>Produs negăsit</h2><p>${offline ? 'Căutarea are nevoie de internet.' : `Codul ${esc(code)} nu este nici pe rafturile din România, Germania, Europa sau restul lumii, nici în USDA, nici în Open Food Facts.`} Îl poți salva tu o singură dată, cu valorile de pe etichetă.</p>
-      <button class="primary wide" data-label>Scanează eticheta cu valorile</button>
-      <button class="ghost wide" data-manual-code>Scriu valorile eu</button>
-      <div class="btns"><button class="ghost" data-scan>Scanează din nou</button><button class="ghost" data-back-search>Înapoi la căutare</button></div>`, 'Produs negăsit');
+    let found: Found | null = null, offline = false;
+    try { found = await byBarcode(code, ctx.get().custom); } catch { offline = true; }
+    if (found?.kind === 'food') openQuantity(found.food);
+    else if (found?.kind === 'scale') openQuantity(found.food, found.grams);
+    else askValues(code, found?.name ?? '', offline);
   })());
 }
 
@@ -303,12 +379,13 @@ export function logAction(el: HTMLElement): boolean {
     return true;
   }
   if (d['manual'] != null) { openManual(); return true; }
-  if (d['manualCode'] != null) { openManual(notFoundCode); return true; }
+  if (d['manualCode'] != null) { openManual(asked.code, asked.name); return true; }
+  if (d['fix'] != null) { if (picked) openFix(picked); return true; }
   // 2026-11-28: the values read from a photo of the label fill the form; the user checks them and saves
   if (d['label'] != null || d['labelNew'] != null) {
-    const code = d['label'] != null ? notFoundCode : '';
-    notFoundCode = code;
-    openLabelScan(code, (draft) => openFoodEditor({ code, draft: draft ?? undefined, then: openQuantity }));
+    if (d['label'] == null) asked = { code: '', name: '' };
+    const { code, name } = asked;
+    openLabelScan(code, (draft) => openFoodEditor({ code, name, draft: draft ?? undefined, then: (f) => openQuantity(f) }));
     return true;
   }
   if (d['scan'] != null) { openBarcode(); return true; }

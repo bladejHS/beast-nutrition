@@ -13,9 +13,11 @@ export const LOG_GOAL = 6;
 const FRESH_G = 80, DRIED_G = 30;
 
 /** Starches, juices and spreads from the fruit and vegetable shelves of the database: food, but not one of the five. */
-const NOT_FV = /cartof|potato|porumb|\bcorn\b|succotash|manioc|cassava|yuca|\btaro\b|\byams?\b|plantain|fufu|ketchup|catsup|juice(?! pack)|\bsuc\b|\bnectar\b|smoothie|masline|olive|candied|chips|flour|powder|relish|cranberry sauce|filling/;
+const NOT_FV = /cartof|potato|porumb\b|\bcorn\b|succotash|manioc|cassava|yuca|\btaro\b|\byams?\b|plantain|fufu|ketchup|catsup|juice(?! pack)|\bsuc\b|\bnectar\b|smoothie|masline|olive|candied|chips|flour|powder|\bpraf\b|faina|relish|cranberry sauce|filling|jeleu|concentrat|tartinabil|\bsos de fructe/;
+/** Fruit in its own juice, or vegetables boiled with a little lemon juice, are still fruit and vegetables. */
+const WITH_JUICE = /\b(?:in|cu) suc\b/g;
 const DRIED = /uscat|dried|stafide|raisin|curmale|\bdates?\b|\bprunes?\b/;
-const OILY = /somon|\bsalmon\b|macrou|mackerel|hering|herring|sardin|pastrav|trout|hamsii|anchov|sprot|\beel\b|ton proaspat|tuna, fresh/;
+const OILY = /somon|\bsalmon\b|macrou|mackerel|hering|herring|sardin|pastrav|trout|hamsii|anchov|sprot|\beel\b|anghila|halibut negru|ton proaspat|tuna, fresh/;
 
 interface Eaten { name: string; g: number }
 
@@ -25,7 +27,7 @@ export function fvPortions(food: Eaten[], catOf: (name: string) => string | unde
   for (const e of food) {
     const cat = catOf(e.name);
     if (cat !== 'Legume' && cat !== 'Fructe') continue;
-    const name = fold(e.name);
+    const name = fold(e.name).replace(WITH_JUICE, '');
     if (NOT_FV.test(name)) continue;
     n += e.g / (DRIED.test(name) && !/^prune,? crude/.test(name) ? DRIED_G : FRESH_G);
   }
@@ -33,7 +35,7 @@ export function fvPortions(food: Eaten[], catOf: (name: string) => string | unde
 }
 
 /** A real portion of oily fish that day, not the flakes in a salad. */
-export const ateOilyFish = (food: Eaten[]): boolean => food.some((e) => e.g >= 50 && OILY.test(fold(e.name)) && !/oil,|ulei de peste/.test(fold(e.name)));
+export const ateOilyFish = (food: Eaten[]): boolean => food.some((e) => e.g >= 50 && OILY.test(fold(e.name)) && !/oil,|ulei de peste|inlocuitor|^icre|crema de branza/.test(fold(e.name)));
 
 /** Days in a row that pass, up to today; today only adds to the run, it never breaks it. */
 export function runOf(today: string, pass: (d: string) => boolean): number {

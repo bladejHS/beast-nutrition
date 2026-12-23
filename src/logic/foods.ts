@@ -1,6 +1,5 @@
-/* Food database: USDA FoodData Central generic foods (shipped with the app), USDA branded products
-   (static shards in public/branded, read on demand) and Open Food Facts. */
-import { sameCode } from './scan.ts';
+/* The foods shipped with the app: USDA FoodData Central, the German food tables (BLS), Romanian dishes worked out from
+   home recipes and the menus of restaurants in Romania. Products with a barcode are in packs.ts. */
 
 export interface Food {
   id: string;
@@ -12,13 +11,16 @@ export interface Food {
   portions: [string, number][];
   /** Per 100 g, in MICRO_KEYS order; null = no data, never zero. */
   micro?: (number | null)[];
-  source: 'usda' | 'fdc' | 'off' | 'mine' | 'spd';
+  /** `bls`: the German food tables; `home`: worked out from a home recipe; `spd`: a restaurant's declaration. */
+  source: 'usda' | 'fdc' | 'off' | 'mine' | 'spd' | 'bls' | 'home';
   /** The label does not state fiber, so its 0 is not a real zero. */
   noFiber?: boolean;
   /** Allergens printed by the producer. */
   allergens?: string;
-  /** The barcode, on a product the user saved by hand: the next scan finds it. */
+  /** The barcode. On a product the user saved by hand, the next scan finds it. */
   code?: string;
+  /** What is known about a product's values (CHECK in packs.ts). */
+  fl?: number;
   /** On the user's own foods: what the meal plan may swap it in for, whether it belongs in sweet meals, and the pack it
    *  is sold in (grams), for the shopping list. */
   role?: FoodRole;
@@ -30,8 +32,9 @@ export type FoodRole = 'protein' | 'carb' | 'fat' | 'veg';
 
 type Row = [number, string, number, number, number, number, number, number, number, number, number, [string, number][], (number | null)[]];
 interface Raw { cats: string[]; ro: [number, string][]; foods: Row[] }
+const isRaw = (x: unknown): x is Raw => isRecord(x) && Array.isArray(x['cats']) && Array.isArray(x['ro']) && Array.isArray(x['foods']);
 
-/** Romanian word to the USDA word it means, so Romanian search reaches all 7,793 foods. */
+/** Romanian word to the English word it means, so Romanian search reaches the foods and brands named only in English. */
 export const TERMS: Record<string, string> = {
   pui: 'chicken', curcan: 'turkey', vita: 'beef', vitel: 'veal', porc: 'pork', miel: 'lamb', rata: 'duck', peste: 'fish',
   somon: 'salmon', ton: 'tuna', cod: 'cod', pastrav: 'trout', creveti: 'shrimp', ou: 'egg', oua: 'egg', lapte: 'milk',
@@ -54,10 +57,25 @@ export const TERMS: Record<string, string> = {
   limba: 'tongue', creier: 'brain', burta: 'tripe', splina: 'spleen', plamani: 'lungs', picioare: 'feet', slanina: 'backfat',
   chefir: 'kefir', urda: 'ricotta', gogoasa: 'doughnuts', gogosi: 'doughnuts', omleta: 'omelet',
   ochiuri: 'fried', oaie: 'lamb', capra: 'goat',
+  // 2026-12-24, with the new shelves: the rest of a Romanian kitchen
+  gem: 'jam', dulceata: 'jam', pesmet: 'breadcrumbs', susan: 'sesame', halva: 'halavah', floricele: 'popcorn', covrigei: 'pretzels',
+  covrigi: 'pretzels', napolitane: 'wafers', napolitana: 'wafer', caramele: 'caramels', bomboane: 'candy', guma: 'gum', otet: 'vinegar',
+  maioneza: 'mayonnaise', hrean: 'horseradish', soia: 'soy', hrisca: 'buckwheat', mei: 'millet', orz: 'barley', secara: 'rye', grau: 'wheat',
+  tarate: 'bran', gris: 'semolina', malai: 'cornmeal', mamaliga: 'polenta', cuscus: 'couscous', taitei: 'noodles', spaghete: 'spaghetti',
+  curmale: 'dates', stafide: 'raisins', smochine: 'figs', caise: 'apricots', caisa: 'apricot', visine: 'cherries', coacaze: 'currants',
+  mure: 'blackberries', merisoare: 'cranberries', rodie: 'pomegranate', nuca: 'walnut', caju: 'cashews', fistic: 'pistachios',
+  telina: 'celery', ridichi: 'radishes', sfecla: 'beets', sparanghel: 'asparagus', praz: 'leeks', patrunjel: 'parsley', marar: 'dill',
+  busuioc: 'basil', hering: 'herring', macrou: 'mackerel', hamsii: 'anchovies', crap: 'carp', caracatita: 'octopus', calamar: 'squid',
+  midii: 'mussels', scoici: 'clams', stridii: 'oysters', iepure: 'rabbit', caprioara: 'deer', mistret: 'boar', gasca: 'goose',
+  ciolan: 'shank', coaste: 'ribs', cotlet: 'loin', muschi: 'tenderloin', salam: 'salami', crenvursti: 'frankfurter', parizer: 'bologna',
+  pateu: 'pate', lebar: 'liverwurst', caltabos: 'liverwurst', chiftea: 'meatball', chiftele: 'meatballs', zer: 'whey',
+  indulcitor: 'sweetener', drojdie: 'yeast', gelatina: 'gelatin', amidon: 'starch', scortisoara: 'cinnamon', ghimbir: 'ginger',
+  piper: 'pepper', sare: 'salt', boia: 'paprika', limonada: 'lemonade', lichior: 'liqueur', coniac: 'brandy', sampanie: 'champagne', cidru: 'cider',
 };
 /** Romanian words that join a name ("ficat de pui"): they need not appear in an English USDA name. */
 const RO_STOP = new Set(['de', 'cu', 'la', 'in', 'din', 'si', 'pe', 'fara', 'sau', 'al', 'ale', 'a']);
 
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
 /**
@@ -77,7 +95,31 @@ export const NEAR: Record<string, string[]> = {
   pui: ['chicken'], chicken: ['pui'], curcan: ['turkey'], ton: ['tuna'], tuna: ['ton'],
   ovaz: ['oats', 'fulgi ovaz'], oats: ['ovaz'], ou: ['egg', 'oua'], oua: ['egg', 'ou'],
   lapte: ['milk', 'drink'], cascaval: ['cheese', 'gouda'], sunca: ['ham', 'piept'],
+  inghetata: ['ice cream', 'gelato'], bulion: ['tomato paste'], frisca: ['whipped cream'], musli: ['muesli', 'granola'],
 };
+
+/** Forms that change inside the word; the others only change their ending (stem). */
+const FORMS: Record<string, string> = {
+  oua: 'ou', mere: 'mar', pere: 'para', para: 'pere', rosii: 'rosie', rosie: 'rosii', nuci: 'nuca', nuca: 'nuci', prune: 'pruna', pruna: 'prune',
+  mure: 'mura', supe: 'supa', vinete: 'vanata', vanata: 'vinete', cepe: 'ceapa', dovlecei: 'dovlecel', gogosi: 'gogoasa', aripioare: 'aripi', ficatei: 'ficat', paini: 'paine', pesti: 'peste', lamaie: 'lamai', chiftea: 'chiftele', cafele: 'cafea', galusca: 'galuste', placinta: 'placinte',
+};
+/** Ways of cooking as people say them, and the word the tables use: "cartofi copti" are "cartofi, la cuptor". */
+const COOKED: [RegExp, string, string][] = [
+  [/^(copt|copti|coapta|coapte|rotisat|rotisata|rotisor|rotiserie)$/, 'cuptor', 'baked'], [/^(fript|fripta|fripti|fripte)$/, 'gratar', 'roasted'],
+  [/^(prajit|prajita|prajiti|prajite|calit|calita|caliti|calite)$/, 'tigaie', 'fried'], [/^(fiarta|fierti|fierte|fiert)$/, 'fiert', 'boiled'],
+  [/^(gratar|grill)$/, 'gratar', 'grilled'], [/^(abur|aburi)$/, 'abur', 'steamed'], [/^(cruda|crudi|crude|crud)$/, 'crud', 'raw'],
+  [/^(afumat|afumata|afumati|afumate)$/, 'afumat', 'smoked'], [/^(uscat|uscata|uscati|uscate)$/, 'uscat', 'dried'],
+  [/^(inabusit|inabusita|inabusiti|inabusite)$/, 'inabusit', 'braised'],
+];
+/** A word without its ending, so "banane" finds "banana" and "apples" finds "apple"; a short word stays whole, or
+ *  "milka" would find every milk. */
+export function stem(w: string): string {
+  const s = w.replace(/(o|ch|sh)es$/, '$1');
+  const t = s !== w ? s : w.replace(/[aeious]$/, '');
+  return t.length >= 5 ? t : w;
+}
+/** The other shapes a typed word may have in a name. */
+export const shapes = (w: string): string[] => [stem(w), FORMS[w] ?? w].filter((x) => x !== w);
 
 /** Edit distance, for typos ("qwark", "pilso"); small words only, so a plain table is enough. */
 export function lev(a: string, b: string): number {
@@ -112,9 +154,13 @@ export function parseDb(raw: Raw): Food[] {
 
 export interface MenuRow { n: string; k: number; p: number; c: number; f: number; s: number; z: number; sare: number; g: number | null; u: string; b: number | null; a: string;
   /** Fiber, when the restaurant declares it (KFC does, Splendid Chicken does not). */
-  fb?: number }
+  fb?: number;
+  /** The sizes it is sold in, when there is more than one. */
+  ps?: [string, number][] }
+const isMenuRow = (r: unknown): r is MenuRow => isRecord(r) && typeof r['n'] === 'string' && typeof r['k'] === 'number' && typeof r['sare'] === 'number';
 
-/** Restaurant menus shipped with the app (public/menus, from each chain's own nutrition document; see scripts/kfc.py). */
+/** Restaurant menus shipped with the app (public/menus, from each chain's own nutrition document; see scripts/kfc.py
+ *  and scripts/menus). Dishes whose declared values contradict each other or their own ingredients were left out. */
 export const MENUS: Array<{ file: string; chain: string; prefix: string }> = [
   { file: 'splendid.json', chain: 'Splendid Chicken', prefix: 's' },
   { file: 'menus/kfc.json', chain: 'KFC', prefix: 'kfc:' },
@@ -122,6 +168,10 @@ export const MENUS: Array<{ file: string; chain: string; prefix: string }> = [
   { file: 'menus/dabo.json', chain: 'Dabo Doner', prefix: 'dabo:' },
   // Lidl's in-store bakery labels as collected by eatntrack.ro (lidl.ro shows no values); piece weights from lidl.ro
   { file: 'menus/lidl-brutarie.json', chain: 'Brutăria Lidl', prefix: 'lidl:' },
+  { file: 'menus/starbucks.json', chain: 'Starbucks', prefix: 'sbux:' },
+  { file: 'menus/mesopotamia.json', chain: 'Mesopotamia', prefix: 'meso:' },
+  { file: 'menus/spartan.json', chain: 'Spartan', prefix: 'spartan:' },
+  { file: 'menus/rompetrol.json', chain: 'Rompetrol', prefix: 'rompetrol:' },
 ];
 
 /** A restaurant menu: values per 100 g or ml, as declared by the restaurant. Splendid Chicken's ids stay `s<row>` (older
@@ -131,7 +181,7 @@ export function parseMenu(rows: MenuRow[], chain = 'Splendid Chicken', prefix = 
     id: prefix === 's' ? `s${i}` : `${prefix}${fold(r.n).replace(/[^a-z0-9]+/g, '-')}`, name: prefix === 's' ? r.n : `${r.n} · ${chain}`, cat: chain, kcal: r.k, p: r.p, c: r.c, f: r.f,
     fiber: r.fb ?? 0, sugar: r.z, sat: r.s, ...(r.fb == null ? { noFiber: true } : {}),
     sodium: Math.round((r.sare / 2.5) * 1000), source: 'spd', allergens: r.a,
-    portions: r.g ? [[r.b && r.b > 1 ? `${r.b} buc. (${r.g} ${r.u})` : `1 porție (${r.g} ${r.u})`, r.g], ...(r.b && r.b > 1 ? [[`1 buc. (${Math.round(r.g / r.b)} ${r.u})`, Math.round(r.g / r.b)] as [string, number]] : [])] : [],
+    portions: r.ps ?? (r.g ? [[r.b && r.b > 1 ? `${r.b} buc. (${r.g} ${r.u})` : `1 porție (${r.g} ${r.u})`, r.g], ...(r.b && r.b > 1 ? [[`1 buc. (${Math.round(r.g / r.b)} ${r.u})`, Math.round(r.g / r.b)] as [string, number]] : [])] : []),
   }));
 }
 
@@ -150,16 +200,39 @@ export const RO_DISHES: Food[] = [
   { id: 'x-cozonac', name: 'Cozonac cu nucă și cacao', en: 'Romanian sweet bread (cozonac) with walnuts and cocoa', cat: 'Panificație', kcal: 380, p: 8, c: 52, f: 15, fiber: 2, sugar: 22, sat: 5, sodium: 250, portions: [['1 felie (70 g)', 70], ['1 felie subțire (40 g)', 40]], source: 'fdc' },
 ];
 
+/** A table of foods with Romanian names, per 100 g: the German food tables (scripts/bls) and the Romanian dishes worked
+ *  out from home recipes (scripts/dishes). */
+type TableRow = [string, string, string, number, number, number, number, number, number | null, number | null, number | null, number | null, (number | null)[], [string, number][]?];
+const isTableRow = (r: unknown): r is TableRow => Array.isArray(r) && r.length > 12 && typeof r[1] === 'string' && typeof r[4] === 'number';
+
+export function parseTable(raw: unknown, source: 'bls' | 'home'): Food[] {
+  if (!isRecord(raw) || !Array.isArray(raw['foods']) || !Array.isArray(raw['cats'])) return [];
+  const cats = raw['cats'].map(String);
+  return raw['foods'].filter(isTableRow).map(([code, name, en, cat, kcal, p, c, f, fiber, sugar, sat, sodium, micro, portions]): Food => ({
+    id: `${source}:${code}`, name, en, cat: cats[cat] ?? '', kcal, p, c, f, fiber: fiber ?? 0, sugar: sugar ?? 0, sat: sat ?? 0, sodium: sodium ?? 0,
+    portions: portions ?? [], micro, source, ...(fiber == null ? { noFiber: true } : {}),
+  }));
+}
+
+/** Files the search can do without: when one does not load, the rest of the foods still show. */
+const extra = async (file: string): Promise<unknown> => {
+  const r = await fetch(`${import.meta.env.BASE_URL}${file}`).catch(() => null);
+  return r?.ok ? r.json() : null;
+};
+
 export async function loadFoods(): Promise<Food[]> {
   if (db) return db;
   const res = await fetch(`${import.meta.env.BASE_URL}foods.json`);
   if (!res.ok) throw new Error('Baza de alimente nu s-a încărcat.');
-  db = parseDb(await res.json() as Raw);
-  const menus = await Promise.all(MENUS.map(async (m) => {
-    const r = await fetch(`${import.meta.env.BASE_URL}${m.file}`).catch(() => null);
-    return r?.ok ? parseMenu(await r.json() as MenuRow[], m.chain, m.prefix) : [];
-  }));
-  db = [DEXTRIN, ...RO_DISHES, ...menus.flat(), ...db];
+  const raw: unknown = await res.json();
+  if (!isRaw(raw)) throw new Error('Baza de alimente nu poate fi citită.');
+  const usda = parseDb(raw);
+  const [bls, home, ...menus] = await Promise.all([
+    extra('foods-bls.json').then((t) => parseTable(t, 'bls')),
+    extra('foods-ro.json').then((t) => parseTable(t, 'home')),
+    ...MENUS.map((m) => extra(m.file).then((t) => parseMenu(Array.isArray(t) ? t.filter(isMenuRow) : [], m.chain, m.prefix))),
+  ]);
+  db = [DEXTRIN, ...RO_DISHES, ...menus.flat(), ...usda, ...home ?? [], ...bls ?? []];
   return db;
 }
 
@@ -174,219 +247,74 @@ export function search(list: Food[], query: string, limit = 40): Food[] {
 /** Only what matches as typed. */
 export const searchExact = (list: Food[], query: string, limit = 40): Food[] => rank(list, query, limit, false);
 
+/** Folded, with the decimals written one way: "1,5%" on the pack, "1.5" on the keyboard. */
+export const plain = (s: string) => fold(s).replace(/(\d),(?=\d)/g, '$1.');
+
+/** One and many of a short word, which `stem` leaves whole: "pulpe" and "pulpă", "caise" and "caisă". */
+const otherEnding = (w: string): string[] => (w.length !== 5 ? [] : w.endsWith('e') ? [`${w.slice(0, -1)}a`] : w.endsWith('a') ? [`${w.slice(0, -1)}e`] : []);
+
+interface Names { ro: string; en: string; cat: string; roWords: string[]; enWords: string[] }
+const names = new WeakMap<Food, Names>();
+/** The folded names of a food, kept: every letter typed goes through 21,000 foods. */
+function namesOf(f: Food): Names {
+  const had = names.get(f);
+  if (had) return had;
+  const ro = plain(f.name), en = plain(f.en ?? '');
+  const n = { ro, en, cat: fold(f.cat), roWords: ro.split(/[^a-z0-9]+/), enWords: en.split(/[^a-z0-9]+/) };
+  names.set(f, n);
+  return n;
+}
+/** 3 when the name starts with the word, 2 when one of its words does, 1 when it is only inside a word. */
+const place = (text: string, words: string[], w: string) => (text.startsWith(w) ? 3 : words.some((t) => t.startsWith(w)) ? 2 : text.includes(w) ? 1 : 0);
+
 function rank(list: Food[], query: string, limit: number, fuzzy: boolean): Food[] {
-  const words = fold(query).split(/\s+/).filter(Boolean);
+  const words = plain(query).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
+  const asked = plain(query);
+  const turned = new Map(words.map((w) => [w, [...shapes(w), ...otherEnding(w), ...COOKED.flatMap(([way, ro]) => (way.test(w) && ro !== w ? [ro] : []))]]));
+  const translated = new Map(words.map((w) => [w, TERMS[w] ?? COOKED.find(([way]) => way.test(w))?.[2]]));
+  // the same few thousand words make up all the names, so each one is compared with the typed word only once
+  const typos = new Map(words.map((w) => [w, new Map<string, boolean>()]));
+  const typo = (w: string, t: string): boolean => {
+    const seen = typos.get(w);
+    const had = seen?.get(t);
+    if (had != null) return had;
+    const is = t.length >= 3 && near(w, t);
+    seen?.set(t, is);
+    return is;
+  };
   const scored: [number, Food][] = [];
   for (const f of list) {
-    const ro = fold(f.name), en = fold(f.en ?? '');
-    let score = 0;
+    const { ro, en, cat, roWords, enWords } = namesOf(f);
+    let score = 0, inside = false;
     for (const w of words) {
-      const alt = TERMS[w];
-      if (ro.includes(w)) score += ro.startsWith(w) ? 6 : 4;
-      else if (RO_STOP.has(w)) continue;
-      else if (en.includes(w) || (alt && en.includes(alt))) score += alt && en.startsWith(alt) ? 2 : 1;
+      const own = place(ro, roWords, w);
+      const other = own > 1 || RO_STOP.has(w) ? 0 : Math.max(0, ...(turned.get(w) ?? []).map((x) => place(ro, roWords, x)));
+      if (own > 1 || other > 1) {
+        score += Math.max(own, other) === 3 ? 6 : 5;
+        // the word itself before the longer ones that start with it: "măr" before "mărar"
+        score += roWords.some((t) => t === w || stem(t) === stem(w) || t === FORMS[w]) ? 1.5 : own > 1 ? 0 : -0.3;
+        continue;
+      }
+      if (RO_STOP.has(w)) continue;
+      if (own) { score += 1; inside = true; continue; }
+      const alt = translated.get(w);
+      const there = Math.max(place(en, enWords, w), alt ? place(en, enWords, alt) : 0);
+      if (there) score += there === 3 ? 2 : there === 2 ? 1.5 : 0.5;
+      // "fructe", "legume la abur": the shelf answers after the names that say it themselves
+      else if (w.length >= 4 && cat.startsWith(w)) score += 0.3;
       // a typo still finds the food, when the exact words found nothing
-      else if (fuzzy && `${ro} ${en}`.split(/[^a-z0-9]+/).some((t) => t.length >= 3 && near(w, t))) score += 0.5;
+      else if (fuzzy && (roWords.some((t) => typo(w, t)) || enWords.some((t) => typo(w, t)))) score += 0.5;
       else { score = -1; break; }
     }
     if (score < 0) continue;
-    if (isRomanian(f)) score += 20;
-    scored.push([score - (en.length || ro.length) / 200, f]);
+    const named = isRomanian(f);
+    // "unt" inside another word is not butter: such a match does not go in front of the foods that are
+    if (named && !inside) score += 20;
+    // the same food in two tables: the one with household portions first; a dish made with the food after the food itself
+    if (f.source === 'bls') score -= 0.6;
+    if (named && ro.includes(' cu ') && !asked.includes(' ')) score -= 1.2;
+    scored.push([score - (named ? ro.length / 60 : en.length / 200), f]);
   }
   return scored.sort((a, b) => b[0] - a[0]).slice(0, limit).map((x) => x[1]);
-}
-
-// ---- Branded products in static files: USDA (scripts/usda-branded.py) and the products sold in Romania from
-// Open Food Facts (scripts/off-ro.py, ODbL). Same layout, read by the same code. ----
-const BRANDED = 'branded/2026-10-29';
-const OFF_RO = 'branded/off-ro-2026-11-11';
-/** Sold in Germany and not tagged for Romania: Lidl and Kaufland bring many of them here (same script, --country germany --skip romania). */
-const OFF_DE = 'branded/off-de-2026-11-11';
-/** 2026-11-21, the user: "aș mai mări baza de date la alimente". The rest of Europe that fills Romanian shelves
- *  (Carrefour and Auchan from France, Mega Image from Belgium, Italy, Poland, Hungary, Bulgaria…), without what the
- *  Romanian and German shelves already have. */
-const OFF_EU = 'branded/off-eu-2026-11-11';
-/** 2026-11-28, the user: "vreau să adaugi toate țările în lista cu alimente". Every other country in Open Food Facts
- *  (Spain, the UK, the US, Switzerland, Turkey, Ukraine, the Gulf, Asia, Latin America…), every edit date (2026-11-28: the older ones too), without
- *  what the Romanian, German and European shelves already have. */
-const OFF_WORLD = 'branded/off-world-2026-11-28';
-const CHUNK = 256;
-/** How many product files one search may open; the brand sort keeps a brand inside few of them. */
-const MAX_CHUNKS = 10;
-const STOP = new Set(['and', 'the', 'with', 'of', 'in', 'for', 'or', 'an']);
-
-/** A USDA row starts with its FDC number; an Open Food Facts row with its barcode, and ends with the pack size. */
-export type BrandRow = [number | string, string, number, number, number, number, number | null, number | null, number | null, number | null, number, number, string, number?];
-/** Reads one shard; null when it does not exist, which only means no word or code lands there. */
-export type Loader = (path: string) => Promise<unknown>;
-
-const fromPack = (folder: string): Loader => async (path) => {
-  const res = await fetch(`${import.meta.env.BASE_URL}${folder}/${path}`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error('Produsele de marcă nu s-au încărcat.');
-  return res.json();
-};
-const fromSite = fromPack(BRANDED);
-const fromOffRo = fromPack(OFF_RO);
-const fromOffDe = fromPack(OFF_DE);
-const fromOffEu = fromPack(OFF_EU);
-const fromOffWorld = fromPack(OFF_WORLD);
-
-const tokens = (q: string) => fold(q).split(/[^a-z0-9]+/).filter((w) => w.length >= 2 && !STOP.has(w));
-
-/** Product numbers are stored as base-36 gaps, which keeps the word files small. */
-export function decodeIds(s: string): number[] {
-  let n = 0;
-  return s.split(',').map((d) => (n += parseInt(d, 36)));
-}
-
-export function brandRowToFood(r: BrandRow, shelf = 'România'): Food {
-  const [id, name, kcal, p, c, f, fiber, sugar, sat, sodium, size, ml, label, pack] = r;
-  const unit = ml ? 'ml' : 'g';
-  const off = typeof id === 'string';
-  const portions: [string, number][] = size ? [[`${label || '1 porție'} (${size} ${unit})`, size]] : [];
-  if (pack && pack !== size) portions.push([`tot pachetul (${pack} ${unit})`, pack]);
-  return {
-    id: off ? `o${id}` : `b${id}`, name, en: name, cat: off ? `Produs de marcă · Open Food Facts ${shelf}` : 'Produs de marcă · USDA',
-    kcal, p, c, f, fiber: fiber ?? 0, sugar: sugar ?? 0, sat: sat ?? 0, sodium: sodium ?? 0,
-    portions, source: off ? 'off' : 'fdc', ...(fiber == null ? { noFiber: true } : {}), ...(off ? { code: id } : {}),
-  };
-}
-
-/** Every product with a word starting with `word`, or with its English meaning; with `fuzzy`, also a word one typo away. */
-async function matches(word: string, load: Loader, fuzzy = false): Promise<Set<number>> {
-  const out = new Set<number>();
-  for (const w of new Set([word, TERMS[word] ?? word])) {
-    // the word files are split by the first two letters; a typo in the second one ("qwark") looks in the files of
-    // the same first letter with a vowel or one of the word's own letters second: a handful of small local files
-    const heads = fuzzy && w.length >= 4 ? [...new Set([w.slice(0, 2), ...[...`aeiouy${w}`].map((c) => w[0] + c)])] : [w.slice(0, 2)];
-    for (const h of heads) {
-      const shard = await load(`w/${h}.json`) as Record<string, string> | null;
-      for (const [key, ids] of Object.entries(shard ?? {})) if (key.startsWith(w) || (fuzzy && near(w, key))) decodeIds(ids).forEach((i) => out.add(i));
-    }
-  }
-  return out;
-}
-
-export const searchUsdaBrands = (query: string, load: Loader = fromSite, limit = 40) => searchPack(query, load, limit);
-/** The products sold in Germany (and not tagged for Romania), from the app's own files. */
-export const searchOffDe = (query: string, load: Loader = fromOffDe, limit = 40) => searchPack(query, load, limit, 'Germania');
-/** The rest of Europe (OFF_EU). */
-export const searchOffEu = (query: string, load: Loader = fromOffEu, limit = 40) => searchPack(query, load, limit, 'Europa');
-/** Every other country (OFF_WORLD). */
-export const searchOffWorld = (query: string, load: Loader = fromOffWorld, limit = 40) => searchPack(query, load, limit, 'restul lumii');
-/** The products sold in Romania, from the app's own files. */
-export const searchOffRo = (query: string, load: Loader = fromOffRo, limit = 40) => searchPack(query, load, limit);
-
-/**
- * Exact first. When that finds little, the near meanings of each word (NEAR) and, for a phrase that found nothing,
- * the phrase without one of its words; those come back apart, in `near`, so the screen can label them.
- */
-async function searchPack(query: string, load: Loader, limit: number, shelf?: string): Promise<{ foods: Food[]; total: number; near: Food[] }> {
-  const words = tokens(query);
-  if (!words.length) return { foods: [], total: 0, near: [] };
-  const exact = await andSearch(words, load, limit, shelf);
-  if (exact.total >= 8) return { ...exact, near: [] };
-  const alts: string[][] = [];
-  words.forEach((w, i) => (NEAR[w] ?? []).forEach((p) => alts.push([...words.slice(0, i), ...tokens(p), ...words.slice(i + 1)])));
-  if (!exact.total && !alts.length && words.length > 1) words.forEach((_, i) => alts.push(words.filter((__, j) => j !== i)));
-  const seen = new Set(exact.foods.map((f) => f.id));
-  const close: Food[] = [];
-  for (const alt of alts.slice(0, 8)) {
-    if (close.length >= limit) break;
-    for (const f of (await andSearch(alt, load, limit, shelf)).foods) if (!seen.has(f.id)) { seen.add(f.id); close.push(f); }
-  }
-  return { ...exact, near: close.slice(0, limit) };
-}
-
-async function andSearch(words: string[], load: Loader, limit: number, shelf?: string): Promise<{ foods: Food[]; total: number }> {
-  // a word that matches nothing as typed gets one typo of slack
-  const sets = (await Promise.all(words.map(async (w) => { const s = await matches(w, load); return s.size ? s : matches(w, load, true); }))).sort((a, b) => a.size - b.size);
-  const hits = [...sets[0]!].filter((i) => sets.every((s) => s.has(i)));
-  const perChunk = new Map<number, number[]>();
-  for (const i of hits) {
-    const c = Math.floor(i / CHUNK);
-    const list = perChunk.get(c);
-    if (list) list.push(i % CHUNK); else perChunk.set(c, [i % CHUNK]);
-  }
-  const top = [...perChunk].sort((a, b) => b[1].length - a[1].length).slice(0, MAX_CHUNKS);
-  const rows = await Promise.all(top.map(async ([c, at]) => {
-    const chunk = await load(`p/${c}.json`) as BrandRow[] | null;
-    return at.map((i) => chunk?.[i]).filter((r): r is BrandRow => !!r);
-  }));
-  return { foods: search(rows.flat().map((r) => brandRowToFood(r, shelf)), words.join(' '), limit), total: hits.length };
-}
-
-export const usdaBarcode = (code: string, load: Loader = fromSite) => packBarcode(code, load);
-export const offRoBarcode = (code: string, load: Loader = fromOffRo) => packBarcode(code, load);
-export const offDeBarcode = (code: string, load: Loader = fromOffDe) => packBarcode(code, load, 'Germania');
-export const offEuBarcode = (code: string, load: Loader = fromOffEu) => packBarcode(code, load, 'Europa');
-export const offWorldBarcode = (code: string, load: Loader = fromOffWorld) => packBarcode(code, load, 'restul lumii');
-
-async function packBarcode(code: string, load: Loader, shelf?: string): Promise<Food | null> {
-  const key = code.replace(/^0+/, '');
-  const shard = await load(`b/${key.slice(-3)}.json`) as Record<string, number> | null;
-  const n = shard?.[key];
-  if (n == null) return null;
-  const chunk = await load(`p/${Math.floor(n / CHUNK)}.json`) as BrandRow[] | null;
-  const row = chunk?.[n % CHUNK];
-  return row ? brandRowToFood(row, shelf) : null;
-}
-
-export const offToFood = (p: Record<string, unknown>): Food | null => {
-  const n = (p['nutriments'] ?? {}) as Record<string, number>;
-  const kcal = Number(n['energy-kcal_100g'] ?? (n['energy-kj_100g'] != null ? n['energy-kj_100g'] / 4.184 : NaN));
-  const title = String(p['product_name_ro'] || p['product_name'] || p['product_name_en'] || '').trim();
-  if (!title || !Number.isFinite(kcal)) return null;
-  const v = (k: string) => Math.round((Number(n[k]) || 0) * 10) / 10;
-  const brands = p['brands'];
-  const brand = (Array.isArray(brands) ? String(brands[0] ?? '') : String(brands ?? '')).split(',')[0]?.trim();
-  return {
-    id: `o${String(p['code'])}`, name: `${title}${brand ? ` · ${brand}` : ''}`, cat: 'Produs de marcă · Open Food Facts',
-    kcal: Math.round(kcal), p: v('proteins_100g'), c: v('carbohydrates_100g'), f: v('fat_100g'), fiber: v('fiber_100g'),
-    sugar: v('sugars_100g'), sat: v('saturated-fat_100g'), sodium: Math.round((Number(n['sodium_100g']) || 0) * 1000),
-    portions: offPortions(p), source: 'off', ...(n['fiber_100g'] == null ? { noFiber: true } : {}),
-  };
-};
-
-/** The serving and the whole pack, when the producer gave them in grams or millilitres. */
-function offPortions(p: Record<string, unknown>): [string, number][] {
-  const out: [string, number][] = [];
-  const unit = (k: string) => (/^(ml|cl|l)$/i.test(String(p[k] ?? '')) ? 'ml' : 'g');
-  const serving = Math.round(Number(p['serving_quantity']) * 10) / 10;
-  if (serving > 0 && serving < 2000) out.push([`1 porție (${serving} ${unit('serving_quantity_unit')})`, serving]);
-  const pack = Math.round(Number(p['product_quantity']));
-  if (pack > 0 && pack < 5000 && pack !== serving) out.push([`tot pachetul (${pack} ${unit('product_quantity_unit')})`, pack]);
-  return out;
-}
-
-const FIELDS = 'code,product_name,product_name_ro,product_name_en,brands,nutriments,serving_quantity,serving_quantity_unit,product_quantity,product_quantity_unit';
-
-export async function searchBranded(query: string): Promise<Food[]> {
-  const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=25&fields=${FIELDS}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Open Food Facts nu răspunde.');
-  const json = await res.json() as { products?: Record<string, unknown>[] };
-  return (json.products ?? []).map(offToFood).filter((f): f is Food => !!f);
-}
-
-/** The user's own products first, then the Romanian, German, European and world shelves (offline), then USDA, then Open Food Facts online. */
-export async function byBarcode(code: string, mine: Food[] = []): Promise<Food | null> {
-  const own = mine.find((f) => f.code && sameCode(f.code, code));
-  if (own) return own;
-  const ro = await offRoBarcode(code).catch(() => null);
-  if (ro) return ro;
-  const de = await offDeBarcode(code).catch(() => null);
-  if (de) return de;
-  const eu = await offEuBarcode(code).catch(() => null);
-  if (eu) return eu;
-  const world = await offWorldBarcode(code).catch(() => null);
-  if (world) return world;
-  const usda = await usdaBarcode(code).catch(() => null);
-  if (usda) return usda;
-  const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`);
-  if (!res.ok) return null;
-  const json = await res.json() as { status?: number; product?: Record<string, unknown> };
-  return json.status === 1 && json.product ? offToFood({ code, ...json.product }) : null;
 }

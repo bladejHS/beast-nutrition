@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { autoCarbShare, bmrMifflin, buildPlan, cutSetup, fatTooLow, fiberFor, macrosFor, predictedMaintenance, proteinG, proteinKgFor, refeedKcal, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Week } from './review.ts';
 import { autoRate, autoRefeeds, earlyBreak, estimateBf, leanEnough } from './auto.ts';
-import { brandRowToFood, decodeIds, fold, parseDb, RO_DISHES, search, searchUsdaBrands, usdaBarcode, type BrandRow } from './foods.ts';
+import { fold, parseDb, RO_DISHES, search } from './foods.ts';
+import { brandRowToFood, decodeIds, searchUsdaBrands, usdaBarcode, type BrandRow } from './packs.ts';
 import { entryFrom, migrate, parseBackup, totals } from './store.ts';
 
 const man: Profile = { sex: 'm', age: 30, heightCm: 180, weightKg: 100, bf: 20, activity: 1.65, lifts: true };

@@ -99,11 +99,22 @@ test('portions of fruit and vegetables leave out potatoes, juice and ketchup', (
   assert.equal(fvPortions([{ name: 'Nectarine', g: 80 }, { name: 'Pears, canned, juice pack', g: 80 }], shelf), 2);
 });
 
+test('fruit in its own juice counts, starches, powders and jams do not', () => {
+  const portions = (name: string, cat = 'Legume') => fvPortions([{ name, g: 80 }], () => cat);
+  assert.equal(portions('Ananas în suc propriu, la conservă, scurs', 'Fructe'), 1);
+  assert.equal(portions('Țelină fiartă, cu suc de lămâie și sare'), 1);
+  assert.equal(portions('Porumbe, crude', 'Fructe'), 1);
+  assert.equal(portions('Caisă, uscată', 'Fructe'), 2.7);
+  for (const name of ['Porumb dulce, crud', 'Manioc (cassava), fiert', 'Praf de roșii', 'Suc de morcovi', 'Concentrat de lămâie', 'Pastă tartinabilă de legume', 'Jeleu de fructe roșii (Rote Grütze), cu zahăr, la conservă']) assert.equal(portions(name), 0, name);
+});
+
 test('oily fish counts from a real portion', () => {
   assert.ok(ateOilyFish([{ name: 'Somon, crud', g: 150 }]));
   assert.ok(ateOilyFish([{ name: 'Păstrăv', g: 60 }]));
   assert.ok(!ateOilyFish([{ name: 'Somon, crud', g: 20 }, { name: 'Cod, crud', g: 200 }, { name: 'Fish oil, salmon', g: 60 }]));
   assert.ok(ateOilyFish([{ name: 'Sardine în ulei', g: 90 }]));
+  assert.ok(ateOilyFish([{ name: 'Halibut negru, afumat', g: 100 }]));
+  assert.ok(!ateOilyFish([{ name: 'Pollock în ulei (înlocuitor de somon), semiconservă, scurs', g: 100 }, { name: 'Icre de somon, sărate', g: 60 }]));
 });
 
 test('a run of kept days is not broken by a day that is not over', () => {

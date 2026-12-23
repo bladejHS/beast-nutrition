@@ -858,8 +858,15 @@ details.sub summary small { margin: 0; color: var(--ash); font-weight: 400; }
 .ways button:active span { scale: .9; transition-duration: .12s; }
 .kadd.busy > .ways, .kadd.busy > .ways ~ .seg, .kadd.busy > .klog { display: none; }
 #res > h3 { margin-top: 26px; }
-#res > .hint:first-child, #res > .list + .hint { margin-top: 14px; }
+#res > .hint:first-child, #res > .list + .hint, #res > .more + .hint { margin-top: 14px; }
 #res > h3 + .list { margin-top: 10px; }
+/* past its first rows, the rest of a group opens inside the same card */
+#res > .list:has(+ .more) { border-end-start-radius: 0; border-end-end-radius: 0; }
+#res > .more { margin: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--r) var(--r); background: var(--film); }
+#res > .more > summary { min-height: 52px; padding: 0 52px 0 18px; color: var(--dust); }
+#res > .more > summary b { font-weight: 500; }
+#res > .more > summary::after { right: 18px; top: 16px; }
+#res > .more > .list { margin: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--r) var(--r); background: none; }
 .known { position: relative; display: flex; align-items: center; }
 .known > .row { flex: 1; min-width: 0; padding-right: 10px; }
 .known + .known::before { content: ''; position: absolute; left: 18px; right: 0; top: 0; height: 1px; background: var(--line); }

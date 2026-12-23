@@ -34,8 +34,9 @@ export function openMine() {
     <button class="primary wide" data-mine="new">Adaugă un aliment</button>`, 'Alimentele mele');
 }
 
-/** The form: a new food, or one of the user's to change. `then` decides what follows the save (default: the list). */
-export function openFoodEditor(o: { food?: Food; code?: string; then?: (f: Food) => void; draft?: LabelVals } = {}) {
+/** The form: a new food, or one of the user's to change. `then` decides what follows the save (default: the list);
+ *  `note` says where the values already filled in come from, when it is not the photo of a label. */
+export function openFoodEditor(o: { food?: Food; code?: string; name?: string; note?: string; then?: (f: Food) => void; draft?: LabelVals } = {}) {
   const f = o.food;
   // 2026-11-28: values read from a photo of the label (screens/label.ts) fill a new food, for a check before saving
   const dr = o.draft;
@@ -43,9 +44,9 @@ export function openFoodEditor(o: { food?: Food; code?: string; then?: (f: Food)
   const v = (x: number | undefined | null) => (x == null ? '' : String(x).replace('.', ','));
   const portion = f?.portions[0]?.[1] ?? dr?.portion ?? undefined;
   const num = (name: string, label: string, val: string, req = false) => `<label class="field">${label}<input name="${name}" type="text" inputmode="decimal" value="${esc(val)}" ${req ? 'required' : ''} autocomplete="off"></label>`;
-  ctx.open(`<h2>${f ? 'Modifică alimentul' : 'Aliment propriu'}</h2>${dr ? '<p>Valorile sunt citite din poza etichetei, la 100 g. Verifică-le cu eticheta înainte să salvezi.</p>' : ''}
+  ctx.open(`<h2>${f ? 'Modifică alimentul' : 'Aliment propriu'}</h2>${dr ? `<p>${o.note ?? 'Valorile sunt citite din poza etichetei, la 100 g. Verifică-le cu eticheta înainte să salvezi.'}</p>` : ''}
     <form id="mine">
-      <label class="field">Nume<input name="name" required autocomplete="off" value="${esc(f?.name ?? dr?.name ?? '')}" placeholder="Iaurt grecesc Olympus 2%"></label>
+      <label class="field">Nume<input name="name" required autocomplete="off" value="${esc(f?.name || dr?.name || o.name || '')}" placeholder="Iaurt grecesc Olympus 2%"></label>
       <fieldset class="pick5"><legend>Valorile de pe etichetă sunt</legend><div>
         <label><input type="radio" name="basis" value="100" checked><span>La 100 g</span></label>
         <label><input type="radio" name="basis" value="portion"><span>Pe porție</span></label></div></fieldset>

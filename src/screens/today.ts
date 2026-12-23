@@ -30,6 +30,7 @@ import { nitrateTip, ruleOfDay } from '../logic/foodsci.ts';
 import { fzAction, fzDaysSheet, type FalcoSlot } from './falco.ts';
 import { nkAdvice, nkDuo, nkFoodPage, nkMeals, nkStep } from './kit.ts';
 import { emCarousel, emHome } from './ember.ts';
+import { goalsAction, goalsCard, rulesCard } from './goals.ts';
 
 let date = '';
 let seen = '';
@@ -237,7 +238,7 @@ export function todayHtml() {
   const addTo = next?.i ?? slots.find((x) => !journal[x.i]!.length)?.i ?? 0;
   perfectCheck(d, sum, t);
   // the entrance plays once per visit (ctx.fresh), never when an action redraws the screen
-  const perfect = d === today && isPerfect(sum, t);
+  const perfect = d === today && s.track !== 'none' && isPerfect(d);
   const streak = perfect ? perfectStreak() : 0;
   const fz: FalcoSlot[] = slots.map((x) => ({ key: x.key, i: x.i, time: x.time, title: x.title, tag: x.tag, goal: x.goal, mealDone: !!x.meal?.done, mi: x.mi, planned: x.meal ? x.meal.items.map((it) => pantry.map.get(it.foodId)?.name ?? '').filter(Boolean) : [] }));
   // 2026-12-14, the green board, one to one ("interfața vreau să fie 1 la 1 cu poza"): greeting and avatar, the
@@ -246,8 +247,10 @@ export function todayHtml() {
   ${emHome(d, t, sum, addTo, (() => { const dm = demandOn(d); return dm ? CARB_LABEL[dm] : t.label; })(), s.weights[d] ?? null)}
   ${d === today ? '' : '<button class="backbtn" data-az="today">‹ Înapoi la azi</button>'}
   ${perfect ? `<p class="perfd nk-perf"><b>Macro perfect</b>${streak > 1 ? `<span>${streak} zile la rând</span>` : ''}</p>` : ''}
+  ${rulesCard(d)}
   ${d === today ? emCarousel(t, sum, addTo) : ''}
   ${nkMeals(d, fz, addTo)}
+  ${d <= today ? goalsCard(d, t) : ''}
   ${nkDuo(d, t, sum)}
   ${yesterday && d >= today && !journal.flat().length ? '<button class="ghost wide" data-az="copy">Copiază mesele de ieri</button>' : ''}
   ${note ? `<p class="updated">${esc(note)}</p>` : ''}
@@ -309,7 +312,7 @@ export function nextAddSlot(): number {
 export function todayAction(el: HTMLElement): boolean {
   const s = ctx.get();
   const d = el.dataset;
-  if (fzAction(el)) return true;
+  if (fzAction(el) || goalsAction(el, currentDate())) return true;
   if (d['nk'] === 'log') { document.getElementById('nk-log')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return true; }
   if (d['fz'] === 'days') { fzDaysSheet(currentDate()); return true; }
   if (d['fzday']) { date = d['fzday']; pick = null; ctx.close(); ctx.fresh = true; ctx.render(); return true; }

@@ -16,6 +16,8 @@ import { DEFAULT_SHIFTS, type Shift, type ShiftDef } from './shift.ts';
 import { MICRO_KEYS, type Drink, type Measure, type MicroKey, type Supp, type SweatTest } from './wellness.ts';
 import type { Meal, Prefs } from './mealplan.ts';
 import type { Report } from './report.ts';
+import type { DayHabits } from './habits.ts';
+import { isTrack, type Track } from './target.ts';
 
 export interface Entry {
   id: string; name: string; g: number; kcal: number; p: number; c: number; f: number; fiber: number; m?: Partial<Record<MicroKey, number>>;
@@ -107,6 +109,12 @@ export interface State {
   rx: Rx[];
   /** Provocări 0 Zahăr / Fast-food / Junk food (logic/challenge.ts). */
   challenges: Chal[];
+  /** Everything, only calories and protein, or no numbers (logic/target.ts). */
+  track: Track;
+  /** What the journal does not know about the day's process goals (logic/habits.ts). */
+  habits: Record<string, DayHabits>;
+  /** Sections of the book already opened, by id; never their text. */
+  read: string[];
   /** The day the plan was rebuilt from an engine the app no longer has. */
   rebuilt?: string;
 }
@@ -117,7 +125,7 @@ export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, 
   fast: freshFasting(),
   fuel: { cycling: true, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, shopDone: [], packs: {},
     mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
-  drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [] });
+  drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [], track: 'all', habits: {}, read: [] });
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
@@ -160,7 +168,7 @@ function withDefaults(d: Partial<State> & Record<string, unknown>): State {
   const g = d.fuel?.factors;
   if (g && (Object.keys(rp) as (keyof typeof rp)[]).every((k) => g[k] === rp[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
   // 2026-12-20: carb cycling is the app's, always on
-  return { ...base, ...d, fuel: { ...base.fuel, ...d.fuel, cycling: true } };
+  return { ...base, ...d, track: isTrack(d.track) ? d.track : base.track, fuel: { ...base.fuel, ...d.fuel, cycling: true } };
 }
 
 export function load(): State {

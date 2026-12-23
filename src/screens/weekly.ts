@@ -8,7 +8,7 @@
    - the phase: out of the deficit at the goal or before the selection, a 4-week stop at maintenance when the deficit
      reaches the floor, and back into it after. */
 import { ctx, esc, n0 } from '../app.ts';
-import { buildPlan, isBreakWeek, kcalFloor, MAX_RATE, shiftCarbsFat, type Phase, type Plan } from '../logic/calc.ts';
+import { buildPlan, isBreakWeek, kcalFloor, MAX_RATE, shiftCarbsFat, surplusOf, type Phase, type Plan } from '../logic/calc.ts';
 import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Review } from '../logic/review.ts';
 import { AUTO_BREAKS, autoRate, autoRefeeds, estimateBf, HOLD_WEEKS, leanEnough, wornDown } from '../logic/auto.ts';
 import { goalView, paceCap } from '../logic/goal.ts';
@@ -19,30 +19,35 @@ import { FREE_MEAL_KCAL } from '../logic/evidence.ts';
 import { checkinWeek } from './body.ts';
 import { currentPace } from './extra.ts';
 
-/** Maintenance from what was eaten and what the scale did, over the last finished weeks (≥3 weeks, ≥14 logged days). */
-export function dataMaintenance(): number | null {
+/** What the measuring needs: whole weeks with weigh-ins, and days with the food written down. */
+export const DATA_WEEKS = 3, DATA_DAYS = 14;
+
+/** Maintenance from what was eaten and what the scale did, over the last finished weeks, and how much data there is. */
+export function dataSeen(): { weeks: number; days: number; maintenance: number | null } {
   const s = ctx.get();
-  if (!s.profile) return null;
   const weeks = finishedWeeks(s.weights, ctx.today()).slice(-5);
-  if (weeks.length < 3) return null;
-  const first = weeks[0]!, last = weeks.at(-1)!;
+  const first = weeks[0], last = weeks.at(-1);
+  if (!s.profile || !first || !last) return { weeks: 0, days: 0, maintenance: null };
   const span = (Date.parse(last.start) - Date.parse(first.start)) / (7 * 864e5);
-  if (!(span > 0)) return null;
-  let sum = 0, n = 0;
+  let sum = 0, days = 0;
   for (let i = 0; i < span * 7 + 7; i++) {
     const k = totals(dayMeals(s, addDays(first.start, i))).kcal;
-    if (k > 0) { sum += k; n++; }
+    if (k > 0) { sum += k; days++; }
   }
-  if (n < 14) return null;
-  return maintenanceFromData(sum / n, (first.avg - last.avg) / span);
+  const ready = weeks.length >= DATA_WEEKS && span > 0 && days >= DATA_DAYS;
+  return { weeks: weeks.length, days, maintenance: ready ? maintenanceFromData(sum / days, (first.avg - last.avg) / span) : null };
 }
+
+export const dataMaintenance = (): number | null => dataSeen().maintenance;
 
 /** The decision for the weeks behind us. */
 export function weeklyReview(): Review | null {
   const s = ctx.get();
   if (!s.plan || !s.profile) return null;
-  // only whole weeks lived on this plan judge it: the weeks before belong to another target
-  const from = mondayOf(addDays(s.plan.startDate, 6));
+  // only whole weeks lived on this plan judge it: the weeks before belong to another target. A surplus is judged on a
+  // month, so each step starts that month again
+  const step = s.plan.gain ? s.plan.adjustments.filter((a) => a.pct !== 0).at(-1)?.date ?? '' : '';
+  const from = mondayOf(addDays(step > s.plan.startDate ? step : s.plan.startDate, 6));
   const weeks = finishedWeeks(s.weights, ctx.today()).filter((w) => w.start >= from);
   return review(s.plan, weeks, s.checkins);
 }
@@ -68,7 +73,8 @@ export function planAuto(force = false): boolean {
   ranFor = today;
   const before = { plan: structuredClone(s.plan), goal: s.goal ? { ...s.goal } : null };
   const kg = latestKg();
-  const profile = { ...s.profile, weightKg: kg };
+  // the body fat follows the weight: a plan rebuilt on the starting percentage would count the lean mass too low
+  const profile = { ...s.profile, weightKg: kg, bf: s.plan.origin ? estimateBf(s.plan.origin, kg) : s.profile.bf };
   const done: string[] = [];
   const trend = weightTrend(s.weights, trendAlpha(s.plan.phase)).at(-1)?.trend ?? kg;
 
@@ -76,7 +82,7 @@ export function planAuto(force = false): boolean {
   const rebuild = (phase: Phase, extra: Partial<Plan> = {}) => {
     const old = s.plan!;
     const maintenance = dataMaintenance() ?? old.maintenance;
-    s.plan = { ...buildPlan(profile, { phase, startDate: today, ratePct: wantedRate(old, kg), maintenance, breaks: AUTO_BREAKS, goalKg: s.goal?.kg }), ...extra };
+    s.plan = { ...buildPlan(profile, { phase, startDate: today, ratePct: wantedRate(old, kg), maintenance, breaks: AUTO_BREAKS, goalKg: s.goal?.kg, ...(old.refeedPick == null ? {} : { refeedPick: old.refeedPick }) }), ...extra };
   };
 
   // the phase
@@ -102,7 +108,7 @@ export function planAuto(force = false): boolean {
     const bfNow = plan.origin ? estimateBf(plan.origin, kg) : profile.bf;
     const weeksIn = Math.floor((Date.parse(today) - Date.parse(plan.startDate)) / (7 * 864e5));
     const want = autoRefeeds(profile.sex, bfNow, weeksIn, !!wornDown(c));
-    if (want > (plan.refeeds ?? 0)) {
+    if (plan.refeedPick == null && want > (plan.refeeds ?? 0)) {
       plan.refeeds = want;
       plan.adjustments = [...plan.adjustments, { date: today, pct: 0, note: `Refeed: ${want} ${want === 1 ? 'zi' : 'zile'} pe săptămână`, from: plan.macros.kcal, to: plan.macros.kcal }];
       done.push(`${want === 1 ? 'o zi de refeed duminica' : 'două zile de refeed, sâmbăta și duminica'}${wornDown(c) ? `, pentru ${wornDown(c)}` : ''}; media săptămânii rămâne aceeași`);
@@ -147,7 +153,7 @@ export function planAuto(force = false): boolean {
     } else {
       p2.adjustments = [...p2.adjustments, { date: today, pct: r.pct, note: r.note ?? r.title, from: p2.macros.kcal, to: next.kcal }];
       p2.macros = next;
-      if (p2.phase !== 'cut') p2.maintenance = next.kcal;
+      if (p2.phase !== 'cut') p2.maintenance = Math.round(next.kcal / (1 + surplusOf(p2)));
       done.push(`${r.pct > 0 ? '+' : '−'}${Math.abs(r.pct)}% la carbohidrați și grăsimi, ținta e ${n0(next.kcal)} kcal`);
     }
   }
@@ -186,7 +192,7 @@ export function weeklyCard(compact = true): string {
   const over = overeatLine();
   if (compact && !applied && !over && !rebuilt) return '';
   const head = applied
-    ? `<p>Aplicat pe ${esc(new Date(`${applied.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }))}: ${esc(applied.note)}, ${n0(applied.from)} → ${n0(applied.to)} kcal.</p>`
+    ? `<p>Aplicat pe ${esc(new Date(`${applied.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }))}: ${esc(applied.note)}, ${Math.round(applied.from) === Math.round(applied.to) ? '' : `${n0(applied.from)} → `}${n0(applied.to)} kcal.</p>`
     : '';
   const body = r ? `<p>${esc(r.body.replace(/(\d)\.(\d)/g, '$1,$2'))}</p>` : '';
   const level = applied ? 'act' : r?.level ?? 'wait';

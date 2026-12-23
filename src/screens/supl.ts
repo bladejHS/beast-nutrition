@@ -1,12 +1,19 @@
 /* The Suplimente tab (2026-12-20): today's short list with ticks, what the meta-analyses found for each supplement,
    and how to choose. From the evidence review of December 2026 (logic/evidence.ts). */
 import { ctx, esc } from '../app.ts';
-import { latestKg } from './state.ts';
+import { dayFuel, latestKg, mealSlots, trainingTime } from './state.ts';
 import { caffeineMg, CAFFEINE_DAY_MAX, SUPPLEMENTS } from '../logic/evidence.ts';
+import { dayMeals, totals } from '../logic/store.ts';
+import { tiers } from '../logic/tiers.ts';
+import { bookCard } from './book.ts';
+import { fishDaysOf } from './goals.ts';
+import { pmSect } from './premium.ts';
 
-type View = 'stack' | 'studies' | 'rules';
-const VIEWS: Array<[View, string]> = [['stack', 'Azi'], ['studies', 'Din studii'], ['rules', 'Cum alegi']];
+type View = 'stack' | 'tiers' | 'studies' | 'rules';
+const VIEWS: Array<[View, string]> = [['stack', 'Azi'], ['tiers', 'Niveluri'], ['studies', 'Studii'], ['rules', 'Cum alegi']];
 let view: View = 'stack';
+/** The view the tab opens on, for the links that lead here from the book. */
+export function suplView(v: View): void { view = v; }
 
 const TICKS = 'nutrix:supl-ticks';
 function ticks(today: string): Set<string> {
@@ -42,6 +49,16 @@ function stackHtml(): string {
     <section class="card sp-note"><h2>De ce acestea</h2><p>Creatina și cafeina au cele mai multe dovezi pentru antrenament, iar pudra proteică te ajută să atingi proteina cu calorii puține. Niciuna nu arde grăsime; ce face slăbitul e deficitul.</p><p class="hint">Cafeina: 3–6 mg pe kg; aici e partea de jos (${Math.round(kg)} kg), cel mult ${CAFFEINE_DAY_MAX} mg pe zi în total, cu tot cu cafea. Pornește cu mai puțin dacă ești sensibil.</p></section>`;
 }
 
+/** The three tiers of the Muscle Ladder (ch. 14), with the doses for this body, today's training and this week's food. */
+function tiersHtml(): string {
+  const today = ctx.today();
+  const t = dayFuel(today), sum = totals(dayMeals(ctx.get(), today));
+  const list = tiers({ kg: latestKg(), train: mealSlots(today).trainingMeal == null ? '' : trainingTime(today), proteinLeft: Math.max(0, t.p - sum.p), fishDays: fishDaysOf(today) });
+  return `<p class="sp-intro">Întâi mâncarea și antrenamentul. Suplimentele vin după, în ordinea asta, cu dozele socotite pentru tine și pentru ziua de azi.</p>
+    ${list.map((x) => `${pmSect(`Nivelul ${x.n}`, x.title)}<div class="sp-list">${x.items.map((i) => `<article class="sp-item"><header><span class="sp-dot" aria-hidden="true"></span><div><h3>${esc(i.name)}</h3><p>${esc(i.dose)}</p></div></header><p class="sp-tn">${esc(i.note)}</p></article>`).join('')}</div>`).join('')}
+    ${bookCard(14, 23, 'Suplimentele, nivel cu nivel', 'supl')}`;
+}
+
 /** What the meta-analyses found: mostly that the effects are small or absent. */
 function studiesHtml(): string {
   return `<p class="sp-intro">Ce arată meta-analizele până în decembrie 2026. Niciun supliment nu înlocuiește deficitul: cele mai bune dau sub 1–1,5 kg în câteva luni.</p>
@@ -62,7 +79,7 @@ function rulesHtml(): string {
 }
 
 export function suplHtml(): string {
-  const body = view === 'stack' ? stackHtml() : view === 'studies' ? studiesHtml() : rulesHtml();
+  const body = { stack: stackHtml, tiers: tiersHtml, studies: studiesHtml, rules: rulesHtml }[view]();
   return `<header class="sp-head"><h1>Suplimente</h1><p>Ce arată studiile până în decembrie 2026.</p></header>
     <nav class="sp-tabs" style="--n:${VIEWS.length}" aria-label="Secțiuni suplimente">${VIEWS.map(([k, l]) => `<button data-sp-view="${k}" class="${k === view ? 'on' : ''}" ${k === view ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>
     <div class="sp-body">${body}</div>

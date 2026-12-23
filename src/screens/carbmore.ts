@@ -1,7 +1,7 @@
 /* Carb Cycling: nutrient timing, what the logs show, and the settings. */
 import { dextrinFor } from '../logic/timing.ts';
 import { ctx, dayShort, esc, n0, nb } from '../app.ts';
-import { dayBand } from '../logic/carbs.ts';
+import { dayBand, PRE_MEAL } from '../logic/carbs.ts';
 import { byClass, insights, MIN_RATINGS, plannedVsActual, type DayRow, type Rated } from '../logic/insights.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { dayMeals, totals } from '../logic/store.ts';
@@ -16,9 +16,11 @@ const macroLine = (x: { p: number; c: number; f: number }) => `${nb(x.c, 'g')} c
 
 function preCard(t: Timing, date: string) {
   const p = t.pre;
+  const ref = ctx.get().plan?.proteinKg ?? latestKg();
   if (!p) return `<li class="ts pre"><h2>Înainte</h2><p>Antrenamentul vine înaintea primei mese, așa că prima masă a zilei devine masa de după. Dacă sesiunea e grea, o gustare ușoară cu carbohidrați ajută.</p></li>`;
   return `<li class="ts pre"><h2>Înainte</h2><div class="ts-h"><b>${p.mealTime}</b><span>cu ${p.gapMin} min înainte, ideal ${p.idealGap}</span></div>
     <div class="ts-m">${macroLine(p)}</div><p>${esc(p.note)}</p>
+    <p class="hint">Limitele pentru tine: ${n0(PRE_MEAL.carbs[0] * ref)}–${n0(PRE_MEAL.carbs[1] * ref)} g de carbohidrați, cel puțin ${n0(PRE_MEAL.protein * ref)} g de proteine, sub ${PRE_MEAL.fatMax} g de grăsimi, cu ${PRE_MEAL.hours[0]}–${PRE_MEAL.hours[1]} ore înainte.</p>
     ${p.snackTime ? `<p class="hint">Gustare la ${p.snackTime}, cam ${p.snackC} g carbo.</p>` : ''}
     <p class="hint">Dacă urina e închisă la culoare: ${waterBefore(latestKg()).map((x) => n0(x)).join('–')} ml în cele 4 ore dinainte. Altfel, bea după sete.</p>
     <div class="btns"><button class="ghost" data-f="topt" data-d="${date}" data-v="pre">Variante de masă</button><button class="ghost" data-f="topt" data-d="${date}" data-v="snack">Variantă ușoară</button></div></li>`;

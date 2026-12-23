@@ -1,7 +1,7 @@
 /* Weekly check-in decisions (2026-12-20, the evidence review of December 2026): judged on two finished weeks of
    averages, never on one weigh-in; the rate stays between 0.5 and 1% a week; a stall is checked for water before any
    cut (a period, short sleep, stress, a waist that still drops). Every step is 5% of carbs and fat; protein stays. */
-import { isBreakWeek, KCAL_PER_KG_WEEK, type Plan } from './calc.ts';
+import { GAIN, isBreakWeek, KCAL_PER_KG_WEEK, WEEKS_A_MONTH, type Gain, type Plan } from './calc.ts';
 
 export interface Week { start: string; avg: number; n: number }
 
@@ -59,7 +59,27 @@ export function falsePlateau(c: CheckIn | undefined): string | null {
   return null;
 }
 
+const comma = (v: number, digits: number) => v.toFixed(digits).replace('.', ',');
+
+/** Weeks a surplus is judged on: Table 14.2 speaks of a month, and one week's gain is smaller than the scale's noise. */
+const GAIN_WEEKS = 4;
+
+/** A surplus (Table 14.2): four finished weeks in a row, turned into a monthly rate, against the range it aims for. */
+function gainReview(gain: Gain, weeks: Week[]): Review {
+  const { name, month } = GAIN[gain];
+  const last = weeks.slice(-GAIN_WEEKS), a = last[0], b = last.at(-1);
+  const inRow = last.length === GAIN_WEEKS && last.every((w, i) => { const p = last[i - 1]; return !p || consecutive(p, w); });
+  if (!month || !a || !b || !inRow) return { level: 'wait', title: 'Strângem date', body: 'Un surplus se judecă pe patru săptămâni încheiate la rând, fiecare cu cel puțin 3 cântăriri: într-o lună greutatea urcă doar cu 0,5–1,5%, mai puțin decât apa dintr-o săptămână.' };
+  const rate = ((b.avg - a.avg) / a.avg) * 100 * (WEEKS_A_MONTH / (GAIN_WEEKS - 1));
+  const [lo, hi] = month;
+  const said = `Ritmul e ${rate >= 0 ? '+' : '−'}${comma(Math.abs(rate), 1)}% pe lună, ținta e +${comma(lo, 1)}–${comma(hi, 1)}%.`;
+  if (rate > hi + 0.5) return { level: 'act', title: 'Crești prea repede', body: `${said} Ce trece de ritm e mai ales grăsime: carbohidrații și grăsimile scad cu 5%.`, pct: -5, note: `${name}: ritm prea mare` };
+  if (rate < lo - 0.25) return { level: 'act', title: 'Crești prea încet', body: `${said} Carbohidrații și grăsimile urcă cu 5%.`, pct: 5, note: `${name}: ritm prea mic` };
+  return { level: 'good', title: 'Crești în ritm', body: `${said} Nu schimbi nimic.` };
+}
+
 export function review(plan: Plan, weeks: Week[], checkins: Record<string, CheckIn>): Review {
+  if (plan.phase === 'maintain' && plan.gain && GAIN[plan.gain].month) return gainReview(plan.gain, weeks);
   const wait: Review = {
     level: 'wait', title: 'Strângem date',
     body: 'Decizia vine din media săptămânii. Sunt necesare două săptămâni încheiate la rând, fiecare cu cel puțin 3 cântăriri.',

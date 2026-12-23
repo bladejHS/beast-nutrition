@@ -5,7 +5,7 @@
    - after the diet, a band: the weight is held within ±1.5 kg of where the diet ended; the scale's trend above the
      band for a week means a small correction, not a new diet.
    Pure, so the advice can be tested. The plan's numbers still change only through the Plan and Corp screens. */
-import type { Phase } from './calc.ts';
+import { GAIN, type Gain, type Phase } from './calc.ts';
 import type { TrendPoint } from './trend.ts';
 
 export interface Goal {
@@ -73,13 +73,20 @@ export function lossRate(points: TrendPoint[], days = 28): number | null {
   return ((then.trend - last.trend) / gap(then.date, last.date)) * 7;
 }
 
-export function goalView(g: Goal, points: TrendPoint[], phase: Phase, today: string): GoalView {
+export function goalView(g: Goal, points: TrendPoint[], phase: Phase, today: string, gain?: Gain): GoalView {
   const start = g.from;
   const now = points.at(-1)?.trend ?? null;
   const rate = lossRate(points);
   const weeksToBy = g.by && g.by > today ? gap(today, g.by) / 7 : null;
   const base = { now, start, rate, weeksToBy, left: 0, done: 0, eta: null as string | null };
   if (now == null) return { ...base, state: 'nodata', title: 'Cântărește-te', text: 'Ținta se urmărește pe trendul cântarului: cântărește-te dimineața, după baie, de câteva ori pe săptămână.' };
+
+  // a surplus chosen in Plan: the weight is meant to rise, so the band waits
+  const aim = phase !== 'cut' && gain ? GAIN[gain] : null;
+  if (aim?.month) {
+    const [lo, hi] = aim.month;
+    return { ...base, state: 'band', title: `${aim.name}: trendul e ${kg(now)} kg`, text: `Greutatea urcă voit cu ${kg(lo)}–${kg(hi)}% pe lună, adică ${kg((now * lo) / 100)}–${kg((now * hi) / 100)} kg. Banda de menținere revine când alegi iar „Automat” în Planul meu.` };
+  }
 
   // after the diet: hold the weight in a band
   if (phase !== 'cut') {

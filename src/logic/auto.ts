@@ -16,10 +16,13 @@ export const REFEED_AFTER_WEEKS = 8;
 export const HOLD_WEEKS = 4;
 /** About a quarter of any weight loss is lean mass, so three quarters is fat (the review's "quarter rule"). */
 const FAT_SHARE = 0.75;
+/** Weight gained is never all muscle (Muscle Ladder ch. 3): half of it is counted as fat. */
+const GAIN_FAT_SHARE = 0.5;
 
-/** Body fat now, from where the plan started and the kilos lost since. */
+/** Body fat now, from where the plan started and the kilos lost or gained since. */
 export function estimateBf(origin: { kg: number; bf: number }, kgNow: number): number {
-  const fat = (origin.kg * origin.bf) / 100 - Math.max(0, origin.kg - kgNow) * FAT_SHARE;
+  const moved = kgNow - origin.kg;
+  const fat = (origin.kg * origin.bf) / 100 + moved * (moved < 0 ? FAT_SHARE : GAIN_FAT_SHARE);
   return Math.max(3, Math.round((fat / kgNow) * 1000) / 10);
 }
 

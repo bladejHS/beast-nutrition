@@ -1,16 +1,15 @@
 /* The streak calendar (2026-11-28, the user: "un calendar cu zile streak sus în dreapta, dar vreau să apăs eu pe
    iconiță ca să văd calendarul"). On Azi only a small flame with the number of days in a row with food written down;
-   a tap opens the month: each day logged, perfect (calories within 5 % and protein at 95 %) or missed. */
+   a tap opens the month: each day logged, perfect (on target by the ranges of logic/target.ts) or missed. */
 import { ctx, esc } from '../app.ts';
 import { addDays } from '../logic/review.ts';
-import { dayMeals, totals } from '../logic/store.ts';
+import { dayMeals } from '../logic/store.ts';
+import { BAND } from '../logic/target.ts';
 import { isPerfect } from './show.ts';
-import { dayFuel } from './state.ts';
 
 type Mark = 'perfect' | 'logged' | 'missed' | 'future' | 'today';
 
 const logged = (d: string) => dayMeals(ctx.get(), d).some((m) => m.length > 0);
-const perfect = (d: string) => isPerfect(totals(dayMeals(ctx.get(), d)), dayFuel(d));
 
 /** Days in a row with food logged, up to today; today only adds once something is written, it never breaks it. */
 export function logStreak(): number {
@@ -47,7 +46,7 @@ function sheet() {
   const lead = (new Date(`${first}T12:00:00Z`).getUTCDay() + 6) % 7;
   const days: string[] = [];
   for (let d = first; monthOf(d) === month; d = addDays(d, 1)) days.push(d);
-  const mark = (d: string): Mark => d > today ? 'future' : perfect(d) ? 'perfect' : logged(d) ? 'logged' : d === today ? 'today' : 'missed';
+  const mark = (d: string): Mark => d > today ? 'future' : isPerfect(d) ? 'perfect' : logged(d) ? 'logged' : d === today ? 'today' : 'missed';
   const marks = days.map((d) => [d, mark(d)] as const);
   const count = (k: Mark) => marks.filter(([, m]) => m === k).length;
   const title = new Date(`${first}T12:00:00`).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
@@ -61,7 +60,7 @@ function sheet() {
       ${marks.map(([d, m]) => `<span class="stk-d ${m}${d === today ? ' is-today' : ''}" role="gridcell" aria-label="${esc(new Date(`${d}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }))}: ${m === 'perfect' ? 'zi perfectă' : m === 'logged' ? 'notată' : m === 'future' ? '' : 'nenotată'}">${Number(d.slice(8))}</span>`).join('')}
     </div>
     <p class="stk-leg"><span class="perfect">Perfectă</span><span class="logged">Notată</span><span class="missed">Nenotată</span></p>
-    <p class="hint">Seria crește cu fiecare zi în care notezi ce mănânci. Perfectă: caloriile la ±5% din țintă și proteina la cel puțin 95%.</p>`, 'Calendarul zilelor');
+    <p class="hint">Seria crește cu fiecare zi în care notezi ce mănânci. Perfectă: caloriile la ±${BAND.kcal} kcal de țintă și proteina cel mult ${BAND.p} g sub ea; fără numărat, ziua bifată de tine.</p>`, 'Calendarul zilelor');
 }
 
 export function streakAction(el: HTMLElement): boolean {

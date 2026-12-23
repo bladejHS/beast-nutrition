@@ -8,7 +8,9 @@
 import { ctx, esc, n0, n1 } from '../app.ts';
 import type { DayTarget } from '../logic/calc.ts';
 import type { totals } from '../logic/store.ts';
+import { BAND, fatRange, inBand, type BandKey } from '../logic/target.ts';
 import { userName } from './falco.ts';
+import { okRun } from './goals.ts';
 
 type Sum = ReturnType<typeof totals>;
 const BASE = import.meta.env.BASE_URL;
@@ -64,22 +66,39 @@ export function emHome(d: string, t: DayTarget, sum: Sum, addTo: number, planLab
   const name = userName();
   const initial = (name || 'N').slice(0, 1).toUpperCase();
   const left = t.kcal - sum.kcal;
-  const over = left < 0;
+  const track = ctx.get().track;
+  // a target is a range (ch. 14): inside it nothing is "over"
+  const hit = track !== 'none' && sum.kcal > 0 && inBand('kcal', sum.kcal, t.kcal);
+  const over = left < 0 && !hit && track !== 'none';
   const v = showEaten ? sum.kcal : Math.abs(left);
-  const label = showEaten ? 'Calorii mâncate' : over ? 'Peste ținta zilei' : 'Calorii rămase';
+  const label = showEaten ? 'Calorii mâncate' : hit ? 'La țintă' : over ? 'Peste ținta zilei' : 'Calorii rămase';
   const today = d === ctx.today();
   const dot = (k: string, f: number) => `<i class="${k}" style="--f:${Math.min(1, f).toFixed(3)}"></i>`;
   const act = (k: string, ic: string, l: string, attr: string) => `<button class="em-a ${k}" ${attr}><span>${ic}</span><b>${l}</b></button>`;
-  return `<section class="em-home${over && !showEaten ? ' over' : ''}">
+  const kept = track === 'none' ? okRun() : 0;
+  const top = track === 'none'
+    ? `<button class="em-lbl" data-tab="fuel" aria-label="Schimbă cât de exact urmărești">Fără numărat ${EM.down}</button>
+    <p class="em-bal run"><b data-count="em-ok" data-to="${kept}">${kept}</b><span>${kept === 1 ? 'zi ținută' : 'zile ținute la rând'}</span></p>
+    <p class="em-of">după reguli, nu după calorii</p>`
+    : `<button class="em-lbl" data-em="eye" aria-label="${showEaten ? 'Arată caloriile rămase' : 'Arată caloriile mâncate'}">${label}${EM.eye}</button>
+    <p class="em-bal"><b data-count="em-bal" data-to="${Math.round(v)}">${n0(v)}</b><span>${hit && !showEaten ? (left < 0 ? 'kcal peste' : 'kcal rămase') : 'kcal'}</span></p>
+    <button class="em-of" data-tab="mese">din ${n0(t.kcal)} ± ${BAND.kcal} ${EM.down}</button>`;
+  const macro = (k: BandKey & ('p' | 'c' | 'f')) => {
+    const lbl = { p: 'Proteine', c: 'Carbo', f: 'Grăsimi' }[k], val = sum[k], tg = t[k];
+    return `<div class="${k}${sum.kcal > 0 && inBand(k, val, tg) ? ' in' : ''}"><span>${lbl}</span><b>${n0(val)}<small> / ${n0(tg)} g</small></b><i><u data-bar="em-${k}" data-to="${Math.min(1, val / (tg || 1)).toFixed(3)}"></u></i></div>`;
+  };
+  const [fatLo, fatHi] = fatRange(t.kcal);
+  const macros = track === 'none' ? '' : track === 'two'
+    ? `<div class="em-mac two">${macro('p')}<div class="free"><span>Carbo și grăsimi</span><b>Libere</b><small>grăsimi între ${fatLo} și ${fatHi} g, azi ${n0(sum.f)}</small></div></div>`
+    : `<div class="em-mac">${macro('p')}${macro('c')}${macro('f')}</div>`;
+  return `<section class="em-home${over && !showEaten ? ' over' : ''}${hit ? ' hit' : ''}">
     <i class="em-glow" aria-hidden="true"></i>
     <div class="em-bar">
       <button class="em-av" data-fz="name" aria-label="Numele tău">${esc(initial)}</button>
       <b class="em-wm">NUTRIX</b>
       <div class="em-pill"><button data-scan aria-label="Scanează un cod de bare">${EM.scan}</button><button data-az="next" aria-label="Ce mănânc acum">${EM.spark}</button></div>
     </div>
-    <button class="em-lbl" data-em="eye" aria-label="${showEaten ? 'Arată caloriile rămase' : 'Arată caloriile mâncate'}">${label}${EM.eye}</button>
-    <p class="em-bal"><b data-count="em-bal" data-to="${Math.round(v)}">${n0(v)}</b><span>kcal</span></p>
-    <button class="em-of" data-tab="mese">din ${n0(t.kcal)} ${EM.down}</button>
+    ${top}
     <button class="em-card" data-tab="mese">
       <span class="em-cl">Planul zilei ${EM.chev}</span>
       <span class="em-cn">•••• ${esc(planLabel)}</span>
@@ -91,10 +110,7 @@ export function emHome(d: string, t: DayTarget, sum: Sum, addTo: number, planLab
       ${today ? act('', EM.drop, '+250 ml', 'data-f="drink" data-v="250"') : ''}
       ${today ? act('', EM.scale, weighed != null ? `${n1(weighed)} kg` : 'Cântar', 'data-az="weigh"') : ''}
     </div>
-    <div class="em-mac">${(['p', 'c', 'f'] as const).map((k) => {
-      const lbl = { p: 'Proteine', c: 'Carbo', f: 'Grăsimi' }[k], val = sum[k], tg = t[k];
-      return `<div class="${k}"><span>${lbl}</span><b>${n0(val)}<small> / ${n0(tg)} g</small></b><i><u data-bar="em-${k}" data-to="${Math.min(1, val / (tg || 1)).toFixed(3)}"></u></i></div>`;
-    }).join('')}</div>
+    ${macros}
   </section>`;
 }
 
@@ -102,11 +118,12 @@ interface Slide { photo: string; pos?: string; title: string; sub: string; attr:
 
 /** The photo cards under the shortcuts: each one a habit, with today's number when there is one, and where to act. */
 export function emCarousel(t: DayTarget, sum: Sum, addTo: number): string {
+  const free = ctx.get().track === 'none';
   const pLeft = Math.max(0, Math.round(t.p - sum.p));
   const fLeft = Math.max(0, Math.round(t.fiberMin - sum.fiber));
   const slides: Slide[] = [
-    { photo: 'steak', pos: '50% 45%', title: 'Proteină la fiecare masă', sub: pLeft ? `Mai ai ${pLeft} g de proteine până la țintă.` : 'Ai atins proteina de azi.', attr: `data-add="${addTo}"`, cta: 'Adaugă' },
-    { photo: 'plate', pos: '50% 62%', title: 'Farfuria care te ține sătul', sub: fLeft ? `Legume întâi: îți mai lipsesc ${fLeft} g de fibre.` : 'Fibrele de azi sunt atinse.', attr: 'data-az="next"', cta: 'Ce mănânc' },
+    { photo: 'steak', pos: '50% 45%', title: 'Proteină la fiecare masă', sub: free ? 'Cam 30 g de fiecare dată: carne, pește, ouă, lactate sau zer.' : pLeft ? `Mai ai ${pLeft} g de proteine până la țintă.` : 'Ai atins proteina de azi.', attr: `data-add="${addTo}"`, cta: 'Adaugă' },
+    { photo: 'plate', pos: '50% 62%', title: 'Farfuria care te ține sătul', sub: free ? 'Legume întâi, la fiecare masă.' : fLeft ? `Legume întâi: îți mai lipsesc ${fLeft} g de fibre.` : 'Fibrele de azi sunt atinse.', attr: 'data-az="next"', cta: 'Ce mănânc' },
     { photo: 'prep', pos: '50% 70%', title: 'Mâine, gata de azi', sub: 'Planul alimentar îți face mesele și lista de cumpărături.', attr: 'data-tab="mese"', cta: 'Plan' },
     { photo: 'berries', pos: '50% 40%', title: 'Gustarea cu proteine', sub: 'Iaurt grecesc și fructe de pădure, ușor de notat.', attr: `data-add="${addTo}"`, cta: 'Notează' },
     { photo: 'flame', pos: '50% 40%', title: 'Gătește cu ce ai', sub: 'Rețete din Cookbook, cu macronutrienții calculați.', attr: 'data-tab="cook"', cta: 'Rețete' },

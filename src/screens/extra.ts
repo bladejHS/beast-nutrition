@@ -34,7 +34,7 @@ export function goalCard(): string {
     <button class="primary wide">${label}</button></form>`;
   if (!g) return `<section class="card goal"><h2>Ținta finală</h2>
     <p class="hint">Greutatea și data la care vrei s-o atingi. Caloriile se calculează din ritmul cerut de dată și se recalculează singure. Când trendul ajunge acolo, aplicația te scoate singură din deficit și apoi păstrează greutatea într-o bandă de ±${kg(BAND)} kg.</p>${form('Salvează ținta')}</section>`;
-  const v = goalView(g, weightTrend(s.weights, trendAlpha(s.plan!.phase)), s.plan!.phase, today);
+  const v = goalView(g, weightTrend(s.weights, trendAlpha(s.plan!.phase)), s.plan!.phase, today, s.plan!.gain);
   const cls = v.state === 'reached' || v.state === 'stop' || v.state === 'above' ? 'act' : v.state === 'late' ? 'warn' : 'ok';
   const bar = s.plan!.phase === 'cut' && v.now != null ? `<div class="gbar"><i class="fbar"><u style="transform:scaleX(${v.done.toFixed(3)})"></u></i><p class="gends"><span>${kg(g.from)} kg</span><b>${kg(v.now)} kg acum</b><span>${kg(g.kg)} kg</span></p></div>` : '';
   const sel = g.by ? `<p class="hint">${stopWeeks(g) ? 'Selecția' : 'Data'}: ${esc(dateRo(g.by))}${v.weeksToBy != null ? `, peste ${Math.max(0, Math.round(v.weeksToBy))} săptămâni` : ''}. ${stopWeeks(g) ? `Deficitul se oprește cu ${STOP_WEEKS} săptămâni înainte.` : 'Greutatea e ținta pentru ziua asta.'}</p>` : '';

@@ -8,6 +8,7 @@ import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { dayFuel } from './state.ts';
 import { shortDate } from './parts.ts';
 import { bestStreak, logStreak } from './streak.ts';
+import { isPerfect } from './show.ts';
 
 type Part = 'waist' | 'hips' | 'chest' | 'arm' | 'thigh';
 const PARTS: [Part, string, boolean][] = [['waist', 'Talie', true], ['hips', 'Șolduri', true], ['thigh', 'Coapsă', true], ['chest', 'Piept', false], ['arm', 'Braț', false]];
@@ -66,7 +67,7 @@ export function measureAction(el: HTMLElement): boolean {
 }
 
 /* ── achievements ── */
-const onTarget = (d: string) => { const sum = totals(dayMeals(ctx.get(), d)), t = dayFuel(d); return sum.kcal > 0 && Math.abs(sum.kcal - t.kcal) <= t.kcal * 0.1 && sum.p >= t.p * 0.9; };
+const onTarget = (d: string) => { if (ctx.get().track === 'none') return isPerfect(d); const sum = totals(dayMeals(ctx.get(), d)), t = dayFuel(d); return sum.kcal > 0 && Math.abs(sum.kcal - t.kcal) <= t.kcal * 0.1 && sum.p >= t.p * 0.9; };
 function weekHits(mon: string) { let n = 0; for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (d > ctx.today()) break; if (onTarget(d)) n++; } return n; }
 
 export function winsCard() {
@@ -89,7 +90,7 @@ export function winsCard() {
   return `<section class="card wins">
     <div class="wn-row">
       <div class="wn-streak${streak >= 7 ? ' gold' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.7 3.6 6 6.4 6 12a6 6 0 0 1-12 0c0-2.5 1.1-4.2 2.6-5.5.3 1.5 1.1 2.4 2.1 2.9C10.6 9.3 11 5.8 12 2.5Z"/></svg><b data-count="wn-streak" data-to="${streak}">${streak}</b><small>${streak === 1 ? 'zi la rând' : 'zile la rând'}</small></div>
-      <div class="wn-weeks"><small>Obiective săptămânale · zile pe țintă</small><div class="wn-bars">${weeks.map((x, i) => `<span class="${x.n >= 5 ? 'won' : ''}${i === 5 ? ' now' : ''}" style="--h:${x.n / 7};--i:${i}"><i></i><em>${x.n}</em></span>`).join('')}</div><small class="wn-note">Auriu de la 5 zile din 7 (kcal ±10%, proteine ≥ 90%).</small></div>
+      <div class="wn-weeks"><small>Obiective săptămânale · zile pe țintă</small><div class="wn-bars">${weeks.map((x, i) => `<span class="${x.n >= 5 ? 'won' : ''}${i === 5 ? ' now' : ''}" style="--h:${x.n / 7};--i:${i}"><i></i><em>${x.n}</em></span>`).join('')}</div><small class="wn-note">Auriu de la 5 zile din 7 ${s.track === 'none' ? 'bifate ținute' : '(kcal ±10%, proteine ≥ 90%)'}.</small></div>
     </div>
     <div class="wn-recs">${records.map(([t, v, sub, fresh], i) => `<div class="wn-rec${fresh ? ' fresh' : ''}" style="--i:${i}"><small>${t}</small><b>${v}</b><span>${fresh ? 'Nou, săptămâna asta' : sub}</span></div>`).join('')}</div>
   </section>`;

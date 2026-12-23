@@ -6,6 +6,7 @@ import './styles-falco.css';
 import './styles-kit.css';
 import './styles-reports.css';
 import './styles-bordeaux.css';
+import './styles-ladder.css';
 import { pageIn, sheetIn, swapIn, toastDone } from './screens/motion.ts';
 import { cycleAction, cycleTabHtml } from './screens/cycletab.ts';
 import { cookAction, cookHtml, cookInput } from './screens/cook.ts';
@@ -13,6 +14,7 @@ import { chapterCheck, isPerfect, trophyInit } from './screens/show.ts';
 import { photosAction, photosInput } from './screens/photos.ts';
 import { gateAction, gateChange, gateHtml, gateOpen } from './screens/gate.ts';
 import { suplAction, suplHtml } from './screens/supl.ts';
+import { bookAction, bookBind, bookHome, bookHtml, bookInput, bookRefresh } from './screens/book.ts';
 import { forceUpdate } from './screens/update.ts';
 import { makeFalcoNav } from './screens/falconav.ts';
 import { afterRender, ctx, type Tab } from './app.ts';
@@ -141,7 +143,7 @@ function dockLive() {
   const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
   const sl = mealSlots(today), eaten = dayMeals(s, today);
   const soon = sl.times.some((tm, i) => { const [h, m] = tm.split(':').map(Number); const d = (h ?? 0) * 60 + (m ?? 0) - mins; return !eaten[i]?.length && d <= 30 && d >= -20; });
-  dock.live({ kcal: sum.kcal / (t.kcal || 1), perfect: isPerfect(sum, t), trend: diff == null ? null : diff < -0.1 ? -1 : diff > 0.1 ? 1 : 0, soon });
+  dock.live({ kcal: sum.kcal / (t.kcal || 1), perfect: isPerfect(today), trend: diff == null ? null : diff < -0.1 ? -1 : diff > 0.1 ? 1 : 0, soon });
   if (dockKcal.d === today && sum.kcal > dockKcal.k + 1) dock.pulse('add');
   dockKcal = { d: today, k: sum.kcal };
 }
@@ -180,7 +182,7 @@ function render() {
   kitchen();
   if (goalSync()) commit();
   if (tab === 'cicl' && !s.fuel.cycling) tab = 'azi';
-  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, supl: suplHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml, rxv: rxvHtml };
+  const views: Record<Tab, () => string> = { cicl: cycleTabHtml, cook: cookHtml, azi: todayHtml, supl: suplHtml, mese: mealsTab, fuel: fuelHtml, post: fastHtml, corp: bodyHtml, plan: () => `${back('Mai mult', 'data-tab="fuel"')}${planHtml()}`, glp1: glp1Html, pept: peptidesHtml, cjc: cjcHtml, chal: chalHtml, rxv: rxvHtml, carte: bookHtml };
   // the light of the hour on the living pictures: cold in the morning, warm in the evening, darker at night
   const hr = new Date().getHours();
   document.documentElement.dataset.tod = hr >= 5 && hr < 10 ? 'morning' : hr >= 10 && hr < 17 ? 'day' : hr >= 17 && hr < 22 ? 'evening' : 'night';
@@ -204,7 +206,7 @@ function render() {
   if (tab === 'azi') chapterCheck();
   if (tab === 'azi') todayBind();
   if (tab === 'corp') { bodyBind(); goalBind(); }
-  fuelBind(); fastBind(); labsBind();
+  fuelBind(); fastBind(); labsBind(); bookBind();
   ctx.fresh = false;
 }
 
@@ -219,11 +221,12 @@ document.addEventListener('click', (ev) => {
   if (el.dataset['tab']) {
     // A tab always leads to its first screen, also from deep inside it.
     if (el.dataset['tab'] === 'fuel') { fuelHome(); if (el.dataset['sub']) fuelSub(el.dataset['sub']); }
+    if (el.dataset['tab'] === 'carte') bookHome();
     if (el.dataset['rxo']) rxOpen(el.dataset['rxo']);
     tab = el.dataset['tab'] as Tab; ctx.fresh = true; render(); scrollTo(0, 0);
     return;
   }
-  if (gateAction(el) || suplAction(el) || emAction(el) || rxvAction(el)) return;
+  if (gateAction(el) || suplAction(el) || emAction(el) || rxvAction(el) || bookAction(el)) return;
   if (accountAction(el) || chalAction(el) || streakAction(el) || photosAction(el) || cookAction(el) || cycleAction(el) || goalAction(el) || labsAction(el) || stackAction(el) || glp1Action(el) || cjcAction(el) || peptidesAction(el) || fuelAction(el) || fastAction(el) || bodyAction(el) || planAction(el) || todayAction(el) || mineAction(el)) return;
   logAction(el);
 });
@@ -232,7 +235,7 @@ document.addEventListener('input', (ev) => {
   const t = ev.target as HTMLInputElement;
   logInput(t);
   cookInput(t);
-  if (cjcInput(t)) return;
+  if (bookInput(t) || cjcInput(t)) return;
   if (photosInput(t)) return;
   if (t.type === 'range' && t.nextElementSibling && !t.closest('#ci')) t.nextElementSibling.textContent = t.value;
 });
@@ -295,3 +298,4 @@ followToday();
 if (s.profile && s.plan) trophyInit();
 if (!planAuto()) render();
 cloudInit((next) => { s = next; });
+void bookRefresh();

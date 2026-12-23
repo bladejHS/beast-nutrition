@@ -7,6 +7,8 @@
 export type Sex = 'm' | 'f';
 export type Phase = 'cut' | 'maintain';
 export type RefeedCount = 0 | 1 | 2;
+/** What a plan outside a deficit aims for (ch. 3, Table 14.2), chosen by hand in Plan; none = hold the weight. */
+export type Gain = 'recomp' | 'lean' | 'bulk';
 
 export interface Profile {
   sex: Sex;
@@ -42,6 +44,10 @@ export interface Plan {
   breaks: { on: number; off: number } | null;
   /** Refeed days a week in a cut (Table 14.3): 0, 1 (Sunday) or 2 (Saturday and Sunday); the app picks them. */
   refeeds?: RefeedCount;
+  /** The refeed days the user chose in Plan; missing = the app decides. */
+  refeedPick?: RefeedCount;
+  /** Only outside a deficit. */
+  gain?: Gain;
   /** The weight protein is counted on: the goal weight when body fat is high (Table 14.4). */
   proteinKg?: number;
   /** 'ladder': built by the Muscle Ladder engine. Older plans are rebuilt once (store.ts). */
@@ -99,6 +105,24 @@ export const MAX_RATE = 1;
 
 /** Table 14.2: a cut sits 10 to 20% under maintenance. */
 export const CUT_DEFICIT = { min: 0.1, max: 0.2 };
+
+/** Table 14.2: the middle of each surplus and the weight it should add, % of body weight a month. */
+export const GAIN: Record<Gain, { name: string; surplus: number; month: [number, number] | null }> = {
+  recomp: { name: 'Recompoziție', surplus: 0, month: null },
+  lean: { name: 'Masă curată', surplus: 0.075, month: [0.5, 1] },
+  bulk: { name: 'Masă standard', surplus: 0.15, month: [1, 1.5] },
+};
+export const isGain = (v: unknown): v is Gain => v === 'recomp' || v === 'lean' || v === 'bulk';
+export const surplusOf = (plan: Pick<Plan, 'gain'>) => (plan.gain ? GAIN[plan.gain].surplus : 0);
+export const planName = (plan: Pick<Plan, 'phase' | 'gain'>) => (plan.phase === 'cut' ? 'Slăbire' : plan.gain ? GAIN[plan.gain].name : 'Menținere');
+/** Weeks in a month, to turn the monthly rates of the book into weekly ones. */
+export const WEEKS_A_MONTH = 365.25 / 12 / 7;
+/** The weight the plan expects to move in a week, % of body weight: negative in a cut, positive in a surplus. */
+export function weeklyPct(plan: Pick<Plan, 'phase' | 'gain' | 'ratePct'>): number {
+  if (plan.phase === 'cut') return -plan.ratePct;
+  const month = plan.gain ? GAIN[plan.gain].month : null;
+  return month ? (month[0] + month[1]) / 2 / WEEKS_A_MONTH : 0;
+}
 
 /** Fat: 20 to 35% of the calories (ch. 14). */
 export const FAT_SHARE = { min: 0.2, max: 0.35 };
@@ -163,17 +187,19 @@ export function cutSetup(p: Profile, maintenance: number, ratePct: number): CutS
 export function buildPlan(p: Profile, opts: {
   phase: Phase; startDate: string; ratePct: number; maintenance: number; breaks: Plan['breaks'];
   adjustments?: Adjustment[]; extraBreaks?: string[]; holdUntil?: string; origin?: Plan['origin']; measured?: string;
-  refeeds?: RefeedCount; goalKg?: number | null;
+  refeeds?: RefeedCount; refeedPick?: RefeedCount; gain?: Gain; goalKg?: number | null;
 }): Plan {
-  const { goalKg, ...rest } = opts;
+  const { goalKg, gain, ...rest } = opts;
   const deficit = opts.phase === 'cut';
-  const kcal = deficit ? cutSetup(p, opts.maintenance, opts.ratePct).kcal : opts.maintenance;
+  const aim = deficit || !gain ? {} : { gain };
+  const kcal = deficit ? cutSetup(p, opts.maintenance, opts.ratePct).kcal : Math.round(opts.maintenance * (1 + surplusOf(aim)));
   const protein = proteinG(p, deficit, goalKg);
   const carbShare = autoCarbShare(kcal, protein);
   return {
     ...rest,
+    ...aim,
     engine: 'ladder',
-    refeeds: deficit ? opts.refeeds ?? 0 : 0,
+    refeeds: deficit ? opts.refeedPick ?? opts.refeeds ?? 0 : 0,
     proteinKg: proteinKgFor(p, goalKg),
     macroRate: opts.ratePct,
     carbShare,
@@ -226,7 +252,7 @@ export function targetFor(plan: Plan, date: string, floor = 1500): DayTarget {
     const m = { kcal: plan.macros.p * 4 + c * 4 + plan.macros.f * 9, p: plan.macros.p, c, f: plan.macros.f };
     return on ? { ...m, ...fiberFor(c), kind: 'refeed', label: 'Zi de refeed · mai mulți carbohidrați' } : { ...m, ...fiberFor(c), kind: 'normal', label: 'Zi de deficit' };
   }
-  return { ...plan.macros, ...fiberFor(plan.macros.c), kind: 'normal', label: plan.phase === 'cut' ? 'Zi de deficit' : 'Menținere' };
+  return { ...plan.macros, ...fiberFor(plan.macros.c), kind: 'normal', label: plan.phase === 'cut' ? 'Zi de deficit' : planName(plan) };
 }
 
 /** Moves carbs and fat by a percentage; protein stays. */

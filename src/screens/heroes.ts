@@ -8,6 +8,8 @@ import { emHero } from './ember.ts';
 import { dayFuel, latestKg } from './state.ts';
 import { fuelView } from './fuel.ts';
 import { suplCount } from './supl.ts';
+import { bookHero } from './book.ts';
+import { GAIN, planName } from '../logic/calc.ts';
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00`) - Date.parse(`${a}T12:00:00`)) / 864e5);
 
@@ -35,7 +37,10 @@ export function tabHero(tab: Tab): string {
   }
   if (tab === 'fuel' && fuelView() === 'home') {
     const day = Math.max(1, daysBetween(s.plan.startDate, today) + 1);
-    return emHero({ photo: 'chef', pos: '50% 40%', kicker: s.plan.phase === 'cut' ? 'Deficit, ajustat automat' : 'Menținere', title: 'Setări', big: { v: day, unit: day === 1 ? 'zi de plan' : 'zile de plan', key: 'fuel', pre: '' }, chips: [[`${n0(s.plan.macros.kcal)}`, 'kcal țintă'], [`${n1(s.plan.ratePct)}%`, 'pe săptămână'], [String(s.fuel.prefs.meals), 'mese pe zi']] });
+    const month = s.plan.gain ? GAIN[s.plan.gain].month : null;
+    const pace: [string, string] = s.plan.phase === 'cut' ? [`${n1(s.plan.ratePct)}%`, 'pe săptămână']
+      : month ? [`+${month.map((v) => v.toLocaleString('ro-RO')).join('–')}%`, 'pe lună'] : ['±1,5 kg', 'banda'];
+    return emHero({ photo: 'chef', pos: '50% 40%', kicker: s.plan.phase === 'cut' ? 'Deficit, ajustat automat' : planName(s.plan), title: 'Setări', big: { v: day, unit: day === 1 ? 'zi de plan' : 'zile de plan', key: 'fuel', pre: '' }, chips: [[`${n0(s.plan.macros.kcal)}`, 'kcal țintă'], pace, [String(s.fuel.prefs.meals), 'mese pe zi']] });
   }
   if (tab === 'glp1') {
     const g = s.glp1;
@@ -45,6 +50,7 @@ export function tabHero(tab: Tab): string {
   if (tab === 'cook') return emHero({ photo: 'pan', pos: '50% 60%', kicker: 'Rețete cu macronutrienți', title: 'Cookbook', big: { v: RECIPES.length, unit: 'rețete', key: 'cook' } });
   if (tab === 'chal') return emHero({ photo: 'burger', pos: '50% 45%', kicker: 'Zahăr, fast-food, junk food', title: 'Provocări 0', sub: 'O zi la rând, apoi încă una.' });
   if (tab === 'post') return emHero({ photo: 'plate', pos: '50% 60%', kicker: s.fast.active ? 'Post în desfășurare' : 'Niciun post pornit', title: 'Post' });
+  if (tab === 'carte') return bookHero();
   if (tab === 'cicl') return emHero({ photo: 'flatlay', pos: '50% 50%', kicker: 'Carbohidrații după antrenament', title: 'Carb cycling' });
   return '';
 }

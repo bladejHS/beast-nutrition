@@ -160,3 +160,26 @@ export function mealFatShares(meals: number, trainingMeal: number | null, demand
   const total = out.reduce((a, b) => a + b, 0);
   return out.map((x) => x / total);
 }
+
+/** Before training (Muscle Ladder ch. 14): carbs per kg, protein per kg, fat at most, and how long before. */
+export const PRE_MEAL = { carbs: [0.5, 1], carbsMin: 15, protein: 0.3, fatMax: 25, hours: [1, 3] } as const;
+/** The meal before training never takes more than this share of the day's carbs, however heavy the user. */
+const PRE_CARB_SHARE = 0.45;
+
+/** Moves one meal's share to `next` and lets the others split what is left in their old proportions. */
+function setShare(shares: number[], at: number, next: number): number[] {
+  const others = shares.reduce((a, x, i) => (i === at ? a : a + x), 0);
+  return others > 0 ? shares.map((x, i) => (i === at ? next : (x * (1 - next)) / others)) : shares;
+}
+
+/** Holds the meal before training to those limits; the day's totals stay. */
+export function preMealShares(day: { c: number; f: number }, kg: number, at: number | null, shares: number[], fatShares: number[]): { shares: number[]; fatShares: number[] } {
+  if (at == null || at < 0 || shares[at] == null || fatShares[at] == null || !(day.c > 0) || !(day.f > 0)) return { shares, fatShares };
+  const c = day.c * shares[at], lo = Math.max(PRE_MEAL.carbsMin, PRE_MEAL.carbs[0] * kg), hi = PRE_MEAL.carbs[1] * kg;
+  const want = Math.min(PRE_CARB_SHARE, Math.min(hi, Math.max(lo, c)) / day.c);
+  const f = day.f * fatShares[at];
+  return {
+    shares: Math.abs(want - shares[at]) > 0.005 ? setShare(shares, at, want) : shares,
+    fatShares: f > PRE_MEAL.fatMax ? setShare(fatShares, at, PRE_MEAL.fatMax / day.f) : fatShares,
+  };
+}

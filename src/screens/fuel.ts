@@ -22,6 +22,8 @@ import { dextrinSwitch } from './carbmore.ts';
 import { capsule, pillArt, pmHero, pmIn, pmSect, pmStrip } from './premium.ts';
 import { back, demandTag, head, heroBand, icon, listRow } from './parts.ts';
 import { labsHtml, stackCard } from './extra.ts';
+import { bookCard, bookLine } from './book.ts';
+import { trackCard } from './goals.ts';
 import { dayFuel, dayRating, fuelWeek, fx, kitchen, latestKg, loadPantry, mealSlots, notice, pantry, sessionsOn, shiftOn, timingFor, training, dextrinDay } from './state.ts';
 
 export type Sub = 'home' | 'carbs' | 'meals' | 'water' | 'supp' | 'micro' | 'report' | 'recovery' | 'labs';
@@ -93,6 +95,7 @@ function home() {
   ${pmSect('Plan și sănătate')}
   <div class="list">
     ${listRow('data-tab="cook"', 'Cookbook', 'Rețetele tale, cu macronutrienții calculați')}
+    ${listRow('data-tab="carte"', 'Cartea: The Muscle Ladder', bookLine())}
     ${listRow('data-tab="plan"', 'Planul meu', `${n0(s.plan!.macros.kcal)} kcal pe zi · automat · MyFitnessPal, backup`)}
     ${listRow('data-tab="chal"', 'Provocări 0', (() => { const n = (s.challenges ?? []).filter((c) => !c.result).length; return n ? `${n} în desfășurare` : 'Zahăr, fast-food, junk food: 7, 14, 21 sau 28 de zile'; })())}
     ${listRow('data-tab="pept"', 'Peptide', s.glp1.on ? `Semaglutidă ${String(s.glp1.mg).replace('.', ',')} mg pe săptămână` : 'Semaglutidă și tratamentele cu medicul')}
@@ -101,6 +104,7 @@ function home() {
     ${listRow('data-f="sub" data-v="micro"', 'Micronutrienți', 'Vitamine și minerale din ce ai notat')}
     ${listRow('data-dock-tilt', 'Bara de jos: lumină la înclinare', (() => { try { return localStorage.getItem('bn:tilt') === '1'; } catch { return false; } })() ? 'Pornită · atinge ca s-o oprești' : 'Oprită · lumina de pe bară urmează telefonul')}
   </div>
+  ${trackCard()}
   ${t.linked ? '' : '<p class="hint more-note">Planul HYBRID nu a ajuns încă prin cont, așa că folosesc o săptămână obișnuită din All Rounder.</p>'}`;
 }
 
@@ -292,6 +296,7 @@ function water() {
     ${(s.drinks[today] ?? []).slice(-6).reverse().map((d) => `<div class="line"><span>${esc(d.time)}, ${esc(d.kind)}</span><b>${nb(d.ml, 'ml')}</b><button class="xs" data-f="undrink" data-v="${d.id}" aria-label="Șterge">×</button></div>`).join('')}
     ${w && !status(w, nowMinutes()).eating ? '<p class="hint">Apa și băuturile fără calorii sunt permise în post.</p>' : ''}</section>
   <section class="card"><h2>Azi la antrenament</h2><p>${mins ? `${mins} minute planificate.` : 'Fără sesiuni planificate.'} ${fl && mins ? `La rata ta medie de ${n1(fl.rate)} L/h ai pierde cam ${litres(fl.litres * 1000)}.` : 'Măsoară rata de transpirație ca să vezi cât pierzi.'}</p><p class="hint">Informativ, nu o prescripție de lichide sau electroliți.</p></section>
+  ${bookCard(14, 15, 'Apa: bei după sete, culoarea urinei îți spune restul', 'water')}
   <details class="card"><summary><b>Rata de transpirație</b></summary><form id="sf2"><div class="grid2">
     <label class="field">Greutate înainte, kg<input name="pre" type="text" inputmode="decimal" required></label><label class="field">Greutate după, kg<input name="post" type="text" inputmode="decimal" required></label>
     <label class="field">Lichide băute, L<input name="fluidL" type="text" inputmode="decimal" value="0" required></label><label class="field">Urină, L<input name="urineL" type="text" inputmode="decimal" value="0" required></label>

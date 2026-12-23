@@ -2,7 +2,7 @@
 import { RAW_OF } from '../logic/raw.ts';
 import { ctx } from '../app.ts';
 import { weekday, type DayTarget } from '../logic/calc.ts';
-import { mealCarbShares, mealFatShares, type FuelDay } from '../logic/carbs.ts';
+import { mealCarbShares, mealFatShares, preMealShares, type FuelDay } from '../logic/carbs.ts';
 import { cycleWeek, freeze, rateDay, targetOn, type CycleIn } from '../logic/cycle.ts';
 import { windowFor } from '../logic/fasting.ts';
 import { loadFoods, type Food } from '../logic/foods.ts';
@@ -115,7 +115,8 @@ export function mealSlots(date: string) {
   const tags = times.map((_, i) => (trainingMeal == null ? '' : i === trainingMeal ? 'Înainte de antrenament' : i === trainingMeal + 1 ? 'După antrenament' : ''));
   // the meals inside the shift's hours are eaten at work: portable, unless the user turned that off
   const work = times.map((t) => !!shift && shift.kind !== 'off' && s.fuel.prefs.atWork !== false && atWork(t, shift.kind));
-  return { times, tags, work, demand, trainingMeal, shares: mealCarbShares(n, trainingMeal, demand), fatShares: mealFatShares(n, trainingMeal, demand), outside: !!w && placed.moved != null && times.some((x) => onClock(x, base) > onClock(w.end, base)) };
+  const held = preMealShares(dayFuel(date), s.plan?.proteinKg ?? latestKg(), trainingMeal, mealCarbShares(n, trainingMeal, demand), mealFatShares(n, trainingMeal, demand));
+  return { times, tags, work, demand, trainingMeal, shares: held.shares, fatShares: held.fatShares, outside: !!w && placed.moved != null && times.some((x) => onClock(x, base) > onClock(w.end, base)) };
 }
 
 /**

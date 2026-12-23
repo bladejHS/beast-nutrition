@@ -7,6 +7,8 @@ import { haptic } from './motion.ts';
 import { isBreakWeek, type DayTarget } from '../logic/calc.ts';
 import { addDays } from '../logic/review.ts';
 import { dayMeals, totals } from '../logic/store.ts';
+import { runOf } from '../logic/habits.ts';
+import { onTarget } from '../logic/target.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { savePoster, type PosterData } from './poster.ts';
 import { dayFuel } from './state.ts';
@@ -81,24 +83,22 @@ export function ceremony(o: { kicker: string; title: string; word: string; mark:
 
 /* ---------- the perfect day ---------- */
 
-/** Calories within 5 % of the day's target and protein at 95 % of it or more. */
-export const isPerfect = (sum: { kcal: number; p: number }, t: Pick<DayTarget, 'kcal' | 'p'>) => sum.kcal > 0 && Math.abs(sum.kcal - t.kcal) <= t.kcal * 0.05 && sum.p >= t.p * 0.95;
+/** On target by the ranges of the Muscle Ladder (logic/target.ts); without counting, the day the user ticked. */
+export function isPerfect(d: string): boolean {
+  const s = ctx.get();
+  return s.track === 'none' ? s.habits[d]?.ok === true : onTarget(totals(dayMeals(s, d)), dayFuel(d));
+}
 
 /** Perfect days in a row, up to today (today counts only once it is perfect). */
 export function perfectStreak(): number {
-  const s = ctx.get();
-  let d = ctx.today();
-  if (!isPerfect(totals(dayMeals(s, d)), dayFuel(d))) d = addDays(d, -1);
-  let n = 0;
-  while (n < 400 && isPerfect(totals(dayMeals(s, d)), dayFuel(d))) { n++; d = addDays(d, -1); }
-  return n;
+  return runOf(ctx.today(), isPerfect);
 }
 
 const PLATE = `<svg viewBox="0 0 120 120" class="bn-plate"><circle cx="60" cy="60" r="50" class="pl-o"/><circle cx="60" cy="60" r="36" class="pl-i"/><path d="M42 61l12 12 25-27" class="pl-ck"/></svg>`;
 
 /** Called with the day's numbers on each render of Azi: the first time today becomes perfect, the stamp. */
 export function perfectCheck(d: string, sum: { kcal: number; p: number }, t: DayTarget) {
-  if (d !== ctx.today() || !isPerfect(sum, t) || store('bn:perfect') === d) return;
+  if (d !== ctx.today() || ctx.get().track === 'none' || !isPerfect(d) || store('bn:perfect') === d) return;
   keep('bn:perfect', d);
   window.setTimeout(() => {
     const n = perfectStreak();
@@ -251,6 +251,9 @@ const CHAPTER: Record<string, [string, string]> = {
   cut: ['Deficit', 'Slăbești: caloriile sub menținere, proteinele sus, cântarul în fiecare dimineață.'],
   break: ['Pauză de dietă', 'O săptămână la menținere: refaci energia și hormonii, apoi deficitul continuă mai ușor.'],
   maintain: ['Menținere', 'Ții greutatea câștigată: aceleași obiceiuri, calorii la nivelul consumului.'],
+  recomp: ['Recompoziție', 'Calorii la menținere, proteine sus: greutatea stă, mușchii cresc și grăsimea scade.'],
+  lean: ['Masă curată', 'Un surplus mic, de 5–10%: greutatea urcă încet, cu 0,5–1% pe lună.'],
+  bulk: ['Masă standard', 'Un surplus de 10–20%: greutatea urcă cu 1–1,5% pe lună, cu puțină grăsime pe lângă mușchi.'],
 };
 
 /** Once per chapter: when the diet's phase changes, or a diet break starts or ends, a title card. */
@@ -261,7 +264,7 @@ export function chapterCheck() {
   const s = ctx.get();
   if (!s.plan) return;
   const today = ctx.today();
-  const k = s.plan.phase === 'cut' && isBreakWeek(s.plan, today) ? 'break' : s.plan.phase;
+  const k = s.plan.phase === 'cut' && isBreakWeek(s.plan, today) ? 'break' : s.plan.gain ?? s.plan.phase;
   const key = `${s.plan.startDate}:${k}`;
   if (store('bn:chapter') === key) return;
   keep('bn:chapter', key);

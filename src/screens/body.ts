@@ -13,6 +13,10 @@ import { planAuto, weeklyCard } from './weekly.ts';
 import { pmHero, pmIn, pmSect, ribbonArt, summit } from './premium.ts';
 import { measureAction, measureChart, winsCard } from './wins.ts';
 import { habitNotes, METHODS, waistRisk } from '../logic/evidence.ts';
+import { weeklyPct } from '../logic/calc.ts';
+import { weeklyChange } from '../logic/scenario.ts';
+import { bookCard } from './book.ts';
+import { absCard, burnCard, scenarioCard } from './reports.ts';
 
 const FIELDS: [keyof Measure, string][] = [['hips', 'Șolduri, cm'], ['chest', 'Piept, cm'], ['arm', 'Braț, cm'], ['thigh', 'Coapsă, cm'], ['bf', 'Grăsime, %']];
 const FEEL: [ScoreKey, string][] = [['energy', 'Energie'], ['strength', 'Forță'], ['hunger', 'Foame (10 = deloc)'], ['mood', 'Dispoziție'], ['stress', 'Stres (10 = deloc)'], ['sleep', 'Somn']];
@@ -32,6 +36,8 @@ let play = false;
 let jump = false;
 const isView = (v: string | undefined): v is View => VIEWS.some(([k]) => k === v);
 const viewIdx = (v: View) => VIEWS.findIndex(([k]) => k === v);
+/** The view the tab opens on, for the links that lead here from another screen. */
+export function bodyView(v: View): void { view = v; }
 
 /** A check-in describes the last days: from Monday to Wednesday it still belongs to the week that just ended. */
 export const checkinWeek = (today: string) => mondayOf(addDays(today, -3));
@@ -68,7 +74,7 @@ function weighCard(points: TrendPoint[]) {
   return `<section class="card">
     ${end ? `<p class="big"><b>${n1(end.kg)}</b> kg, ${end.date === today ? 'azi' : `pe ${shortDate(end.date)}`}</p><p class="hint">Tendința: ${nb(n1(end.trend), 'kg')}.</p><p class="hint">${change == null ? 'Punctele sunt cântăririle, linia e tendința.' : `${change > 0 ? '+' : '−'}${nb(n1(Math.abs(change)), 'kg')} în 7 zile. Punctele sunt cântăririle, linia e tendința.`}</p>` : ''}
     <div class="seg small">${RANGES.map(([v, l]) => `<button data-range="${v}" class="${range === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-    ${trendChart(points.filter((p) => p.date >= from), s.plan?.phase === 'cut' ? -s.plan.ratePct : 0, roadFn())}
+    ${trendChart(points.filter((p) => p.date >= from), s.plan ? weeklyPct(s.plan) : 0, roadFn())}
     <button class="${s.weights[today] == null ? 'primary' : 'ghost'} wide" data-weigh>${s.weights[today] == null ? 'Notează greutatea de azi' : `Azi: ${nb(n1(s.weights[today]!), 'kg')}, schimbă`}</button>
     <p class="hint">Dimineața, după baie, pe același cântar.</p></section>`;
 }
@@ -164,13 +170,14 @@ function weeksCard() {
   const avgs = weeks.map((w) => w.avg);
   const lo = Math.min(...avgs), hi = Math.max(...avgs), pad = Math.max(0.4, (hi - lo) * 0.25);
   const two = (x: number) => x.toLocaleString('ro-RO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const rate = weeklyChange(weeks);
   const bars = weeks.map((w, i) => {
     const prev = weeks[i - 1];
     const diff = prev ? w.avg - prev.avg : null;
     const h = 0.18 + 0.82 * ((w.avg - (lo - pad)) / (hi - lo + 2 * pad));
     return `<span class="${diff != null && diff < 0 ? 'down' : diff != null && diff > 0 ? 'up' : ''}${i === weeks.length - 1 ? ' last' : ''}" style="--h:${h.toFixed(3)};--i:${i}"><em>${two(w.avg)}</em><i></i><small>${shortDate(w.start)}</small><u>${diff == null ? '–' : `${diff > 0 ? '+' : '−'}${two(Math.abs(diff))}`}</u></span>`;
   }).join('');
-  return `<section class="card rp-weeks"><h2>Mediile pe săptămână</h2><p class="hint">Media fiecărei săptămâni încheiate; dedesubt, cât s-a schimbat față de săptămâna dinainte.</p><div class="rp-bars" style="--n:${weeks.length}">${bars}</div></section>`;
+  return `<section class="card rp-weeks"><h2>Mediile pe săptămână</h2><p class="hint">Media fiecărei săptămâni încheiate; dedesubt, cât s-a schimbat față de săptămâna dinainte.</p><div class="rp-bars" style="--n:${weeks.length}">${bars}</div>${rate == null ? '' : `<div class="line"><span>Ritmul mediilor, ultimele ${Math.min(4, weeks.length)} săptămâni</span><b>${rate > 0 ? '+' : '−'}${Math.abs(rate).toLocaleString('ro-RO', { maximumFractionDigits: 2 })}% pe săptămână</b></div>`}</section>`;
 }
 
 /** A number that counts up when its view opens: data-rp holds the value, data-dec the decimals, data-pre a sign. */
@@ -207,9 +214,9 @@ function viewTabs() {
 }
 
 function viewHtml(points: TrendPoint[]) {
-  if (view === 'kg') return `${weighCard(points)}${weeksCard()}${goalCard()}`;
-  if (view === 'body') return `${transformCard()}${waistCard()}${measuresCard(points)}${methodsCard()}${photosCard()}`;
-  if (view === 'ci') return `${checkinCard()}${weeklyCard(false)}${habitCard()}`;
+  if (view === 'kg') return `${weighCard(points)}${weeksCard()}${goalCard()}${burnCard()}${bookCard(14, 6, 'Cum îți afli menținerea reală', 'corp')}`;
+  if (view === 'body') return `${transformCard()}${absCard()}${waistCard()}${measuresCard(points)}${methodsCard()}${photosCard()}`;
+  if (view === 'ci') return `${checkinCard()}${weeklyCard(false)}${scenarioCard()}${habitCard()}${bookCard(3, 9, 'Forța, pozele și cântarul, citite împreună', 'corp')}`;
   return `${overviewCard(points)}${pmSect('Realizări')}${winsCard()}`;
 }
 

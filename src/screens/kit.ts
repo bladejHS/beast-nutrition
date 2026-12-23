@@ -97,13 +97,14 @@ export function nkDuo(d: string, t: DayTarget, sum: Sum) {
   const glasses = 8;
   const full = Math.min(glasses, (w / (wt || 1)) * glasses);
   const bars = Array.from({ length: glasses }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, full - i)).toFixed(2)}"></i>`).join('');
-  return `<section class="nk-duo">
-    <div class="nk-card nk-donut">
+  const donut = `<div class="nk-card nk-donut">
       <h3>Macronutrienți</h3>
       <div class="nk-dn"><svg viewBox="0 0 60 60" aria-hidden="true"><circle class="trk" cx="30" cy="30" r="24"/>${arcs}</svg>
         <ul>${leg('p', 'Proteine', parts[0]![1])}${leg('c', 'Carbo', parts[1]![1])}${leg('f', 'Grăsimi', parts[2]![1])}</ul></div>
       <button class="nk-sbtn" data-tab="mese">${eaten ? 'Din ce ai mâncat' : 'Planul zilei'}</button>
-    </div>
+    </div>`;
+  return `<section class="nk-duo${s.track === 'none' ? ' one' : ''}">
+    ${s.track === 'none' ? '' : donut}
     <div class="nk-card nk-water">
       <h3>Apă</h3>
       <p><b data-count="nk-w" data-fmt="1" data-to="${(w / 1000).toFixed(1)}">${n1(w / 1000)}</b><small> / ${n1(wt / 1000)} L</small></p>

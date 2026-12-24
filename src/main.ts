@@ -36,6 +36,7 @@ import { autoMenu } from './screens/automenu.ts';
 import { freshFuel, kitchen, syncFuel } from './screens/state.ts';
 import { dayMeals, totals } from './logic/store.ts';
 import { currentDate, followToday, nextAddSlot, todayAction, todayBar, todayHtml } from './screens/today.ts';
+import { reviewBind, reviewTurned } from './screens/dayreview.ts';
 import { homeAction } from './screens/home.ts';
 import { tabHero } from './screens/heroes.ts';
 import { ledSettle } from './screens/led.ts';
@@ -274,7 +275,7 @@ function render() {
   if (swap) viewIn(main, swap.dir, swap.anew);
   if (chart) chartIn(main, chart);
   if (focused) app.querySelector<HTMLElement>(focused)?.focus({ preventScroll: true });
-  if (tab === 'azi') chapterCheck();
+  if (tab === 'azi') { chapterCheck(); reviewBind(); }
   if (tab === 'corp') { bodyBind(); goalBind(); }
   fuelBind(); fastBind(); labsBind(); bookBind();
   ctx.fresh = false;
@@ -331,7 +332,8 @@ document.addEventListener('click', (ev) => {
   if (el.dataset['dockTilt'] != null) { void tiltToggle(); return; }
   if (el.dataset['forceUpdate'] != null) { void forceUpdate(['branded-data']); return; }
   if (isTab(el.dataset['tab'])) { goTab(el, el.dataset['tab']); return; }
-  if (el.matches(DEEPER)) { travel(el, el.classList.contains('backbtn') ? -1 : 1, () => { ctx.fresh = true; act(el); }); return; }
+  // out of a sheet as well: what it opens takes the whole screen
+  if (el.matches(DEEPER)) { if (sheet.contains(el)) close(); travel(el, el.classList.contains('backbtn') ? -1 : 1, () => { ctx.fresh = true; act(el); }); return; }
   act(el);
 });
 // ---- a swipe turns the days of Acasă and of the plan, and the views of a screen
@@ -377,8 +379,8 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close();
 // The plan is checked once the morning gate is behind: its notice would cover the scale, and the weighing asked for
 // there changes the answer anyway.
 const autoPlan = () => !!s.plan && !gateOpen() && planAuto();
-// An app left open overnight must not keep logging on yesterday.
-const wake = () => { if (document.visibilityState !== 'visible') return; const moved = followToday(); if (autoPlan()) return; if (moved) render(); };
+// An app left open overnight must not keep logging on yesterday, and one left open until the evening tells the day.
+const wake = () => { if (document.visibilityState !== 'visible') return; const moved = followToday(); if (autoPlan()) return; if (moved || (tab === 'azi' && reviewTurned())) render(); };
 document.addEventListener('visibilitychange', wake);
 addEventListener('focus', wake);
 

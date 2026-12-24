@@ -34,6 +34,7 @@ import { dayTiles } from './tiles.ts';
 import { ic } from './icons.ts';
 import { still } from './motion.ts';
 import { goalsAction, goalsCard, rulesCard } from './goals.ts';
+import { nextStep, openReview, reviewRow, reviewToday, weekTo } from './dayreview.ts';
 
 let date = '';
 let seen = '';
@@ -177,22 +178,11 @@ function drinkFold(d: string): string {
   return foldRow('dx', 'Dextrină la antrenament', on ? `${dx.g} g în ${n0(dx.ml)} ml apă` : 'Oprită azi', dextrinHtml(tm, d, true));
 }
 
-/** Calories of the finished days of this week against what the plan gave them. Today is never counted half done. */
-function weekBank() {
-  const s = ctx.get();
-  const today = ctx.today();
-  const start = mondayOf(today);
-  let planned = 0, eaten = 0, logged = 0;
-  for (let d = start; d < today; d = addDays(d, 1)) {
-    const k = totals(dayMeals(s, d)).kcal;
-    if (k > 0) { planned += dayFuel(d).kcal; eaten += k; logged++; }
-  }
-  return { planned, eaten, logged };
-}
-
-function weekRow(d: string): string {
+/** The mean of this week's finished days against what the plan gave them. Today counts once its review is out (`told`),
+ *  never half done. */
+function weekRow(d: string, told: boolean): string {
   if (d !== ctx.today()) return '';
-  const bank = weekBank();
+  const bank = weekTo(told ? d : addDays(d, -1), mondayOf(d));
   return bank.logged ? `<div class="row"><span><b>Media săptămânii</b><small>${bank.logged} ${bank.logged === 1 ? 'zi încheiată' : 'zile încheiate'}, ținta ${nb(n0(bank.planned / bank.logged), 'kcal')}</small></span><em>${nb(n0(bank.eaten / bank.logged), 'kcal')}</em></div>` : '';
 }
 
@@ -221,36 +211,32 @@ export function todayHtml() {
   const streak = perfect ? perfectStreak() : 0;
   const menu: DaySlot[] = slots.map((x) => ({ key: x.key, i: x.i, time: x.time, title: x.title, tag: x.dish, goal: x.goal, mealDone: !!x.meal?.done, mi: x.mi, planned: x.meal ? x.meal.items.flatMap((it) => { const food = pantry.map.get(it.foodId); return food ? [{ name: food.name, g: it.g }] : []; }) : [], less: !!x.meal && smaller(d, x.meal) }));
   const beads: Bead[] = slots.map((x, i) => ({ i, time: x.time, title: x.title, state: logged[i] ? 'eaten' : i === idx ? 'next' : 'later' }));
-  const now = d === today;
+  const now = d === today, told = now ? reviewToday(idx == null) : '';
   return `${now ? '' : back('Azi', 'data-az="today"')}
   ${homeHero(d, t, sum, { addTo, weighed: s.weights[d] ?? null, kind: dayKind(d, t), meals: beads })}
-  ${perfect ? `<p class="perfd">${ic('check')}<b>Macro perfect</b>${streak > 1 ? `<span>${streak} ${de(streak)}zile la rând</span>` : ''}</p>` : ''}
+  ${perfect && !told ? `<p class="perfd">${ic('check')}<b>Macro perfect</b>${streak > 1 ? `<span>${streak} ${de(streak)}zile la rând</span>` : ''}</p>` : ''}
   ${note ? `<p class="updated">${esc(note)}</p>` : ''}
+  ${now && !told ? reviewRow(d) : ''}
   ${rulesCard(d)}
+  ${told}
   ${mealsMenu(d, menu, idx != null && idx >= 0 ? idx : null, gymOf(d), !s.fuel.plan[d]?.length && !menuComes(d))}
-  ${now && idx == null ? dayDone(d) : ''}
+  ${now ? '' : reviewRow(d)}
   ${yesterday && d >= today && !journal.flat().length ? '<button class="lnk copy" data-az="copy">Copiază mesele de ieri</button>' : ''}
   ${fastChip(d)}
   ${d <= today ? `${dayTiles(d)}${goalsCard(d, t)}` : ''}
-  ${factsOf(d)}
+  ${factsOf(d, !!told)}
   ${now ? `${photoCards(t, sum, addTo)}${road()}${trophyShelf()}` : ''}`;
-}
-
-/** The last meal is eaten: what tomorrow brings. */
-function dayDone(d: string): string {
-  const tomorrow = addDays(d, 1), f = dayFuel(tomorrow), dem = demandOn(tomorrow);
-  return `<button class="row day-done" data-fzday="${tomorrow}"><span><b>Ziua e completă</b><small>Mâine ${dem ? `e o zi ${CARB_LABEL[dem]}: ` : 'ai '}${nb(n0(f.kcal), 'kcal')} și ${nb(n0(f.c), 'g')} de carbohidrați.</small></span><i class="chev"></i></button>`;
 }
 
 /** What else is worth knowing about the day, each in one line that opens. What asks for an answer stands open before it,
  *  under its own title. */
-function factsOf(d: string): string {
+function factsOf(d: string, told: boolean): string {
   const now = d === ctx.today();
   const prefuel = ctx.get().fuel.cycling && fuelWeek(mondayOf(d)).days.find((x) => x.date === d)?.prefuel;
   return `${now ? `${glp1Card(d)}${chalTodayCard()}` : ''}
   ${sect(now ? 'De știut azi' : 'De știut')}
   ${prefuel ? '<p class="hint">Mâine e o zi High carb, așa că azi ai ceva mai mulți carbohidrați.</p>' : ''}${now ? readinessLine(d) : ''}
-  <section class="folds">${now ? weeklyFold() : ''}${drinkFold(d)}${foodTip(d)}${weekRow(d)}</section>`;
+  <section class="folds">${now ? weeklyFold() : ''}${drinkFold(d)}${foodTip(d)}${weekRow(d, told)}</section>`;
 }
 
 /** A food's page, as a sheet. */
@@ -277,7 +263,7 @@ function openNext() {
   ctx.open(`<h2>Ce mănânc acum?</h2>
     <p class="hint">${left >= 0 ? `Mai ai ${nb(n0(left), 'kcal')}, ${nb(n0(Math.max(0, t.p - sum.p)), 'g')} de proteine și ${nb(n0(Math.max(0, t.c - sum.c)), 'g')} de carbohidrați azi.` : `Ești cu ${nb(n0(-left), 'kcal')} peste ținta zilei.`}</p>
     ${nextCard(d, slots, shown, next)}
-    <p class="coach">${esc(dayAdvice(d, t, sum))}</p>`, 'Ce mănânc acum?');
+    <p class="coach">${esc(idx == null ? nextStep() : dayAdvice(d, t, sum))}</p>`, 'Ce mănânc acum?');
 }
 
 /** The slot the + in the bar adds to: the next meal of today, or the first empty one. */
@@ -292,16 +278,22 @@ export function nextAddSlot(): number {
   return (idx != null && idx >= 0 ? slots[idx]?.i : undefined) ?? slots.find((x) => !journal[x.i]!.length)?.i ?? 0;
 }
 
-/** Another day on the same page: the sea finds its level, and the meals come in from the side of that day (main.ts). */
-function toDay(day: string) {
+/** Another day on the same page: the sea finds its level, and the meals come in from the side of that day (main.ts).
+ *  `by`: what was tapped, or a stand-in for it when the day was turned by a swipe. */
+function toDay(day: string, by: HTMLElement) {
   pick = null;
   ctx.close();
   if (day === currentDate()) return;
+  const head = () => document.querySelector('.pm-sec.tabs'), was = head()?.getBoundingClientRect().top;
+  // only today has its review above the meals: read further down than the top, the title of the meals stays where it was
+  const holds = by.closest('.pm-sec.tabs') != null || (document.querySelector('.hm')?.getBoundingClientRect().bottom ?? 0) < 120;
   date = day;
   ctx.render();
+  const now = head();
+  if (!now) return;
+  if (holds && was != null) scrollBy(0, now.getBoundingClientRect().top - was);
   // chosen from under the meals: their title comes back in sight
-  const head = document.querySelector('.pm-sec.tabs');
-  if (head && head.getBoundingClientRect().bottom < 0) head.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' });
+  if (now.getBoundingClientRect().bottom < 0) now.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' });
 }
 
 export function todayAction(el: HTMLElement): boolean {
@@ -309,7 +301,7 @@ export function todayAction(el: HTMLElement): boolean {
   const d = el.dataset;
   if (daysAction(el) || goalsAction(el, currentDate())) return true;
   if (d['fz'] === 'days') { daysSheet(currentDate()); return true; }
-  if (d['fzday']) { toDay(d['fzday']); return true; }
+  if (d['fzday']) { toDay(d['fzday'], el); return true; }
   if (d['add'] != null) { openAdd(currentDate(), Number(d['add'])); return true; }
   if (d['dx']) {
     // the dextrin goes in the meal closest to the training, so the day's carbs show it
@@ -357,7 +349,8 @@ export function todayAction(el: HTMLElement): boolean {
   }
   const a = d['az'];
   if (!a) return false;
-  if (a === 'today') { toDay(ctx.today()); return true; }
+  if (a === 'today') { toDay(ctx.today(), el); return true; }
+  if (a === 'told') { openReview(d['d'] ?? ctx.today()); return true; }
   if (a === 'next') { pick = null; openNext(); return true; }
   // a meal floating on the horizon: the sheet opens on it, with ‹ › to the others
   if (a === 'mopen') { pick = { date: ctx.today(), i: Number(d['m']) }; openNext(); return true; }

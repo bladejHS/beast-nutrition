@@ -41,9 +41,9 @@ export function whenSeen(el: Element, play: () => void) {
 }
 
 /** The blocks whose content draws itself: dots, bars, charts, rows (style.css and screens.css, under `.wait`). */
-const BLOCKS = '.card, .list, .thread, .plate, .stats, .facts, .water, .tiles, .shots, .chart-box, .lc, .road, .four, .medals, .drs, .tline, .flow, .glasses, .takes, .notes, .hub, .pics, .mx';
+const BLOCKS = '.card, .list, .thread, .plate, .stats, .facts, .water, .tiles, .shots, .chart-box, .lc, .road, .four, .medals, .drs, .tline, .flow, .glasses, .takes, .notes, .hub, .pics, .mx, .told-p';
 /** Blocks that set their own pieces down one by one: they do not also rise as a whole. */
-const APART = '.hub, .pics';
+const APART = '.hub, .pics, .told';
 /** A screen has just been opened: its first blocks rise in order, and each block draws itself when it is reached. */
 export function pageIn(main: HTMLElement | null) {
   if (!main || still()) return;
@@ -61,11 +61,11 @@ export function pageIn(main: HTMLElement | null) {
 let read = 0;
 /** How far down the open screen has been read (called on scroll). */
 export const readTo = () => { read = Math.max(read, scrollY + innerHeight); };
-/** The screen was drawn again before its lower part was reached: what is still unread keeps its entrance. Returns the
- *  test for the numbers and bars that keep theirs (app.ts afterRender). */
+/** The screen was drawn again before its lower part was reached: what is still unread keeps its entrance, and what was
+ *  not there before (`data-new`) gets one. Returns the test for the numbers and bars that keep theirs (app.ts afterRender). */
 export function drawUnread(main: HTMLElement | null): (el: Element) => boolean {
   if (!main || still()) return () => false;
-  const low = [...main.querySelectorAll<HTMLElement>(`${BLOCKS}, [data-count], [data-bar], [data-ring]`)].filter((el) => el.getBoundingClientRect().top + scrollY > read);
+  const low = [...main.querySelectorAll<HTMLElement>(`${BLOCKS}, [data-count], [data-bar], [data-ring]`)].filter((el) => el.getBoundingClientRect().top + scrollY > read || el.closest('[data-new]') != null);
   for (const el of low) if (el.matches(BLOCKS)) drawIn(el);
   const kept = new Set<Element>(low);
   return (el) => kept.has(el);

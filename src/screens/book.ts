@@ -32,6 +32,8 @@ let from: Origin | null = null;
 /** Read from the phone the first time it is asked for, not at every start. */
 let held: BookPack | null | undefined;
 const pack = (): BookPack | null => (held === undefined ? (held = savedPack()) : held);
+/** Unlocked on this phone: its pages can be linked to. */
+export const bookOpen = (): boolean => pack() != null;
 
 export function bookHome(): void { at = { k: 'list' }; from = null; }
 

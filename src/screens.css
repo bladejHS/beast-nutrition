@@ -25,7 +25,12 @@ i.p { background: var(--p); } i.c { background: var(--c); } i.f { background: va
 /* a small glass */
 .cup { position: relative; flex: none; display: block; width: 26px; height: 32px; background: var(--film-2); overflow: hidden; clip-path: polygon(0 0, 100% 0, 84% 93%, 78% 100%, 22% 100%, 16% 93%); }
 .cup > u { position: absolute; inset: 0; background: linear-gradient(#7749b6, var(--plum)); transform-origin: bottom; transition: transform .7s var(--out); }
+.cup.p > u { background: linear-gradient(#f190a0, var(--p) 45%, #a63e50); }
+.cup.c > u { background: linear-gradient(#dfae4b, var(--c) 45%, #94681a); }
+.cup.f > u { background: linear-gradient(#7fb072, var(--f) 45%, #3b6532); }
 .cup.w > u { background: linear-gradient(#7fb7e4, var(--w) 40%, #3f7db0); }
+/* the colour of `i.p`, `i.c` and `i.f` is for the dots: a glass stays pale above what it holds */
+.cup:is(.p, .c, .f) { background: var(--film-2); }
 /* a round glass: a goal that fills */
 .orb { position: relative; isolation: isolate; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--film-2); overflow: hidden; color: var(--ivory); }
 .orb > u { position: absolute; z-index: -1; inset: 0; background: linear-gradient(#7749b6, var(--plum)); transform-origin: bottom; transition: transform .8s var(--out); }
@@ -180,8 +185,35 @@ button.hm-n:active { opacity: .7; }
 .kn-c { margin: 4px -14px; padding: 2px 14px 16px; border-radius: 28px; background: linear-gradient(rgba(130, 75, 201, .17), rgba(130, 75, 201, .05)), var(--plate); box-shadow: inset 0 0 0 1px rgba(239, 237, 244, .07); }
 .kn-c > header + footer { margin-top: -10px; }
 .kn-c .course { margin-top: -2px; font: 600 25px/1.14 var(--serif); letter-spacing: -.01em; }
-.day-done { margin-top: 6px; border-top: 1px solid var(--line); }
 .lnk.copy { margin-top: 6px; }
+
+/* ---- the day told back (screens/dayreview.ts): each line is a glass with the book's amount marked on it ---- */
+.told { scroll-margin-top: calc(var(--top) + 80px); }
+.told-p.told-p { margin-top: 28px; }
+.told-p > ul { margin-top: 4px; }
+.told-p li { display: flex; gap: 16px; padding: 12px 0; }
+.told-p li b { display: block; font-weight: 500; line-height: 1.35; }
+.told-p li p { margin: 3px 0 0; color: var(--dust); font-size: 15px; line-height: 1.45; }
+.told-p .cup { width: 34px; height: 43px; margin-top: 3px; }
+.told-p .cup::after { content: ''; position: absolute; inset: auto 0 72%; border-top: 1.5px dashed var(--ivory); opacity: .8; }
+.told-p.recs .dish b { font-weight: 500; }
+.told-p.recs .dish em { white-space: nowrap; }
+.told-p.recs .dish small { font-size: 15px; line-height: 1.45; }
+.told-p.recs .dish .lnk { grid-area: 3 / 1 / auto / -1; justify-self: start; }
+.told-p .hint { margin: 6px 0 0; }
+.told > .list { margin-top: 20px; }
+.hint.told-s { margin-top: 14px; color: var(--ash); font-size: 14px; }
+.hm + .told-r { margin-top: 28px; }
+/* the page of the book a rule comes from; easy to hit without standing out of its line */
+.pg { position: relative; white-space: nowrap; font-variant-numeric: tabular-nums; }
+button.pg { text-decoration: underline; text-decoration-color: var(--line-2); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+button.pg::after { content: ''; position: absolute; inset: -11px -10px; }
+button.pg:active { opacity: .6; }
+/* reached, a part sets its lines down one after the other, and each glass is poured as its line lands */
+.wait.told-p:not(.seen) > :is(h3, .hint, .dish), .wait.told-p:not(.seen) li { opacity: 0; }
+.told.in > .pm-sec, .seen.told-p > :is(h3, .hint) { animation: rise .6s var(--out) both; }
+.seen.told-p > .dish, .seen.told-p li { animation: rise .6s calc(.06s + var(--k) * 90ms) var(--out) both; }
+.told-p li:nth-child(1) u { transition-delay: .15s; } .told-p li:nth-child(2) u { transition-delay: .24s; } .told-p li:nth-child(3) u { transition-delay: .33s; }
 
 /* water and weight */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 36px; }
@@ -424,7 +456,6 @@ button.tl:active { scale: .975; transition-duration: .12s; }
 .mdist b small { font: 400 13px/1 var(--sans); color: var(--dust); }
 .mdist .cup { width: 44px; height: 54px; }
 .mdist span { color: var(--dust); font-size: 14px; }
-.cup.c > u { background: linear-gradient(#dfae4b, var(--c) 45%, #94681a); }
 /* the three kinds of day, as three glasses */
 .glasses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 26px 0 18px; text-align: center; }
 .glasses > div { display: grid; justify-items: center; }

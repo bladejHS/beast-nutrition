@@ -7,6 +7,7 @@ import { dayMeals, totals } from '../logic/store.ts';
 import { tiers } from '../logic/tiers.ts';
 import { bookCard } from './book.ts';
 import { fishDaysOf } from './goals.ts';
+import { ic, type IconName } from './icons.ts';
 import { haptic } from './motion.ts';
 import { orb, sect } from './parts.ts';
 
@@ -28,8 +29,9 @@ function saveTicks(today: string, ids: Set<string>) {
   try { localStorage.setItem(TICKS, JSON.stringify({ date: today, ids: [...ids] })); } catch { /* storage full: the tick lives until reload */ }
 }
 
-
 const STACK_IDS = ['creatine', 'caffeine', 'whey'];
+/** Ticked by the last tap: only its glass plays the tick, not every one at every redraw. */
+let justTaken = '';
 /** Ticked today, and how many there are. */
 export function suplCount(): [number, number] { const d = ticks(ctx.today()); return [STACK_IDS.filter((x) => d.has(x)).length, STACK_IDS.length]; }
 
@@ -39,12 +41,13 @@ function stackHtml(): string {
   const done = ticks(today);
   const kg = latestKg();
   const mg = caffeineMg(kg);
-  const rows: Array<{ id: string; time: string; what: string; how: string }> = [
-    { id: 'creatine', time: 'Zilnic', what: 'Creatină monohidrat', how: '3–5 g, la orice oră' },
-    { id: 'caffeine', time: 'Cu o oră înainte de antrenament', what: 'Cafeină', how: `${mg} mg (3 mg pe kg); nu după-amiaza târziu, ca să nu-ți strice somnul` },
-    { id: 'whey', time: 'Când îți lipsește proteina', what: 'Pudră proteică', how: '20–30 g; contează doar totalul zilei' },
+  const rows: Array<{ id: string; art: IconName; time: string; what: string; how: string }> = [
+    { id: 'creatine', art: 'scoop', time: 'Zilnic', what: 'Creatină monohidrat', how: '3–5 g, la orice oră' },
+    { id: 'caffeine', art: 'coffee', time: 'Cu o oră înainte de antrenament', what: 'Cafeină', how: `${mg} mg (3 mg pe kg); nu după-amiaza târziu, ca să nu-ți strice somnul` },
+    { id: 'whey', art: 'shaker', time: 'Când îți lipsește proteina', what: 'Pudră proteică', how: '20–30 g; contează doar totalul zilei' },
   ];
-  return `<div class="takes">${rows.map((r) => `<button data-sp-tick="${r.id}" aria-pressed="${done.has(r.id)}">${orb(`sp-${r.id}`, 0, done.has(r.id))}<span><b>${r.what}</b><small>${esc(r.how)}</small><small>${r.time}</small></span></button>`).join('')}</div>
+  const glass = (id: string, art: IconName) => { const on = done.has(id); return `<span class="pl${on && id === justTaken ? ' just' : ''}">${orb(`sp-${id}`, 0, on, ic(art))}${on ? `<i class="ok">${ic('check')}</i>` : ''}</span>`; };
+  return `<div class="takes">${rows.map((r) => `<button data-sp-tick="${r.id}" aria-pressed="${done.has(r.id)}">${glass(r.id, r.art)}<span><b>${r.what}</b><small>${esc(r.how)}</small><small>${r.time}</small></span></button>`).join('')}</div>
     <p class="hint">Atinge ce ai luat. Lista se golește la miezul nopții.</p>
     <section class="card"><h2>De ce acestea</h2><p>Creatina și cafeina au cele mai multe dovezi pentru antrenament, iar pudra proteică te ajută să atingi proteina cu calorii puține. Niciuna nu arde grăsime; ce face slăbitul e deficitul.</p><p class="hint">Cafeina: 3–6 mg pe kg. Aici e partea de jos, pentru ${Math.round(kg)} kg, cel mult ${CAFFEINE_DAY_MAX} mg pe zi în total, cu tot cu cafea. Pornește cu mai puțin dacă ești sensibil.</p></section>`;
 }
@@ -94,9 +97,10 @@ export function suplAction(el: HTMLElement): boolean {
   if (d['spTick']) {
     const today = ctx.today();
     const t = ticks(today);
-    if (t.has(d['spTick'])) { t.delete(d['spTick']); haptic('light'); } else { t.add(d['spTick']); haptic('success'); }
+    if (t.has(d['spTick'])) { t.delete(d['spTick']); haptic('light'); } else { t.add(d['spTick']); justTaken = d['spTick']; haptic('success'); }
     saveTicks(today, t);
     ctx.render();
+    justTaken = '';
     return true;
   }
   return false;

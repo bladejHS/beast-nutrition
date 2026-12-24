@@ -1,10 +1,10 @@
 /* Provocări 0 Zahăr / 0 Fast-food / 0 Junk food (2026-11-30). Their screen under Setări (tab 'chal') and a small card on
    Acasă while a round runs, with the two answers for today. Logic in logic/challenge.ts. */
-import { ctx, dayLong, dayShort, esc } from '../app.ts';
+import { ctx, dayLong, de, esc } from '../app.ts';
 import { activeChal, CHAL_INFO, CHAL_KINDS, CHAL_LENGTHS, chalBest, chalView, markChal, startChal, unmarkChal, type Chal, type ChalKind } from '../logic/challenge.ts';
-import { back, orb } from './parts.ts';
+import { back, leadIn, orb, sect } from './parts.ts';
 import { doseCal } from './pepviz.ts';
-import { ic } from './icons.ts';
+import { ic, type IconName } from './icons.ts';
 
 const list = (): Chal[] => (ctx.get().challenges ??= []);
 const pick: Partial<Record<ChalKind, number>> = {};
@@ -13,7 +13,7 @@ const pick: Partial<Record<ChalKind, number>> = {};
 function grid(c: Chal, today: string): string {
   const v = chalView(c, today);
   const cells = v.dates.map((d, i) => ({ label: String(i + 1), cls: `${c.marks[d] === 'clean' ? 'on' : d < today ? 'miss' : d > today ? 'fut' : ''}${d === today ? ' now' : ''}`, title: dayLong(d) }));
-  return doseCal(Array.from({ length: Math.ceil(cells.length / 7) }, (_, k) => cells.slice(k * 7, k * 7 + 7)), { name: `${v.clean} zile curate din ${c.days}`, head: false });
+  return doseCal(Array.from({ length: Math.ceil(cells.length / 7) }, (_, k) => cells.slice(k * 7, k * 7 + 7)), { name: `${days(v.clean)} curate din ${c.days}`, head: false });
 }
 
 function answer(c: Chal, d: string, label: string): string {
@@ -28,34 +28,41 @@ function running(c: Chal, today: string): string {
   const open = v.open[0];
   const ask = open ? answer(c, open, dayLong(open).replace(/^./, (x) => x.toUpperCase()))
     : v.todayMark ? `<p>Azi e notată ca zi curată. ${left ? `Mai ai ${left} ${left === 1 ? 'zi' : 'zile'}.` : ''}</p>` : answer(c, today, 'Azi');
-  return `<p class="big"><b data-count="ch-${c.id}" data-to="${v.clean}">${v.clean}</b>din ${c.days} zile curate</p>${grid(c, today)}${ask}
-    <div class="btns">${!open && v.todayMark ? `<button class="ghost" data-ch="undo" data-v="${c.id}" data-d="${today}">Șterge răspunsul de azi</button>` : ''}<button class="ghost" data-ch="stop" data-v="${c.id}">Oprește provocarea</button></div>`;
+  return `<p class="big"><b data-count="ch-${c.id}" data-to="${v.clean}">${v.clean}</b>din ${days(c.days)} curate</p>${grid(c, today)}${ask}
+    ${!open && v.todayMark ? `<button class="lnk" data-ch="undo" data-v="${c.id}" data-d="${today}">Șterge răspunsul de azi</button>` : ''}`;
 }
 
-function card(kind: ChalKind, today: string): string {
-  const info = CHAL_INFO[kind];
-  const c = activeChal(list(), kind);
-  const last = list().filter((x) => x.kind === kind && x.result).at(-1);
-  const { best, wins } = chalBest(list(), kind);
-  const sel = pick[kind] ?? 21;
-  const days = (n: number) => `${n} ${n < 20 ? 'zile' : 'de zile'}`;
-  const body = c ? running(c, today) : `
-    ${last?.result === 'won' ? `<p>Ai câștigat ${days(last.days)} fără ${esc(info.what)}.</p>` : last?.result === 'lost' ? `<p>Runda de ${days(last.days)} s-a oprit în ziua ${chalView(last, today).dates.indexOf(last.end ?? '') + 1}. Pornești din nou când vrei.</p>` : ''}
-    <div class="seg">${CHAL_LENGTHS.map((n) => `<button data-ch="len" data-k="${kind}" data-v="${n}" class="${sel === n ? 'on' : ''}" aria-pressed="${sel === n}">${n} zile</button>`).join('')}</div>
-    <button class="primary wide" data-ch="start" data-k="${kind}">Pornesc de azi, ${days(sel)}</button>`;
+const ART: Record<ChalKind, IconName> = { sugar: 'cube', fastfood: 'burger', junk: 'crisps' };
+const days = (n: number) => `${n} ${de(n)}zile`;
+
+function rules(kind: ChalKind): string {
   const items = (l: string[], ok: boolean) => l.map((t) => `<li class="${ok ? 'yes' : 'no'}">${ic(ok ? 'check' : 'close')}<span>${esc(t)}</span></li>`).join('');
-  return `<section class="card"><h2>${esc(info.name)}</h2>
-    ${wins ? `<p class="hint">${wins === 1 ? 'Câștigată o dată' : `Câștigată de ${wins} ori`}, cea mai lungă de ${best} zile.</p>` : ''}
-    ${body}
-    <details class="sub"><summary>Ce nu ai voie și ce e în regulă</summary>
-      <ul class="yesno">${items(info.no, false)}${items(info.ok, true)}</ul></details>
-  </section>`;
+  return `<ul class="yesno">${items(CHAL_INFO[kind].no, false)}${items(CHAL_INFO[kind].ok, true)}</ul>`;
+}
+
+/** A round under way, open on the page. */
+const underWay = (c: Chal, today: string) => `<section class="card"><h2>${esc(CHAL_INFO[c.kind].name)}</h2>${running(c, today)}
+    <div class="list"><details class="sub" data-keep="ch-${c.kind}"><summary>Ce nu ai voie și ce e în regulă</summary>${rules(c.kind)}</details>
+    <button class="row" data-ch="stop" data-v="${c.id}"><span><b>Oprește provocarea</b></span></button></div></section>`;
+
+/** One that can be started: a row, with the choice of days and the rules inside it. */
+function ready(kind: ChalKind, today: string): string {
+  const info = CHAL_INFO[kind], sel = pick[kind] ?? 21;
+  const last = list().filter((x) => x.kind === kind && x.result).at(-1), { best, wins } = chalBest(list(), kind);
+  const told = last?.result === 'lost' ? `Oprită în ziua ${chalView(last, today).dates.indexOf(last.end ?? '') + 1} din ${last.days}`
+    : wins ? `Câștigată${wins > 1 ? ` de ${wins} ori` : ''}, ${days(best)}` : `${CHAL_LENGTHS.slice(0, -1).join(', ')} sau ${days(CHAL_LENGTHS.at(-1) ?? 28)}`;
+  return `<details class="card" data-keep="ch-${kind}"><summary>${leadIn(ic(ART[kind]))}<span><b>${esc(info.name)}</b><small>${told}</small></span></summary>
+    <div class="seg">${CHAL_LENGTHS.map((n) => `<button data-ch="len" data-k="${kind}" data-v="${n}" class="${sel === n ? 'on' : ''}" aria-pressed="${sel === n}">${n} zile</button>`).join('')}</div>
+    <button class="primary wide" data-ch="start" data-k="${kind}">Pornesc de azi, ${days(sel)}</button>
+    ${rules(kind)}</details>`;
 }
 
 export function chalHtml(): string {
   const today = ctx.today();
+  const on = CHAL_KINDS.flatMap((k) => activeChal(list(), k) ?? []), idle = CHAL_KINDS.filter((k) => !on.some((c) => c.kind === k));
   return `${back()}
-    ${CHAL_KINDS.map((k) => card(k, today)).join('')}
+    ${on.map((c) => underWay(c, today)).join('')}
+    ${idle.length ? `${sect(on.length ? 'Pornește încă una' : 'Alege o provocare')}<div class="list">${idle.map((k) => ready(k, today)).join('')}</div>` : ''}
     <p class="hint">Zero înseamnă zero: o zi în care ai cedat oprește runda. Răspunzi tu în fiecare zi; o zi fără răspuns nu se socotește curată.</p>`;
 }
 
@@ -64,12 +71,13 @@ export function chalTodayCard(): string {
   const today = ctx.today();
   const runs = CHAL_KINDS.map((k) => activeChal(list(), k)).filter((c): c is Chal => !!c);
   if (!runs.length) return '';
-  return `<section class="card goals chals"><h2>Provocări</h2><ul>${runs.map((c) => {
+  return `<header class="pm-sec"><h2>Provocări</h2><button class="lnk" data-tab="chal">Deschide</button></header>
+  <ul class="list runs">${runs.map((c) => {
     const v = chalView(c, today); const d = v.open[0] ?? (v.todayMark ? null : today);
-    return `<li>${orb(`cht-${c.id}`, v.clean / c.days, false, `<b>${v.clean}</b>`)}<span><b>${esc(CHAL_INFO[c.kind].name)}</b><small>${v.clean} din ${c.days} zile curate${d ? '' : ', azi e bifată'}</small></span>${d
-      ? `<div class="acts"><button class="ghost" data-ch="clean" data-v="${c.id}" data-d="${d}" aria-label="Zi curată${d !== today ? `, ${esc(dayLong(d))}` : ''}">${d === today ? 'Curat azi' : `Curat ${dayShort(d)}`}</button><button class="ghost" data-ch="slip" data-v="${c.id}" data-d="${d}">Am cedat</button></div>`
+    return `<li>${orb(`cht-${c.id}`, v.clean / c.days, false, `<b>${v.clean}</b>`)}<span><b>${esc(CHAL_INFO[c.kind].name)}</b><small>${v.clean} din ${days(c.days)} curate${d ? '' : ', azi e bifată'}</small></span>${d
+      ? `<div class="btns"><button class="ghost" data-ch="clean" data-v="${c.id}" data-d="${d}" aria-label="Zi curată${d !== today ? `, ${esc(dayLong(d))}` : ''}">Curat ${d === today ? 'azi' : esc(dayLong(d).split(',')[0] ?? '')}</button><button class="ghost" data-ch="slip" data-v="${c.id}" data-d="${d}">Am cedat</button></div>`
       : ''}</li>`;
-  }).join('')}</ul><button class="lnk" data-tab="chal">Toate provocările</button></section>`;
+  }).join('')}</ul>`;
 }
 
 export function chalAction(el: HTMLElement): boolean {
@@ -93,7 +101,7 @@ export function chalAction(el: HTMLElement): boolean {
     ctx.commit(); ctx.render();
     const name = CHAL_INFO[c.kind].name;
     const undo = () => { unmarkChal(c, d); ctx.commit(); ctx.render(); };
-    if (c.result === 'won') ctx.toast(`${name}: ${c.days} de zile curate. Ai câștigat!`, undo);
+    if (c.result === 'won') ctx.toast(`${name}: ${days(c.days)} curate. Ai câștigat!`, undo);
     else if (c.result === 'lost') ctx.toast(`${name}: runda s-a oprit. Pornești alta când vrei.`, undo);
     else ctx.toast(`Zi curată: ${chalView(c, today).clean} din ${c.days}.`, undo);
     return true;

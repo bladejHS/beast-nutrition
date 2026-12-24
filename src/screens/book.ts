@@ -37,11 +37,10 @@ export function bookHome(): void { at = { k: 'list' }; from = null; }
 
 const sections = (n: number) => (n === 1 ? 'o secțiune' : n % 100 > 0 && n % 100 < 20 ? `${n} secțiuni` : `${n} de secțiuni`);
 
-/** The state of the book in one line, for Setări. */
-export function bookLine(): string {
+/** The state of the book in a few words, for its photo in Setări. */
+export function bookShort(): string {
   const p = pack();
-  if (!p) return 'Încuiată. Se deschide o singură dată, cu codul tău';
-  return `Nutriția din carte, punct cu punct: ai deschis ${seenAll(p)} din ${sections(sectionsOf(p))}`;
+  return p ? `${seenAll(p)} din ${sections(sectionsOf(p))}` : 'Se deschide cu cod';
 }
 
 /** A pack published since the last opening replaces the one on the phone. */
@@ -146,7 +145,7 @@ function listHtml(p: BookPack): string {
   <div id="bk-hits">${hitsHtml(p)}</div>
   <div id="bk-list" ${query.trim().length >= 2 ? 'hidden' : ''}>
     ${main ? `<button class="bk-top" data-bk="ch:${main.n}">${thumb(main.n)}<span><b>${esc(main.t)}</b><small>${progress(main).text}</small>${progress(main).bar}</span></button>` : ''}
-    <div class="bk-rows">${rest.map(chapterRow).join('')}</div>
+    <div class="list">${rest.map(chapterRow).join('')}</div>
     <button class="ghost wide" data-bk="forget">Șterge cartea de pe acest telefon</button>
   </div>`;
 }
@@ -211,7 +210,7 @@ function chapterHtml(p: BookPack, n: number, openAt: number | null): string {
   return `${from ? back(ORIGIN[from][0], ORIGIN[from][1]) : back('Cartea', 'data-bk="list"')}
   ${c.sections.length > 1 ? `<header class="pm-sec"><h2>${sections(c.sections.length).replace(/^o /, 'O ')}</h2><button class="lnk" data-bk="all">Deschide tot</button></header>` : ''}
   <div class="folds bk-secs">${c.sections.map(section).join('')}</div>
-  ${others.length ? `${sect('Citește mai departe')}<div class="bk-rows">${others.map(chapterRow).join('')}</div>` : ''}`;
+  ${others.length ? `${sect('Citește mai departe')}<div class="list">${others.map(chapterRow).join('')}</div>` : ''}`;
 }
 
 export function bookHtml(): string {

@@ -2,14 +2,16 @@
    a poster, the body's transformation, and a title card when the diet enters a new chapter (deficit, diet break,
    maintenance, reverse). The liquid of Acasă rises behind them. Decoration over facts the app already has; with
    reduced motion they simply appear. Nothing here changes a number of the plan. */
-import { afterRender, ctx, esc, n0, n1 } from '../app.ts';
+import { afterRender, ctx, de, esc, n0, n1 } from '../app.ts';
 import { haptic, still } from './motion.ts';
+import { estimateBf } from '../logic/auto.ts';
 import { isBreakWeek, type DayTarget } from '../logic/calc.ts';
 import { addDays } from '../logic/review.ts';
 import { dayMeals, totals } from '../logic/store.ts';
 import { runOf } from '../logic/habits.ts';
 import { onTarget } from '../logic/target.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
+import { bodyFigure } from './bodyshape.ts';
 import { glassBind, glassFrom, glassHtml } from './glass.ts';
 import { photo } from './hero.ts';
 import { orb, sect } from './parts.ts';
@@ -115,7 +117,7 @@ export function perfectCheck(d: string, sum: { kcal: number; p: number }, t: Day
   keep('bn:perfect', d);
   window.setTimeout(() => {
     const n = perfectStreak();
-    ceremony({ kicker: n > 1 ? `${n} zile perfecte la rând` : 'Ziua e închisă', title: 'Macro perfect', word: `${n0(sum.kcal)} din ${n0(t.kcal)} kcal, proteinele atinse. Exact cum cere planul.`, mark: PLATE });
+    ceremony({ kicker: n > 1 ? `${n} ${de(n)}zile perfecte la rând` : 'Ziua e închisă', title: 'Macro perfect', word: `${n0(sum.kcal)} din ${n0(t.kcal)} kcal, proteinele atinse. Exact cum cere planul.`, mark: PLATE });
   }, 700);
 }
 
@@ -168,7 +170,7 @@ function trophyPoster(k: number): PosterData {
   const at = trophyDay(k);
   return {
     big: `−${k}`, unit: 'kg', word: 'de la prima cântărire',
-    facts: [['La început', `${kg1(startKg() ?? 0)} kg`], ['La trofeu', `${kg1(at.kg)} kg`], ['Timp', at.days === 1 ? 'o zi' : `${at.days} ${at.days % 100 > 0 && at.days % 100 < 20 ? 'zile' : 'de zile'}`]],
+    facts: [['La început', `${kg1(startKg() ?? 0)} kg`], ['La trofeu', `${kg1(at.kg)} kg`], ['Timp', at.days === 1 ? 'o zi' : `${at.days} ${de(at.days)}zile`]],
     date: new Date(`${at.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }),
   };
 }
@@ -231,18 +233,12 @@ export function weighReveal(kg: number, beforeTrend: number | null, after: () =>
 
 /* ---------- the body's transformation (Corp) ---------- */
 
-/** A front silhouette: the shoulders stay, the belly, the waist and the limbs slim as `b` (1 at the start, 0 at the
- *  goal) falls. */
-function figure(b: number, cls: string): string {
-  const sh = 27, chest = 22 + 6 * b, waist = 13 + 15 * b, hip = 17 + 10 * b, arm = 5 + 3 * b, leg = 7.5 + 4 * b;
-  const torso = `M${50 - sh} 42 Q50 34 ${50 + sh} 42 Q${50 + chest + 2} 60 ${50 + waist} 84 Q${50 + hip + 3} 100 ${50 + hip} 112 L${50 - hip} 112 Q${50 - hip - 3} 100 ${50 - waist} 84 Q${50 - chest - 2} 60 ${50 - sh} 42 Z`;
-  const armL = `M${50 - sh} 44 q${-arm - 2} 22 ${-arm + 1} 58`, armR = `M${50 + sh} 44 q${arm + 2} 22 ${arm - 1} 58`;
-  const legX = Math.max(leg / 2 + 1, hip - leg / 2 - 1);
-  return `<svg viewBox="0 0 100 184" class="fig ${cls}" aria-hidden="true">
-    <circle cx="50" cy="20" r="11"/><path d="M45 30h10v8H45z"/><path d="${torso}"/>
-    <path class="limb" d="${armL}" stroke-width="${(arm * 2).toFixed(1)}"/><path class="limb" d="${armR}" stroke-width="${(arm * 2).toFixed(1)}"/>
-    <path class="limb" d="M${50 - legX} 110 L${50 - legX - 1} 176" stroke-width="${(leg * 2).toFixed(1)}"/><path class="limb" d="M${50 + legX} 110 L${50 + legX + 1} 176" stroke-width="${(leg * 2).toFixed(1)}"/>
-  </svg>`;
+/** The body of the fat guide at the fat estimated for a weight, so the three stand for the same person. */
+function figure(kg: number, cls: string): string {
+  const { profile, plan } = ctx.get();
+  if (!profile) return '';
+  const from = plan?.origin ?? { kg: trendNow() ?? kg, bf: profile.bf };
+  return `<svg viewBox="18 0 164 370" class="bfig fig ${cls}" aria-hidden="true">${bodyFigure(profile.sex, Math.round(estimateBf(from, kg)), `tr-${cls}`)}</svg>`;
 }
 
 export function transformCard(): string {
@@ -259,11 +255,11 @@ export function transformCard(): string {
   const name = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
   return `<section class="trans">${sect('Transformarea', `${n0((1 - b) * 100)}% din drum`)}
     <div class="figs">
-      <div>${figure(1, 'was')}<b>${kg1(start)}</b><span>Start</span></div>
-      <div>${figure(b, 'is')}<b>${kg1(now)}</b><span>Acum</span></div>
-      <div>${figure(0, 'goal')}<b>${kg1(goal)}</b><span>Ținta</span></div>
+      <div>${figure(start, 'was')}<b>${kg1(start)}</b><span>Start</span></div>
+      <div>${figure(now, 'is')}<b>${kg1(now)}</b><span>Acum</span></div>
+      <div>${figure(goal, 'goal')}<b>${kg1(goal)}</b><span>Ținta</span></div>
     </div>
-    <p class="hint">Silueta urmează tendința greutății, nu cântarul unei singure dimineți.</p>
+    <p class="hint">Siluetele urmează grăsimea estimată din tendința greutății, nu cântarul unei singure dimineți.</p>
     ${avg.length > 1 ? `<details class="sub"><summary>Media fiecărei luni</summary>${avg.map((x) => `<div class="line"><span>${name(x.m)}</span><b>${kg1(x.kg)} kg</b></div>`).reverse().join('')}</details>` : ''}
   </section>`;
 }

@@ -1,6 +1,6 @@
 /* Semaglutide (Wegovy): its screen under Peptide, in four views, and the card on Acasă. See logic/glp1.ts for the rules
    and sources. */
-import { ctx, dayLong, esc, n1 } from '../app.ts';
+import { ctx, dayLong, de, esc, n1 } from '../app.ts';
 import { addDays } from '../logic/review.ts';
 import { doseMl, due, glucoseFeedback, glucoseLevel, LADDER, nextSite, onOrAfter, SITES, titration, units, vialAge, vialLeft, weeklyRate, weeksAtDose, type Glp1, type GlucoseWhen } from '../logic/glp1.ts';
 import { adjustedKg, BASELINE_LABS, labsCovered, phaseOf, phaseStates, PHASE_TITLE, PHASE_WHEN, proteinFloor, rateBandKg, type PhaseId } from '../logic/glp1plan.ts';
@@ -52,7 +52,7 @@ function vialCard(g: Glp1): string {
     <p class="big"><b>${num(units(g.mg, v))}</b>UI pentru ${mg(g.mg)}</p>
     <p class="hint">Concentrația e ${num(Math.round((v.mg / v.ml) * 100) / 100)} mg/ml, deci tragi ${ml3(doseMl(g.mg, v))} ml pe seringa U-100.</p>
     <p class="${left < g.mg ? 'warn' : ''}">În flacon au rămas cam ${num(Math.round(left * 100) / 100)} mg${left >= g.mg ? `, adică ${weeksLeft} ${weeksLeft === 1 ? 'doză' : 'doze'} de ${mg(g.mg)}` : ': nu mai ajunge pentru doza următoare'}.</p>
-    ${age > 28 ? `<p class="warn">Flaconul e amestecat de ${age} zile. Stabilitatea după reconstituire nu e garantată de producător pentru atât timp, iar fiecare înțepare în dop e un risc de contaminare.</p>` : `<p class="hint">Amestecat de ${age} ${age === 1 ? 'zi' : 'zile'}.</p>`}
+    ${age > 28 ? `<p class="warn">Flaconul e amestecat de ${age} ${de(age)}zile. Stabilitatea după reconstituire nu e garantată de producător pentru atât timp, iar fiecare înțepare în dop e un risc de contaminare.</p>` : `<p class="hint">Amestecat de ${age} ${age === 1 ? 'zi' : `${de(age)}zile`}.</p>`}
     <table class="tbl"><thead><tr><th>Doza</th><th>UI</th><th>ml</th></tr></thead><tbody>${LADDER.map((x) => `<tr class="${x === g.mg ? 'now' : ''}"><td>${mg(x)}</td><td>${num(units(x, v))}</td><td>${ml3(doseMl(x, v))}</td></tr>`).join('')}</tbody></table>
     <p class="hint">Seringa U-100: 100 UI = 1 ml, deci 1 UI = 0,01 ml. Doar seringi U-100; o seringă U-40 dă altă doză.</p></section>
   <section class="card"><h2>Ce ai în flacon</h2>
@@ -77,7 +77,7 @@ function dueText(g: Glp1, today: string): { title: string; text: string; act: bo
     case 'late': return { title: `Ai sărit doza de ${esc(dayLong(d.missed))}`, text: `Următoarea e peste mai mult de 2 zile, așa că o faci acum, ${mg(g.mg)}${g.vial ? `, adică ${draw(g, g.mg)}` : ''}. Apoi revii la ziua obișnuită, la cel puțin 3 zile distanță.`, act: true };
     case 'skip': return { title: 'Sari doza ratată', text: `Doza de ${esc(dayLong(d.missed))} nu se mai face: următoarea e ${esc(dayLong(d.next))}, la mai puțin de 2 zile. Nu dubla niciodată doza.`, act: false };
     case 'restart': return { title: 'Peste 2 săptămâni fără doză', text: 'Nu reîncepe singur de la doza de acum: medicul decide de la ce treaptă repornești, de obicei mai jos, ca să nu revină greața.', act: true };
-    case 'upcoming': return { title: `Următoarea injecție: ${esc(dayLong(d.date))}`, text: `${d.days === 1 ? 'Mâine' : `Peste ${d.days} zile`}, ${mg(g.mg)}${g.vial ? `: ${draw(g, g.mg)}` : ''}.`, act: false };
+    case 'upcoming': return { title: `Următoarea injecție: ${esc(dayLong(d.date))}`, text: `${d.days === 1 ? 'Mâine' : `Peste ${d.days} ${de(d.days)}zile`}, ${mg(g.mg)}${g.vial ? `: ${draw(g, g.mg)}` : ''}.`, act: false };
     default: return { title: '', text: '', act: false };
   }
 }
@@ -243,7 +243,7 @@ function protoPhases(): { id: PhaseId; items: ProtoItem[] }[] {
         body: 'HbA1c, glicemie, insulină, LDL, HDL, trigliceride, ALT, creatinină, lipază, TSH, vitamina D, B12. Lipaza de la început nu pune diagnostic, dar e valoarea față de care se citește una viitoare. Se repetă la 3 luni.',
         act: covered >= BASELINE_LABS.length - 2 ? undefined : 'labs' },
       { ok: weighs >= 7 && waist, title: 'Măsurătorile de referință',
-        body: `${weighs >= 7 ? `${weighs} cântăriri notate` : `Doar ${weighs} ${weighs === 1 ? 'cântărire' : 'cântăriri'}: ritmul se citește din media pe 7 zile, nu dintr-o valoare`}. ${waist ? 'Talia e notată.' : 'Notează și talia: pe un deficit cu forță, ea se mișcă atunci când cântarul stă.'} Plus pozele de progres și încărcările de la care pleci.`,
+        body: `${weighs >= 7 ? `${weighs} ${de(weighs)}cântăriri notate` : `Doar ${weighs} ${weighs === 1 ? 'cântărire' : 'cântăriri'}: ritmul se citește din media pe 7 zile, nu dintr-o valoare`}. ${waist ? 'Talia e notată.' : 'Notează și talia: pe un deficit cu forță, ea se mișcă atunci când cântarul stă.'} Plus pozele de progres și încărcările de la care pleci.`,
         act: weighs >= 7 && waist ? undefined : 'body' },
       { ok: !!s.goal, title: 'Ținta finală',
         body: s.goal ? `${String(s.goal.kg).replace('.', ',')} kg. Aplicația oprește deficitul când trendul ajunge acolo.` : 'Fără ea nu există fază de menținere și nici ieșire: slăbitul nu are unde să se termine.',

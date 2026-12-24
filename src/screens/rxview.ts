@@ -4,7 +4,7 @@
    calendar, the sites in rotation, the doses as bars, how the mornings felt with the resting pulse, the weight since
    the start, and the history. The dose, the unit and the rhythm are what the user typed: the app proposes,
    calculates and raises nothing. */
-import { ctx, esc, n1, parseNum } from '../app.ts';
+import { ctx, de, esc, n1, parseNum } from '../app.ts';
 import { addDays } from '../logic/review.ts';
 import { pepValid, RX_SITES, rxDueIn, rxNextSite, rxSince, type Rx } from '../logic/rx.ts';
 import { doseCal, dueOrb, dueLine, liquid, siteMap } from './pepviz.ts';
@@ -23,7 +23,7 @@ let openId = '';
 /** Which peptide the sub-tab shows. */
 export function rxOpen(id: string) { openId = id; }
 const num = (v: number) => String(v).replace('.', ',');
-export const rhythm = (every?: number) => (!every ? 'fără ritm setat' : every === 1 ? 'zilnic' : `la ${every} zile`);
+export const rhythm = (every?: number) => (!every ? 'fără ritm setat' : every === 1 ? 'zilnic' : `la ${every} ${de(every)}zile`);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const current = (): Rx | undefined => (ctx.get().rx ?? []).find((r) => r.id === openId);
 
@@ -96,7 +96,7 @@ export function rxvHtml(): string {
   const since = rxSince(r, today);
   const act = (icon: IconName, label: string, attr: string) => `<button ${attr}><span>${ic(icon)}</span>${label}</button>`;
   return `${back('Peptide', 'data-tab="pept"')}
-    ${photoHero({ photo: 'kit', pos: '50% 38%', kicker: `Din ${shortDate(r.start)}`, title: r.name, big: { v: r.amount, dec: !Number.isInteger(r.amount), unit: r.unit, key: `rv-${r.id}` }, facts: [[rhythm(r.every), 'ritm'], [String(r.log.length), r.log.length === 1 ? 'doză notată' : 'doze notate'], ...(since == null ? [] : [[since === 0 ? 'azi' : since === 1 ? 'ieri' : `acum ${since} zile`, 'ultima'] satisfies [string, string]])] })}
+    ${photoHero({ photo: 'kit', pos: '50% 38%', kicker: `Din ${shortDate(r.start)}`, title: r.name, big: { v: r.amount, dec: !Number.isInteger(r.amount), unit: r.unit, key: `rv-${r.id}` }, facts: [[rhythm(r.every), 'ritm'], [String(r.log.length), r.log.length === 1 ? 'doză notată' : 'doze notate'], ...(since == null ? [] : [[since === 0 ? 'azi' : since === 1 ? 'ieri' : `acum ${since} ${de(since)}zile`, 'ultima'] satisfies [string, string]])] })}
     ${next(r, today)}
     <div class="hm-acts">${act('spark', 'Cum mă simt', 'data-rxv="feel"')}${act('edit', 'Schimbă', 'data-rxv="edit"')}${act(r.on ? 'pause' : 'play', r.on ? 'Pauză' : 'Repornesc', `data-rx="toggle" data-v="${r.id}"`)}${act('bin', 'Șterge', `data-rx="del" data-v="${r.id}"`)}</div>
     ${calendar(r, today)}

@@ -41,7 +41,9 @@ export function whenSeen(el: Element, play: () => void) {
 }
 
 /** The blocks whose content draws itself: dots, bars, charts, rows (style.css and screens.css, under `.wait`). */
-const BLOCKS = '.card, .list, .thread, .plate, .stats, .facts, .water, .tiles, .shots, .chart-box, .lc, .road, .goals, .four, .medals, .drs, .tline, .flow, .glasses, .takes, .notes';
+const BLOCKS = '.card, .list, .thread, .plate, .stats, .facts, .water, .tiles, .shots, .chart-box, .lc, .road, .four, .medals, .drs, .tline, .flow, .glasses, .takes, .notes, .hub, .pics, .mx';
+/** Blocks that set their own pieces down one by one: they do not also rise as a whole. */
+const APART = '.hub, .pics';
 /** A screen has just been opened: its first blocks rise in order, and each block draws itself when it is reached. */
 export function pageIn(main: HTMLElement | null) {
   if (!main || still()) return;
@@ -50,7 +52,7 @@ export function pageIn(main: HTMLElement | null) {
   for (const el of top) {
     if (n > 7 || el.getBoundingClientRect().top > innerHeight) break;
     el.style.setProperty('--i', String(n++));
-    el.classList.add('rise');
+    if (!el.matches(APART)) el.classList.add('rise');
   }
   main.querySelectorAll<HTMLElement>(BLOCKS).forEach(drawIn);
   read = innerHeight;
@@ -107,17 +109,19 @@ function levelFrames(): Keyframe[] {
 let turn = 0;
 /** Changes the screen inside a view transition: the page goes the way the tab was, the photo opens over the old one.
  *  Without one (older phones, reduced motion) the screen simply opens. `tapped`: what was pressed; the picture in it
- *  grows into the photo of the screen it opens. */
-export function glide(paint: () => void, dir: number, tapped: HTMLElement | null = null) {
+ *  grows into the photo of the screen it opens. `home`: on the way back, the picture that screen was opened from, asked
+ *  for after the paint; the photo goes back into it. */
+export function glide(paint: () => void, dir: number, tapped: HTMLElement | null = null, home: () => HTMLElement | null = () => null) {
   if (still() || typeof document.startViewTransition !== 'function' || document.visibilityState !== 'visible') { paint(); return; }
   const root = document.documentElement, mine = ++turn, tile = tapped?.querySelector<HTMLElement>('.bk-ph') ?? null;
   const round = tile ? getComputedStyle(tile).borderRadius : '0px';
+  let nest: HTMLElement | null = null;
   root.dataset['way'] = tile ? 'in' : dir > 0 ? 'next' : dir < 0 ? 'prev' : 'in';
   // a photo already scrolled away has nothing to hand over: it would fly in from above
   const photo = () => document.querySelector<HTMLElement>('#app .ph, #app .liq');
   const away = (el: HTMLElement) => el.getBoundingClientRect().bottom < 80;
-  const old = photo();
-  if (old && (tile || away(old))) old.style.viewTransitionName = 'none';
+  const old = photo(), inView = !!old && !away(old);
+  if (old && (tile || !inView)) old.style.viewTransitionName = 'none';
   if (tile) tile.style.viewTransitionName = 'photo';
   // the words of the top travel apart from the page: left in it, they would sit under the photo until the very end
   const head = () => document.querySelector<HTMLElement>('#app .hero, #app .hm');
@@ -128,8 +132,12 @@ export function glide(paint: () => void, dir: number, tapped: HTMLElement | null
   let same = false;
   const move = document.startViewTransition(async () => {
     paint();
-    const now = photo(), img = now?.querySelector('img') ?? null;
-    if (now && away(now)) now.style.viewTransitionName = 'none';
+    // only into the same picture, and only when it is on the screen
+    const back = inView ? home() : null, box = back?.getBoundingClientRect();
+    if (back && box && back.querySelector('img')?.src === src && box.top > -40 && box.bottom < innerHeight + 40) nest = back;
+    const top = photo(), now = nest ?? top, img = now?.querySelector('img') ?? null;
+    if (top && (nest || away(top))) top.style.viewTransitionName = 'none';
+    if (nest) { nest.style.viewTransitionName = 'photo'; root.dataset['way'] = 'in'; }
     is = head();
     if (is) is.style.viewTransitionName = 'head-new';
     same = !!img && img.src === src;
@@ -138,13 +146,23 @@ export function glide(paint: () => void, dir: number, tapped: HTMLElement | null
   });
   move.ready.then(() => {
     if (mine !== turn || !photo()) return;
-    if (tile) {
+    if (nest) {
+      root.animate([{ borderRadius: '0px' }, { borderRadius: getComputedStyle(nest).borderRadius }], { duration: 560, pseudoElement: '::view-transition-image-pair(photo)', easing: OUT });
+      root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, pseudoElement: '::view-transition-new(photo)', easing: 'linear' });
+    } else if (tile) {
       root.animate([{ borderRadius: round }, { borderRadius: '0px' }], { duration: 560, pseudoElement: '::view-transition-image-pair(photo)', easing: OUT });
       root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, pseudoElement: '::view-transition-new(photo)', easing: 'linear' });
     } else if (!same) root.animate(levelFrames(), { duration: 560, pseudoElement: '::view-transition-new(photo)', easing: 'linear' });
   }, () => { /* a second tap skips the first move */ });
-  const done = () => { if (is) is.style.viewTransitionName = ''; if (mine === turn) delete root.dataset['way']; };
+  const done = () => { if (is) is.style.viewTransitionName = ''; if (nest) { nest.style.viewTransitionName = ''; unveil(nest.parentElement); } if (mine === turn) delete root.dataset['way']; };
   move.finished.then(done, done);
+}
+/** The words of a tile were under the photo that came back into it: they return as it lands. */
+function unveil(tile: HTMLElement | null) {
+  if (!tile?.matches('.pic, .bk-top')) return;
+  const to = [{ opacity: 0 }, { opacity: 1 }], how = { duration: 260, easing: 'ease-out' };
+  for (const el of tile.querySelectorAll('b, small')) el.animate(to, how);
+  tile.animate(to, { ...how, pseudoElement: '::before' });
 }
 
 // ---- a list that closes the gap
@@ -177,7 +195,7 @@ const thumbs = new Map<string, { x: number; w: number }>();
 export function slideThumbs(root: ParentNode, fresh: boolean) {
   turnKnobs(root, fresh);
   const seen = new Map<string, number>();
-  root.querySelectorAll<HTMLElement>('.seg').forEach((seg) => {
+  root.querySelectorAll<HTMLElement>('.seg, .dayrow').forEach((seg) => {
     const on = seg.querySelector<HTMLElement>(':scope > .on');
     const first = seg.querySelector<HTMLElement>(':scope > button');
     if (!on || !first) return;
@@ -255,6 +273,8 @@ export function sheetIn(panel: HTMLElement | null) {
   const plate = panel.querySelector<HTMLElement>('.fa.big');
   const to = plate?.getBoundingClientRect() ?? null;
   panel.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.2, 1, .3, 1)' });
+  // its lines catch up with it, one a little after the other
+  [...panel.children].filter((el) => !el.matches('.grab, .x, .fa')).slice(0, 9).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 70 + i * 36, easing: OUT, fill: 'backwards' }));
   if (!plate || !from || !to || !from.width) return;
   const lift = panel.offsetHeight, dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
   // the panel itself is still on its way up, so its own journey is taken off the plate's
@@ -318,6 +338,52 @@ export function dragSheet(sheet: HTMLElement, close: () => void) {
   };
   sheet.addEventListener('pointerup', end);
   sheet.addEventListener('pointercancel', end);
+}
+
+// ---- a finger across the page
+/** What is pushed sideways itself, or needs the whole finger. */
+const HOLDS = 'input, textarea, select, .shots, .strip, .medals, .ruler, .lc, .cmp, .bk-scroll, [data-drag], .ro-cal';
+/** A sideways swipe turns to the neighbour of what is on screen: the day before or after, the next view of a report. The
+ *  page follows the finger a little; let go early, or with nothing on that side, it comes back. */
+export function swipeAcross(root: HTMLElement, o: { has: (dir: number) => boolean; go: (dir: number) => void }) {
+  let id = -1, x0 = 0, y0 = 0, dx = 0, speed = 0, last = 0, at = 0, moving = false;
+  let blocks: HTMLElement[] = [];
+  const pull = (x: number) => { for (const el of blocks) { el.style.transform = x ? `translateX(${x.toFixed(1)}px)` : ''; el.style.opacity = x ? String(1 - Math.min(0.55, Math.abs(x) / 150)) : ''; } };
+  const drop = () => { id = -1; moving = false; };
+  root.addEventListener('pointerdown', (ev) => {
+    if (id !== -1 && !moving) drop();
+    const t = ev.target;
+    // the edges belong to the phone's own way back
+    if (ev.pointerType === 'mouse' || !ev.isPrimary || !(t instanceof Element) || t.closest(HOLDS) || ev.clientX < 24 || ev.clientX > innerWidth - 24) return;
+    id = ev.pointerId; x0 = last = ev.clientX; y0 = ev.clientY; dx = speed = 0; at = ev.timeStamp; moving = false;
+  }, { passive: true });
+  root.addEventListener('pointermove', (ev) => {
+    if (ev.pointerId !== id) return;
+    dx = ev.clientX - x0;
+    const dy = ev.clientY - y0;
+    if (!moving) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { drop(); return; }
+      if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      moving = true;
+      const main = root.querySelector('main');
+      blocks = still() || !main ? [] : [...main.querySelectorAll<HTMLElement>(`:scope > *:not(${STAYS})`)].filter((el) => { const b = el.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; });
+    }
+    speed = (ev.clientX - last) / Math.max(1, ev.timeStamp - at);
+    last = ev.clientX; at = ev.timeStamp;
+    const side = dx < 0 ? 1 : -1;
+    pull(o.has(side) ? Math.max(-84, Math.min(84, dx * 0.5)) : dx * 0.1);
+  }, { passive: true });
+  const end = (ev: PointerEvent) => {
+    if (ev.pointerId !== id) return;
+    const side = dx < 0 ? 1 : -1, turned = moving && ev.type === 'pointerup' && (Math.abs(dx) > 64 || (Math.abs(dx) > 26 && speed * -side > 0.42)) && o.has(side), held = moving;
+    drop();
+    if (!held) return;
+    if (turned) { haptic('light'); o.go(side); pull(0); return; }
+    for (const el of blocks) el.animate([{ transform: el.style.transform || 'none', opacity: el.style.opacity || '1' }, { transform: 'none', opacity: 1 }], { duration: 320, easing: OUT });
+    pull(0);
+  };
+  root.addEventListener('pointerup', end, { passive: true });
+  root.addEventListener('pointercancel', end, { passive: true });
 }
 
 // ---- success

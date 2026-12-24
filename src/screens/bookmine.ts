@@ -1,6 +1,6 @@
 /* "La tine": the user's own numbers next to the section of the book they come from, by chapter and section. Plain
    text, one line each; nothing when a section has no number of its own. */
-import { ctx, n0, n1 } from '../app.ts';
+import { ctx, de, n0, n1 } from '../app.ts';
 import { estimateBf } from '../logic/auto.ts';
 import { ABS, burnSplit, weightAtBf } from '../logic/bodynumbers.ts';
 import { activityFactor, bmrMifflin, fiberFor, GAIN, kcalFloor, planName, predictedMaintenance, refeedKcal, type Plan, type Profile } from '../logic/calc.ts';
@@ -48,7 +48,7 @@ const LINES: Record<string, (x: Me) => string[]> = {
   '14.1': () => {
     const days = Object.entries(ctx.get().weights).sort(([a], [b]) => a.localeCompare(b)).slice(-15);
     const jumps = days.slice(1).map(([, v], i) => Math.abs(v - (days[i]?.[1] ?? v)));
-    return jumps.length > 3 ? [`La ultimele ${days.length} cântăriri, cel mai mare salt de la una la alta a fost de ${num(Math.max(...jumps))} kg. Grăsimea nu se mișcă atât de repede: e apă.`] : [];
+    return jumps.length > 3 ? [`La ultimele ${days.length} ${de(days.length)}cântăriri, cel mai mare salt de la una la alta a fost de ${num(Math.max(...jumps))} kg. Grăsimea nu se mișcă atât de repede: e apă.`] : [];
   },
   '14.2': (x) => {
     const m = x.plan.adjustments.filter((a) => a.note.startsWith('Mențineri')).at(-1);

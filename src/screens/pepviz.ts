@@ -1,7 +1,8 @@
 /* The pictures of the peptide screens, in the app's own language (2026-12-23): a treatment is a round glass that fills
    from one dose to the next, its steps are glasses that grow, its days are a calendar, and the sites stand on a drawn
    body. Pictures only: every number comes from the logic the screens already use, and none of them proposes a dose. */
-import { esc, n1 } from '../app.ts';
+import { de, esc, n1 } from '../app.ts';
+import { ic } from './icons.ts';
 import { outline } from './outline.ts';
 
 /** The colour the user gave a peptide, as a liquid: light where it meets the air, dark at the bottom. */
@@ -12,13 +13,13 @@ export const liquid = (color?: string) => { const l = LIQUIDS[color ?? '']; retu
 
 /** In words, when the next dose is. `left`: days (0 = today, negative = late), null when nothing says. */
 export const dueWord = (left: number | null) => (left == null ? '–' : left <= 0 ? 'Azi' : left === 1 ? 'Mâine' : String(left));
-export const dueLine = (left: number | null) => (left == null ? '' : left < 0 ? `Întârziată ${left === -1 ? 'cu o zi' : `cu ${-left} zile`}` : left === 0 ? 'Azi' : left === 1 ? 'Mâine' : `Peste ${left} zile`);
+export const dueLine = (left: number | null) => (left == null ? '' : left < 0 ? `Întârziată ${left === -1 ? 'cu o zi' : `cu ${-left} ${de(left)}zile`}` : left === 0 ? 'Azi' : left === 1 ? 'Mâine' : `Peste ${left} ${de(left)}zile`);
 
-/** The glass of a treatment: full on the day of the dose, with the days left inside it. */
+/** The glass of a treatment: full on the day of the dose, with the days left inside it; not started, only its vial. */
 export function dueOrb(key: string, left: number | null, every: number, color?: string, cls = '', words = true): string {
   const f = left == null ? 0 : Math.max(0.06, Math.min(1, 1 - Math.max(0, left) / Math.max(1, every)));
   const word = dueWord(left);
-  return `<span class="orb due ${cls}" style="${liquid(color)}" aria-hidden="true"><u data-bar="due-${esc(key)}" data-axis="y" data-to="${f.toFixed(3)}"></u>${words ? `<b class="${/^\d/.test(word) ? '' : 'w'}">${word}</b>` : ''}</span>`;
+  return `<span class="orb due ${cls}" style="${liquid(color)}" aria-hidden="true"><u data-bar="due-${esc(key)}" data-axis="y" data-to="${f.toFixed(3)}"></u>${words ? `<b class="${/^\d/.test(word) ? '' : 'w'}">${word}</b>` : left == null ? ic('vial') : ''}</span>`;
 }
 
 /** Where the six sites are on the outline seen from the front: the person's left is on the right of the picture. */

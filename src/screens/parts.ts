@@ -1,6 +1,7 @@
 /* Small pieces the screens share. */
 import { esc, n0, n1 } from '../app.ts';
 import { CARB_LABEL, sessionStatus, STATUS_LABEL, type DayPlan, type Demand, type Session } from '../logic/training.ts';
+import { photo } from './hero.ts';
 import { ic } from './icons.ts';
 
 /** The way back. render() moves it to the bar on top, so it stays in reach on a long screen. */
@@ -19,7 +20,19 @@ export const listRow = (attr: string, title: string, sub = '', lead = '', value 
 export const foldRow = (key: string, title: string, sub: string, body: string) => `<details class="sub" data-keep="${key}"><summary><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></summary>${body}</details>`;
 
 /** Something that is on or off, as a button (a checkbox in a form uses the same look: label.switch). */
-export const switchRow = (attr: string, on: boolean, title: string, sub = '') => `<button class="switch" role="switch" aria-checked="${on}" ${attr}><span>${title}${sub ? `<small>${sub}</small>` : ''}</span><i aria-hidden="true"></i></button>`;
+export const switchRow = (attr: string, on: boolean, title: string, sub = '', lead = '') => `<button class="switch" role="switch" aria-checked="${on}" ${attr}>${lead ? leadIn(lead) : ''}<span>${title}${sub ? `<small>${sub}</small>` : ''}</span><i aria-hidden="true"></i></button>`;
+
+/** The round picture that starts a row which is not a plain listRow: an `em`, because `i` is the switch's own knob. */
+export const leadIn = (art: string) => `<em class="lead" aria-hidden="true">${art}</em>`;
+
+/** One tool of Setări as a tile: its name, its number, a small drawing of where it stands today, and a word on it. */
+export const liveTile = (attr: string, title: string, value: string, art: string, sub: string) => `<button class="hb" ${attr}><span>${title}</span><b>${value}</b><i class="hb-a" aria-hidden="true">${art}</i><small>${sub}</small></button>`;
+
+/** A place with its photo; on a tap the photo grows into the head of the screen it opens (motion.ts, glide). */
+export const photoTile = (attr: string, pic: string, pos: string, title: string, sub: string) => `<button class="pic" ${attr}><i class="bk-ph" aria-hidden="true"><img src="${photo(pic)}" alt="" decoding="async" style="object-position:${pos}"></i><b>${title}</b><small>${sub}</small></button>`;
+
+/** A few days as thin bars; a day without data keeps its stub. */
+export const miniBars = (key: string, days: (number | null)[]) => `<i class="mini">${days.map((f, i) => `<i>${f == null ? '' : `<u data-bar="${key}-${i}" data-axis="y" data-to="${Math.max(0.1, Math.min(1, f)).toFixed(3)}"></u>`}</i>`).join('')}</i>`;
 
 /** The previous and the next, with the name of what is on screen between them. */
 export const pager = (title: string, sub: string, prev: string, next: string) => `<div class="pager"><button class="ib" ${prev}>${ic('back')}</button><p><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</p><button class="ib" ${next}>${ic('next')}</button></div>`;

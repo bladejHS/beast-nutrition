@@ -1,5 +1,5 @@
 /* The photo that opens each screen (2026-12-22): which picture, and the one live number it carries. */
-import { ctx, n0, n1 } from '../app.ts';
+import { ctx, de, n0, n1 } from '../app.ts';
 import type { Tab } from '../app.ts';
 import { RECIPES } from '../data/cookbook.ts';
 import { GAIN, planName } from '../logic/calc.ts';
@@ -45,14 +45,14 @@ export function tabHero(tab: Tab): string {
       const month = s.plan.gain ? GAIN[s.plan.gain].month : null;
       const pace: [string, string] = s.plan.phase === 'cut' ? [`${n1(s.plan.ratePct)}%`, 'pe săptămână']
         : month ? [`+${month.map((v) => v.toLocaleString('ro-RO')).join('–')}%`, 'pe lună'] : ['±1,5 kg', 'marja'];
-      return photoHero({ photo: 'chef', pos: '50% 40%', kicker: s.plan.phase === 'cut' ? 'Deficit, ajustat automat' : planName(s.plan), title: 'Setări', big: { v: day, unit: day === 1 ? 'zi de plan' : 'zile de plan', key: 'fuel' }, facts: [[n0(s.plan.macros.kcal), 'kcal țintă'], pace, [String(s.fuel.prefs.meals), 'mese pe zi']] });
+      return photoHero({ photo: 'chef', pos: '50% 40%', kicker: s.plan.phase === 'cut' ? 'Deficit, ajustat automat' : planName(s.plan), title: 'Setări', big: { v: day, unit: day === 1 ? 'zi de plan' : `${de(day)}zile de plan`, key: 'fuel' }, facts: [[n0(s.plan.macros.kcal), 'kcal țintă'], pace, [String(s.fuel.prefs.meals), 'mese pe zi']] });
     }
     case 'glp1': {
       const g = s.glp1;
-      return photoHero({ photo: 'kit', pos: '50% 60%', ...(g.on ? { kicker: `${g.shots.length} ${g.shots.length === 1 ? 'injecție notată' : 'injecții notate'}` } : {}), title: 'Semaglutidă', ...(g.on ? { big: { v: g.mg, dec: !Number.isInteger(g.mg), unit: 'mg pe săptămână', key: 'glp1' } } : { sub: 'O dată pe săptămână, cu medicul, urmărită lângă nutriție și analize.' }) });
+      return photoHero({ photo: 'kit', pos: '50% 60%', ...(g.on ? { kicker: `${g.shots.length} ${g.shots.length === 1 ? 'injecție notată' : `${de(g.shots.length)}injecții notate`}` } : {}), title: 'Semaglutidă', ...(g.on ? { big: { v: g.mg, dec: !Number.isInteger(g.mg), unit: 'mg pe săptămână', key: 'glp1' } } : { sub: 'O dată pe săptămână, cu medicul, urmărită lângă nutriție și analize.' }) });
     }
     case 'cjc': return photoHero({ photo: 'kit', pos: '50% 70%', title: 'CJC-1295 + Ipamorelin', sub: 'Seara, înainte de culcare.' });
-    case 'cook': return photoHero({ photo: 'pan', pos: '50% 60%', title: 'Cookbook', big: { v: RECIPES.length, unit: 'rețete', key: 'cook' }, sub: 'Cu preparare și macronutrienți.' });
+    case 'cook': return photoHero({ photo: 'pan', pos: '50% 60%', title: 'Cookbook', big: { v: RECIPES.length, unit: `${de(RECIPES.length)}rețete`, key: 'cook' }, sub: 'Cu preparare și macronutrienți.' });
     case 'chal': return photoHero({ photo: 'burger', pos: '50% 45%', title: 'Provocări', sub: 'Fără zahăr, fast-food sau junk food: o zi la rând, apoi încă una.' });
     case 'post': return photoHero({ photo: 'plate', pos: '50% 60%', title: 'Post', sub: s.fast.active ? `${s.fast.active.type === 'fixed' ? `Ritmul ${s.fast.active.protocol}` : 'Programul progresiv'}, în fiecare zi.` : s.fast.f24 ? 'O zi pe săptămână, de la cină la cină.' : 'O fereastră de mâncat, aceeași în fiecare zi. Alegi ritmul mai jos.' });
     case 'carte': return bookHero();

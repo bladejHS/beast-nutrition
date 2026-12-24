@@ -1,10 +1,11 @@
 import { trainingApp } from '../logic/source.ts';
-import { ctx, dayLong, dayShort, esc, n0, n1, nb, nowMinutes, nowTime, parseNum } from '../app.ts';
+import { ctx, dayLong, dayShort, de, esc, n0, n1, nb, nowMinutes, nowTime, parseNum } from '../app.ts';
 import { foodArt } from './foodart.ts';
 import { prepFor } from '../logic/prep.ts';
 import { weekFocus, why } from '../logic/coach.ts';
 import { openRoster } from './roster.ts';
 import { dayBase, DEFAULT_SHIFTS, firstMealAt, onClock, SHIFT_HOURS, SHIFT_LABEL, SHIFT_SHORT, SHIFTS, type Shift } from '../logic/shift.ts';
+import { RECIPES } from '../data/cookbook.ts';
 import { AVOID, EVIDENCE, MINERALS } from '../data/supplements.ts';
 import { DEFAULT_FACTORS } from '../logic/carbs.ts';
 import { isBreakWeek, planName, weekday } from '../logic/calc.ts';
@@ -19,14 +20,16 @@ import { addDays, finishedWeeks, mondayOf } from '../logic/review.ts';
 import { dayMeals, entryFrom, MEALS, relog, totals } from '../logic/store.ts';
 import { toTime, type Tolerance } from '../logic/timing.ts';
 import { CARB_LABEL, DEFAULT_LIMITS, DEFAULT_WEIGHTS, type Demand } from '../logic/training.ts';
-import { analyseStack, microTotals, MICROS, sweatLoss, sweatRate, trainingFluid, waterTarget, type MicroEntry } from '../logic/wellness.ts';
+import { analyseStack, microTotals, MICROS, sweatLoss, sweatRate, trainingFluid, waterTarget, type MicroEntry, type Supp } from '../logic/wellness.ts';
+import { plain } from '../logic/book.ts';
 import { carbsHtml, cv, openCarbs, type View } from './carbs.ts';
 import { dextrinSwitch } from './carbmore.ts';
+import { miniDial } from './clock24.ts';
 import { ic } from './icons.ts';
 import { waterGlasses } from './meals.ts';
-import { back, colBars, cup, demandTag, head, LEVELS, listRow, longDay, lvl, pcg, sect, SHORT, shortDate, switchRow } from './parts.ts';
+import { back, colBars, cup, head, leadIn, LEVELS, listRow, liveTile, longDay, lvl, miniBars, orb, pcg, photoTile, sect, SHORT, shortDate, switchRow } from './parts.ts';
 import { labsHtml, stackCard } from './extra.ts';
-import { bookCard, bookLine } from './book.ts';
+import { bookCard, bookShort } from './book.ts';
 import { dataHtml, dataLine } from './data.ts';
 import { trackCard } from './goals.ts';
 import { dayFuel, dayRating, fuelWeek, kitchen, latestKg, loadPantry, mealSlots, menu, notice, pantry, sessionsOn, shiftOn, timingFor, training, dextrinDay } from './state.ts';
@@ -68,13 +71,20 @@ function sleepAvg(): number | null {
 export const waterOn = (d: string) => (ctx.get().drinks[d] ?? []).reduce((a, x) => a + x.ml, 0);
 const litres = (ml: number) => nb(n1(ml / 1000), 'l');
 
-/** Setări: what runs behind the day, each with its state in one line, then the plan, the book and the health tools. */
+const toMin = (time: string) => { const [h = 0, m = 0] = time.split(':').map(Number); return h * 60 + m; };
+/** The number of a tile: it runs up to its value, and its unit stands beside it. */
+const tileNum = (key: string, v: number, unit: string, decimal = false) => `<span data-count="hb-${key}" data-to="${decimal ? v.toFixed(1) : Math.round(v)}"${decimal ? ' data-fmt="1"' : ''}>${decimal ? n1(v) : n0(v)}</span>${unit ? `<small>${unit}</small>` : ''}`;
+
+/** Setări: the tools that run behind the day as live tiles, the places to go as photos, then the plan and the app. */
 function home() {
   const s = ctx.get();
   const today = ctx.today();
   const t = training();
   const sleep = sleepAvg();
   const go = (v: Sub) => `data-f="sub" data-v="${v}"`;
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const eaten = week.map((d) => totals(dayMeals(s, d)).kcal);
+  const logged = eaten.filter((x) => x > 0).length;
   const w = windowFor(s.fast, weekday(today));
   const target = dayFuel(today);
   const demand = fuelWeek(mondayOf(today)).days.find((d) => d.date === today)?.demand ?? 'moderate';
@@ -84,30 +94,34 @@ function home() {
   const running = (s.challenges ?? []).filter((c) => !c.result).length;
   const lastLab = s.labs.map((r) => r.date).sort().at(-1);
   const tilt = (() => { try { return localStorage.getItem('bn:tilt') === '1'; } catch { return false; } })();
+  const nights = week.map((d) => { const h = t.sleep[d]; return h == null ? null : h / 9; });
   return `${sect('Azi')}
-  <div class="list">
-    ${listRow(go('water'), 'Hidratare', water >= waterT ? 'Ținta e atinsă' : `Mai ai ${n1(Math.max(0, waterT - water) / 1000)} l din ${n1(waterT / 1000)}`, cup('set-w', water / waterT, 'w'), litres(water))}
-    ${listRow(go('carbs'), 'Carb cycling', s.fuel.cycling ? CARB_LABEL[demand] : 'Carbohidrații după antrenament', lvl(demand), s.fuel.cycling ? nb(n0(target.c), 'g') : 'Oprit')}
-    ${listRow(go('supp'), 'Suplimentele mele', s.supps.length ? (taken >= s.supps.length ? 'Toate luate azi' : 'Lista ta și combinațiile ei') : 'Lista ta, dacă iei ceva', cup('set-s', s.supps.length ? taken / s.supps.length : 0), s.supps.length ? `${taken} din ${s.supps.length}` : '')}
-    ${listRow(go('recovery'), 'Recuperare', sleep == null ? `Somnul din ${sleepApp()}` : 'Somn, media pe 7 nopți', ic('moon'), sleep == null ? '' : nb(n1(sleep), 'h'))}
-    ${listRow('data-tab="post"', 'Post', long ? `Post de 24 h: ${long}` : w ? `${status(w, nowMinutes()).eating ? 'Fereastra e deschisă' : 'În post'}, ${w.start}–${w.end}` : '12:12, 14:10, 16:8 sau 24 h', ic('clock'), w ? esc(w.ratio) : long ? nb(24, 'h') : 'Oprit')}
-    ${listRow(go('report'), 'Raportul săptămânii', 'În cifre, din ce ai notat', ic('report'))}
+  <div class="hub">
+    ${liveTile(go('water'), 'Hidratare', tileNum('w', water / 1000, 'l', true), cup('set-w', water / waterT, 'w'), water >= waterT ? 'Ținta e atinsă' : `din ${litres(waterT)}`)}
+    ${liveTile(go('carbs'), 'Carb cycling', s.fuel.cycling ? tileNum('c', target.c, 'g') : 'Oprit', lvl(s.fuel.cycling ? demand : 'rest'), s.fuel.cycling ? CARB_LABEL[demand] : 'Carbo după antrenament')}
+    ${liveTile(go('supp'), 'Suplimentele mele', tileNum('s', taken, s.supps.length ? `din ${s.supps.length}` : ''), orb('set-s', s.supps.length ? taken / s.supps.length : 0, s.supps.length > 0 && taken >= s.supps.length, ic(s.supps.length > 0 && taken >= s.supps.length ? 'check' : 'pill')), !s.supps.length ? 'Lista ta e goală' : taken >= s.supps.length ? 'Toate luate azi' : 'luate azi')}
+    ${liveTile('data-tab="post"', 'Post', w ? esc(w.ratio) : long ? '24 h' : 'Oprit', miniDial(w ? toMin(w.start) : 0, w ? w.eatMin : 0), w ? `${w.start}–${w.end}` : long ? esc(long) : '16:8, 14:10 sau 24 h')}
+    ${liveTile(go('recovery'), 'Recuperare', sleep == null ? '–' : tileNum('r', sleep, 'h', true), sleep == null ? `<span class="orb">${ic('moon')}</span>` : miniBars('set-r', nights), sleep == null ? `Somnul din ${sleepApp()}` : 'somn, media pe 7 nopți')}
+    ${liveTile(go('report'), 'Raport săptămânal', tileNum('d', logged, 'din 7'), miniBars('set-d', eaten.map((x, i) => (x ? x / (dayFuel(week[i] ?? today).kcal || 1) : null))), 'zile notate')}
+  </div>
+  ${sect('Descoperă')}
+  <div class="pics">
+    ${photoTile('data-tab="cook"', 'pan', '50% 60%', 'Cookbook', `${RECIPES.length} ${de(RECIPES.length)}rețete`)}
+    ${photoTile('data-tab="carte"', 'steak', '50% 60%', 'The Muscle Ladder', bookShort())}
+    ${photoTile('data-tab="chal"', 'burger', '50% 45%', 'Provocări', running ? `${running} în desfășurare` : 'Fără zahăr, fast-food')}
+    ${photoTile('data-tab="pept"', 'kit', '50% 38%', 'Peptide', s.glp1.on ? `Semaglutidă ${String(s.glp1.mg).replace('.', ',')} mg` : 'Împreună cu medicul')}
   </div>
   ${sect('Plan și sănătate')}
   <div class="list">
-    ${listRow('data-tab="plan"', 'Planul meu', s.plan ? `${planName(s.plan)}, direcția și datele corpului` : '', ic('sliders'), nb(n0(s.plan?.macros.kcal ?? 0), 'kcal'))}
-    ${listRow('data-tab="cook"', 'Cookbook', 'Rețete cu macronutrienții calculați', ic('dish'))}
-    ${listRow('data-tab="carte"', 'The Muscle Ladder', bookLine(), ic('book'))}
-    ${listRow('data-tab="chal"', 'Provocări', running ? `${running} în desfășurare` : 'Fără zahăr, fast-food sau junk food', ic('spark'))}
-    ${listRow('data-tab="pept"', 'Peptide', s.glp1.on ? `Semaglutidă ${String(s.glp1.mg).replace('.', ',')} mg pe săptămână` : 'Semaglutidă și tratamentele cu medicul', ic('vial'))}
+    ${listRow('data-tab="plan"', 'Planul meu', s.plan ? `Acum: ${planName(s.plan).toLowerCase()}` : '', ic('sliders'), nb(n0(s.plan?.macros.kcal ?? 0), 'kcal'))}
     ${listRow('data-mine="list"', 'Alimentele mele', 'Valorile tale, de pe etichetă', ic('bread'), s.custom.length ? String(s.custom.length) : '')}
-    ${listRow(go('labs'), 'Analize', lastLab ? `Ultima pe ${shortDate(lastLab)}` : 'HbA1c, feritină, vitamina D, testosteron', ic('drop'), lastLab ? String(new Set(s.labs.map((r) => r.marker)).size) : '')}
-    ${listRow(go('micro'), 'Micronutrienți', 'Vitamine și minerale din ce ai notat', ic('leaf'))}
+    ${listRow(go('labs'), 'Analize', lastLab ? `Ultima pe ${shortDate(lastLab)}` : 'HbA1c, feritină, vitamina D', ic('vial'), lastLab ? String(new Set(s.labs.map((r) => r.marker)).size) : '')}
+    ${listRow(go('micro'), 'Micronutrienți', 'Vitamine și minerale din mâncare', ic('leaf'))}
   </div>
   ${trackCard()}
   ${sect('Aplicația')}
-  <div class="list">${listRow(go('data'), 'Date și legături', dataLine(), ic('share'))}</div>
-  ${switchRow('data-dock-tilt', tilt, 'Lichidul urmează telefonul', 'Pe Acasă, nivelul rămâne drept când înclini telefonul.')}
+  <div class="list">${listRow(go('data'), 'Date și legături', dataLine(), ic('share'))}
+    ${switchRow('data-dock-tilt', tilt, 'Lichidul se înclină', 'Pe Acasă, odată cu telefonul', ic('tilt'))}</div>
   ${t.linked ? '' : '<p class="hint">Antrenamentele nu au ajuns încă aici (leagă RUNG sau HYBRID cu codul lor, din Date și legături), așa că folosesc o săptămână obișnuită din All Rounder.</p>'}`;
 }
 
@@ -297,6 +311,15 @@ function shelf(x: ShopItem) {
   return { ...l, qty: String(n), what: n === 1 ? l.what : many[l.what] ?? l.what };
 }
 
+/** The day's numbers as bars: what was eaten, over what is planned, out of the target. A day still ahead has only its plan. */
+function dayBars(goal: Four, plan: Four, ate: Four, ahead: boolean): string {
+  const lines: [keyof Four, string, string][] = [['kcal', 'Calorii', 'kcal'], ['p', 'Proteine', 'g'], ['c', 'Carbohidrați', 'g'], ['f', 'Grăsimi', 'g']];
+  const share = (v: number, k: keyof Four) => Math.max(0, Math.min(1, v / (goal[k] || 1))).toFixed(3);
+  return `<ul class="mx">${lines.map(([k, name, unit]) => `<li class="${k === 'kcal' ? 'k' : k}"><span>${name}</span><b>${n0(ahead ? plan[k] : ate[k])}<small> din ${nb(n0(goal[k]), unit)}</small></b><i class="track">${ahead || !plan[k] ? '' : `<u class="soft" data-bar="mxp-${k}" data-to="${share(plan[k], k)}"></u>`}<u data-bar="mx-${k}" data-to="${share(ahead ? plan[k] : ate[k], k)}"></u></i></li>`).join('')}</ul>
+    ${ahead || !plan.kcal ? '' : '<p class="key mx-k"><span><i></i>Mâncat</span><span><i class="soft"></i>Planificat</span></p>'}`;
+}
+interface Four { kcal: number; p: number; c: number; f: number }
+
 const tableRow = (label: string, x: { kcal: number; p: number; c: number; f: number }) => `<tr><th scope="row">${label}</th><td>${n0(x.kcal)}</td><td>${n0(x.p)}</td><td>${n0(x.c)}</td><td>${n0(x.f)}</td></tr>`;
 
 /** The shopping list of the week on screen, from today on (src/logic/shop.ts), and what is ticked on it. */
@@ -326,7 +349,7 @@ function shiftCard(date: string, past: boolean) {
       ? `Te trezești la ${on.def.wake}, prima masă la ${firstMealAt(on.def.wake)}, antrenament la ${on.def.train}, înainte de tură. Mesele mari rămân înainte de tură; cele din tură sunt mai ușoare.`
       : `Te trezești la ${on.def.wake}, prima masă la ${firstMealAt(on.def.wake)}, antrenament la ${on.def.train}.`
     : 'Fără tură aleasă: mesele pornesc la 08:00 și antrenamentul e la ora obișnuită.';
-  return `<details class="card" id="shiftc" ${shiftOpen ? 'open' : ''}><summary><b>Tura</b><span class="hint">${on ? `${SHIFT_LABEL[on.kind]}, ${SHIFT_HOURS[on.kind]}` : 'Fără tură aleasă'}</span></summary>
+  return `<details class="card" id="shiftc" ${shiftOpen ? 'open' : ''}><summary>${leadIn(ic('clock'))}<span><b>Tura</b><small>${on ? `${SHIFT_LABEL[on.kind]}, ${SHIFT_HOURS[on.kind]}` : 'Fără tură aleasă'}</small></span></summary>
     ${past ? '' : `<div class="shifts">${SHIFTS.map((k) => `<button data-f="shift" data-d="${date}" data-v="${k}" class="${on?.kind === k ? 'on' : ''}" aria-pressed="${on?.kind === k}"><b>${SHIFT_LABEL[k]}</b><small>${SHIFT_HOURS[k]}</small></button>`).join('')}</div>`}
     <p class="hint">${line}</p>
     ${past ? '' : `<button class="ghost wide" data-f="roster">${ic('camera')}Citește planificarea din poză</button>
@@ -395,19 +418,24 @@ function meals() {
   return `${bk}${asTab ? '' : head('Plan alimentar', 'Pe ținta zilei, cu înlocuiri și lista de cumpărături.')}
   <div class="seg"><button data-f="mwk" data-v="0" class="${mealWeek === 0 ? 'on' : ''}" aria-pressed="${mealWeek === 0}">Săptămâna asta</button><button data-f="mwk" data-v="1" class="${mealWeek === 1 ? 'on' : ''}" aria-pressed="${mealWeek === 1}">Săptămâna viitoare</button></div>
   <div class="dayrow">${dates.map((d) => { const sh = s.fuel.shifts[d], n = (s.fuel.plan[d] ?? []).length; return `<button data-f="mday" data-v="${d}" class="${d === mealDay ? 'on' : ''}" aria-pressed="${d === mealDay}" aria-label="${esc(longDay(d))}, ${CARB_LABEL[dem(d)]}${n ? `, ${n} mese` : ''}${sh ? `, ${SHIFT_LABEL[sh]}` : ''}"><small>${esc(dayShort(d))}</small><b>${Number(d.slice(8))}</b>${lvl(dem(d))}${dates.some((x) => s.fuel.shifts[x]) ? `<small>${sh ? SHIFT_SHORT[sh] : ''}</small>` : ''}</button>`; }).join('')}</div>
-  <section class="card mplan"><div class="ch"><h2 class="cap">${esc(dayLong(mealDay))}</h2>${demandTag(dem(mealDay))}</div>
+  <section class="card mplan"><h2 class="cap">${esc(dayLong(mealDay))}</h2><p class="day-l">${lvl(dem(mealDay))}<span>${CARB_LABEL[dem(mealDay)]}, ${nb(n0(t.kcal), 'kcal')}</span></p>
     ${stale ? `<div class="note"><p>Mesele zilei au cu ${nb(n0(Math.abs(off)), 'kcal')} ${off < 0 ? 'mai puțin' : 'mai mult'} decât ținta.</p><button class="ghost" data-f="fill">${off < 0 ? 'Completează ziua' : 'Potrivește mesele'}</button></div>` : given ? `<p class="hint">Ai mâncat peste plan, așa că mesele rămase azi au mai puțini carbohidrați și mai puțină grăsime. Proteinele au rămas.</p>` : told ? `<p class="hint">${TOLD[told]}</p>` : ''}
     ${list.map(mealCard).join('') || (past ? '<p class="hint">Nicio masă planificată în ziua asta.</p>' : waiting ? '<p role="status">Meniul zilei se face singur, imediat.</p>' : '<p>Nicio masă planificată. Aplicația le alege pe ținta zilei, din alimentele tale.</p>')}
     ${past || waiting ? '' : `<div class="btns"><button class="${list.length ? 'ghost' : 'primary'}" data-f="gen">${list.length ? 'Refă ziua' : 'Fă meniul zilei'}</button><button class="ghost" data-f="genw">${list.length ? 'Refă săptămâna' : 'Toată săptămâna'}</button></div>${list.length ? '<p class="hint">Mesele mâncate și cele alese de tine rămân. Cantitățile sunt pentru alimente crude, cântărite înainte de gătit.</p>' : ''}`}
-    <table class="tbl"><thead><tr><td></td><th scope="col">kcal</th><th scope="col">P</th><th scope="col">C</th><th scope="col">G</th></tr></thead><tbody>${tableRow('Țintă', t)}${mt.c !== t.c ? tableRow('Din mese', mt) : ''}${list.length ? tableRow('Planificat', sum) : ''}${tableRow('Mâncat', ate)}</tbody></table>
-    ${past ? '<p class="hint">Zi încheiată, doar pentru citit.</p>' : dextrinSwitch(mealDay)}</section>
+  </section>
+  <section class="card"><div class="ch"><h2>Cifrele zilei</h2>${past ? '<span class="hint">Zi încheiată</span>' : ''}</div>
+    ${dayBars(t, sum, ate, mealDay > ctx.today())}
+    <div class="list">${past ? '' : dextrinSwitch(mealDay, true)}
+      <details class="card" data-keep="day-table"><summary>${leadIn(ic('table'))}<span><b>Toate cifrele</b><small>Țintă, planificat și mâncat</small></span></summary><table class="tbl"><thead><tr><td></td><th scope="col">kcal</th><th scope="col">P</th><th scope="col">C</th><th scope="col">G</th></tr></thead><tbody>${tableRow('Țintă', t)}${mt.c !== t.c ? tableRow('Din mese', mt) : ''}${list.length ? tableRow('Planificat', sum) : ''}${tableRow('Mâncat', ate)}</tbody></table></details></div></section>
   ${packCard(list, past)}
+  ${sect('Organizare')}
+  <div class="list">
   ${shiftCard(mealDay, past)}
-  ${shop.length ? `<details class="card" ${shopOpen ? 'open' : ''} id="shopc"><summary><b>Lista de cumpărături</b><span class="hint">${left ? `${left} ${left === 1 ? 'produs' : 'produse'}, ${shopFor}` : 'Ai bifat tot'}</span></summary>
+  ${shop.length ? `<details class="card" ${shopOpen ? 'open' : ''} id="shopc"><summary>${leadIn(ic('bag'))}<span><b>Lista de cumpărături</b><small>${left ? `${left} ${left === 1 ? 'produs' : `${de(left)}produse`}, ${shopFor}` : 'Ai bifat tot'}</small></span></summary>
     ${AISLES.filter((a) => shop.some((x) => x.aisle === a)).map((a) => `<h3>${a}</h3>${shop.filter((x) => x.aisle === a).map((x) => { const l = shelf(x); const done = ticked.includes(x.key); return `<div class="shop${done ? ' done' : ''}"><input type="checkbox" data-shop="${esc(x.key)}" ${done ? 'checked' : ''} aria-label="Cumpărat: ${esc(x.name)}"><button data-f="pack" data-v="${esc(x.key)}"><span><b>${esc(x.name)}</b><small>${esc(l.note)}</small></span><em>${esc(l.qty)}<small>${esc(l.what)}</small></em></button></div>`; }).join('')}`).join('')}
     <div class="btns"><button class="primary" data-f="shopshare">${ic('share')}Trimite lista</button>${ticked.length ? '<button class="ghost" data-f="shopclear">Debifează tot</button>' : ''}</div>
     <p class="hint">Pleacă ce n-ai bifat încă, pe WhatsApp, în Notițe sau oriunde alegi. Cantitățile sunt crude, din mesele nemâncate, rotunjite la pachetele obișnuite din Lidl, Kaufland și Profi. Dacă pe raft gramajul e altul, apasă pe produs și îl corectezi.</p></details>` : ''}
-  <details class="card"><summary><b>Preferințe</b><span class="hint">${Math.min(4, p.meals)} mese pe zi, cel mult ${p.maxCook} min de gătit</span></summary><form id="pf">
+  <details class="card" data-keep="prefs"><summary>${leadIn(ic('sliders'))}<span><b>Preferințe</b><small>${Math.min(4, p.meals)} mese pe zi, gata în ${nb(p.maxCook, 'min')}</small></span></summary><form id="pf">
     <label class="field">Mese pe zi<select name="meals">${[3, 4].map((n) => `<option ${n === Math.min(4, p.meals) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="field">Exclud, separate prin virgulă<input name="exclude" value="${esc(p.exclude)}" placeholder="somon, nuci"></label>
     <label class="field">Alergii<input name="allergies" value="${esc(p.allergies)}" placeholder="lapte, arahide"></label>
@@ -415,7 +443,7 @@ function meals() {
     <label class="check"><input type="checkbox" name="auto" ${p.auto === false ? '' : 'checked'}><span>Meniul se face singur, cu lista de cumpărături, și se potrivește când se schimbă ținta, tura sau antrenamentele</span></label>
     <label class="check"><input type="checkbox" name="atWork" ${p.atWork === false ? '' : 'checked'}><span>În zilele cu tură, mesele din timpul turei sunt de luat la pachet: fără tacâmuri și fără încălzire</span></label>
     <button class="primary wide">Salvează</button></form></details>
-  <div class="list">${listRow('data-mine="list"', 'Alimentele mele', 'Valorile tale, de pe etichetă', ic('bread'), s.custom.length ? String(s.custom.length) : '')}</div>`;
+  ${listRow('data-mine="list"', 'Alimentele mele', 'Valorile tale, de pe etichetă', ic('bread'), s.custom.length ? String(s.custom.length) : '')}</div>`;
 }
 
 function water() {
@@ -433,7 +461,7 @@ function water() {
     <div class="seg">${['Apă', 'Cafea/ceai', 'Altceva'].map((k) => `<button data-f="dk" data-v="${k}" class="${dk === k ? 'on' : ''}" aria-pressed="${dk === k}">${k.replace('/', ' sau ')}</button>`).join('')}</div>
     ${(s.drinks[today] ?? []).slice(-6).reverse().map((d) => `<div class="line" data-key="dr:${d.id}"><span>${esc([d.time, d.kind?.toLowerCase()].filter(Boolean).join(', '))}</span><b>${nb(d.ml, 'ml')}</b><button class="xs" data-f="undrink" data-v="${d.id}" aria-label="Șterge ${d.ml} ml de la ${esc(d.time)}">${ic('close')}</button></div>`).join('')}
     ${w && !status(w, nowMinutes()).eating ? '<p class="hint">Apa și băuturile fără calorii sunt permise în post.</p>' : ''}</section>
-  <section class="card"><h2>Azi la antrenament</h2><p>${mins ? `${mins} minute planificate.` : 'Fără sesiuni planificate.'} ${fl && mins ? `La rata ta medie de ${n1(fl.rate)} l pe oră ai pierde cam ${litres(fl.litres * 1000)}.` : 'Măsoară rata de transpirație ca să vezi cât pierzi.'}</p><p class="hint">Informativ, nu o prescripție de lichide sau electroliți.</p></section>
+  <section class="card"><h2>Azi la antrenament</h2><p>${mins ? `${mins} ${de(mins)}minute planificate.` : 'Fără sesiuni planificate.'} ${fl && mins ? `La rata ta medie de ${n1(fl.rate)} l pe oră ai pierde cam ${litres(fl.litres * 1000)}.` : 'Măsoară rata de transpirație ca să vezi cât pierzi.'}</p><p class="hint">Informativ, nu o prescripție de lichide sau electroliți.</p></section>
   ${bookCard(14, 15, 'Apa: bei după sete, culoarea urinei îți spune restul', 'water')}
   <details class="card"><summary><b>Rata de transpirație</b></summary><form id="sf2"><div class="grid2">
     <label class="field">Greutate înainte, kg<input name="pre" type="text" inputmode="decimal" required></label><label class="field">Greutate după, kg<input name="post" type="text" inputmode="decimal" required></label>
@@ -447,6 +475,12 @@ function water() {
     <p class="hint">Mementoul merge doar cât aplicația e deschisă.</p></details>`;
 }
 
+/** "5 g, cu o masă, oricând, zilnic". The active ingredient is left out when the name of the product already says it. */
+function suppLine(x: Supp): string {
+  const said = plain(`${x.product} ${x.brand}`).includes(plain(x.ingredient));
+  return [said ? '' : x.ingredient, x.serving, x.time, x.freq].map((t) => t.trim()).filter(Boolean).map((t, i) => (i ? t.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()) : t)).join(', ');
+}
+
 function supp() {
   const s = ctx.get();
   const today = ctx.today();
@@ -454,9 +488,9 @@ function supp() {
   const issues = analyseStack(s.supps);
   const streak = (() => { let n = 0; for (let i = 0; i < 30; i++) { const d = addDays(today, -i); const t = s.suppLog[d] ?? []; if (!t.length || (i > 0 && t.length < s.supps.length)) break; n++; } return n; })();
   return `${back()}${head('Suplimentele mele', 'Bifezi ce ai luat, aplicația ține ziua și verifică combinațiile.')}
-  ${s.supps.length ? `<section class="card"><p class="big"><b data-taken>${taken.length}</b>din ${s.supps.length} luate azi</p>${streak > 1 ? `<p class="hint">${streak} zile la rând cu toată lista luată.</p>` : ''}
-    ${s.supps.map((x) => `<div class="sup" data-key="su:${x.id}"><label class="check"><input type="checkbox" data-take="${x.id}" ${taken.includes(x.id) ? 'checked' : ''}><span><b>${esc([x.product, x.brand].filter(Boolean).join(', '))}</b><small>${[x.ingredient === x.product ? '' : x.ingredient, x.serving, x.time, x.freq].filter(Boolean).map(esc).join('. ')}</small></span></label><button class="xs" data-f="delsup" data-v="${x.id}" aria-label="Șterge ${esc(x.product)}">${ic('close')}</button></div>`).join('')}</section>` : ''}
-  ${issues.map((i) => `<p class="${i.level === 'warn' ? 'warn' : 'hint'}">${esc(i.text)}</p>`).join('')}
+  ${s.supps.length ? `<section class="card"><p class="big"><b data-taken>${taken.length}</b>din ${s.supps.length} luate azi</p>${streak > 1 ? `<p class="hint">${streak} ${de(streak)}zile la rând cu toată lista luată.</p>` : ''}
+    <div class="list">${s.supps.map((x) => `<div class="sup" data-key="su:${x.id}"><label class="check"><input type="checkbox" data-take="${x.id}" ${taken.includes(x.id) ? 'checked' : ''}><span><b>${esc([x.product, x.brand].filter(Boolean).join(', '))}</b><small>${esc(suppLine(x))}</small></span></label><button class="xs" data-f="delsup" data-v="${x.id}" aria-label="Șterge ${esc(x.product)}">${ic('close')}</button></div>`).join('')}</div></section>` : ''}
+  ${issues.map((i) => `<p class="${i.level === 'warn' ? 'warn' : 'hint'}">${esc(i.text.replace(/^\p{Ll}/u, (c) => c.toUpperCase()))}</p>`).join('')}
   <details class="card" ${s.supps.length ? '' : 'open'}><summary><b>Adaugă un supliment</b></summary><form id="suf">
     ${[['product', 'Produs'], ['brand', 'Marcă'], ['ingredient', 'Ingredient activ'], ['serving', 'Porție'], ['time', 'Când'], ['freq', 'Frecvență'], ['notes', 'Note']].map(([k, l]) => `<label class="field">${l}<input name="${k}" ${k === 'product' || k === 'ingredient' ? 'required' : ''}></label>`).join('')}
     <label class="field">Cantitate pe zi, mg<input name="mgPerDay" type="text" inputmode="decimal" value="0"></label><button class="primary wide">Salvează</button></form></details>
@@ -484,7 +518,7 @@ function micro() {
     return `<details class="mic"><summary><span>${m.name}</span><i class="track"><u data-bar="m-${m.key}" data-to="${Math.min(1, pct).toFixed(3)}"></u></i><em>${Math.round(pct * 100)}%</em></summary>
       <p class="hint">${val.toLocaleString('ro-RO', { maximumFractionDigits: val < 10 ? 1 : 0 })} ${m.unit} din referința de ${ref} ${m.unit}${m.limit ? '. E o limită, nu o țintă' : ''}. Date pentru ${Math.round(cov * 100)}% din calorii, deci valoarea reală poate fi mai mare. Surse: ${esc(m.sources)}.</p></details>`;
   };
-  const part = (title: string, group: 'v' | 'm') => { const rows = MICROS.filter((m) => m.group === group).map(row).join(''); return rows ? `<section class="card"><h2>${title}</h2>${rows}</section>` : ''; };
+  const part = (title: string, group: 'v' | 'm') => { const rows = MICROS.filter((m) => m.group === group).map(row).join(''); return rows ? `<section class="card"><h2>${title}</h2><div class="list mics">${rows}</div></section>` : ''; };
   const none = MICROS.filter((m) => t.total[m.key] == null);
   return `${back()}${head('Micronutrienți', 'Estimări din alimentele notate. Nu arată o carență.')}
   <div class="seg"><button data-f="mic" data-v="0" class="${microWeek ? '' : 'on'}">Azi</button><button data-f="mic" data-v="1" class="${microWeek ? 'on' : ''}">Media pe 7 zile</button></div>

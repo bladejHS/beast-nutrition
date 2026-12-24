@@ -1,5 +1,5 @@
 /* Logging food: search, amount, and back to the search for the next food, so a meal is one sheet, not four. */
-import { afterRender, ctx, esc, n0, n1, nb, parseNum } from '../app.ts';
+import { afterRender, ctx, de, esc, n0, n1, nb, parseNum } from '../app.ts';
 import { loadFoods, search, searchExact, type Food } from '../logic/foods.ts';
 import { frequentFoods, remember } from '../logic/frequent.ts';
 import { byBarcode, CHECK, searchBranded, searchOffDe, searchOffEu, searchOffRo, searchOffWorld, searchUsdaBrands, type Found, type Hits } from '../logic/packs.ts';
@@ -146,7 +146,7 @@ async function runSearch(q: string) {
     local += group(title, hits.foods);
     paint(local + loading);
   }
-  if (found > brands) local += `<p class="hint">${found.toLocaleString('ro-RO')} produse de marcă găsite. Adaugă marca sau tipul ca să restrângi.</p>`;
+  if (found > brands) local += `<p class="hint">${found.toLocaleString('ro-RO')} ${de(found)}produse de marcă găsite. Adaugă marca sau tipul ca să restrângi.</p>`;
   // a word one letter off, or half of what was asked, counts only when nothing matches as typed
   const none = !plain.length && !found;
   if (none) local += misspelt.map(([title, foods]) => group(title, foods)).join('');

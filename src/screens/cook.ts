@@ -13,7 +13,7 @@ import { dayFuel, mealSlots } from './state.ts';
 type Cat = CookCat | 'all';
 type Sort = 'az' | 'prot' | 'kcal';
 const CATS: [Cat, string][] = [['all', 'Toate'], ['dejun', 'Dejun'], ['pranz', 'Prânz'], ['gustare', 'Gustări'], ['desert', 'Dulci']];
-const SORTS: [Sort, string][] = [['az', 'A–Z'], ['prot', 'Cele mai proteice'], ['kcal', 'Cele mai ușoare']];
+const SORTS: [Sort, string][] = [['az', 'A–Z'], ['prot', 'Mai proteice'], ['kcal', 'Mai ușoare']];
 let cat: Cat = 'all';
 let sort: Sort = 'az';
 let query = '';

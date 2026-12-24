@@ -1,6 +1,6 @@
 /* 2026-11-14: the end of the diet (goal card on Corp), blood tests (a section of Mai mult) and the training
    supplement stack (on Suplimente). Kept apart from body.ts and fuel.ts, which only call in here. */
-import { ctx, esc, n1, parseNum } from '../app.ts';
+import { ctx, de, esc, n1, parseNum } from '../app.ts';
 import { BAND, dateRo, FORCE_CAP, goalPace, goalView, milestones, paceCap, STOP_WEEKS, stopWeeks, type GoalPace } from '../logic/goal.ts';
 import { GROUP_NAME, history, homa, LABS, labDef, labStatus, type LabDef } from '../logic/labs.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
@@ -37,7 +37,7 @@ export function goalCard(): string {
     <p class="hint">Greutatea și data la care vrei s-o atingi. Caloriile se calculează din ritmul cerut de dată și se recalculează singure. Când tendința ajunge acolo, aplicația te scoate singură din deficit și păstrează greutatea într-o bandă de ±${kg(BAND)} kg.</p>${form('Salvează ținta')}</section>`;
   const v = goalView(g, weightTrend(s.weights, trendAlpha(s.plan.phase)), s.plan.phase, today, s.plan.gain);
   const bar = s.plan.phase === 'cut' && v.now != null ? `<div class="way"><i class="track"><u data-bar="goal-way" data-to="${Math.max(0, Math.min(1, v.done)).toFixed(3)}"></u></i><p><span>${kg(g.from)} kg</span><b>${kg(v.now)} kg acum</b><span>${kg(g.kg)} kg</span></p></div>` : '';
-  const sel = g.by ? `<p class="hint">${stopWeeks(g) ? 'Selecția' : 'Data'}: ${esc(dateRo(g.by))}${v.weeksToBy != null ? `, peste ${Math.max(0, Math.round(v.weeksToBy))} săptămâni` : ''}. ${stopWeeks(g) ? `Deficitul se oprește cu ${STOP_WEEKS} săptămâni înainte.` : 'Greutatea e ținta pentru ziua asta.'}</p>` : '';
+  const sel = g.by ? `<p class="hint">${stopWeeks(g) ? 'Selecția' : 'Data'}: ${esc(dateRo(g.by))}${v.weeksToBy != null ? `, peste ${Math.max(0, Math.round(v.weeksToBy))} ${de(Math.max(0, Math.round(v.weeksToBy)))}săptămâni` : ''}. ${stopWeeks(g) ? `Deficitul se oprește cu ${STOP_WEEKS} săptămâni înainte.` : 'Greutatea e ținta pentru ziua asta.'}</p>` : '';
   return `<section class="goal">${sect(esc(v.title))}${bar}<p>${esc(v.text)}</p>${paceLine(currentPace())}${sel}
     <details class="sub"><summary>Schimbă ținta</summary>${form('Salvează')}<button class="ghost wide" data-goal="off">Șterge ținta</button></details></section>
   ${roadCard()}`;
@@ -164,7 +164,7 @@ export function labsHtml(back: string, head: string): string {
     <button class="primary wide">Salvează</button></form>
     <p class="hint">Verifică unitatea de pe buletin: unele laboratoare dau glicemia în mmol/L sau testosteronul în nmol/L. Intervalele de aici sunt orientative pentru bărbați adulți; cele de pe buletin au prioritate.</p></details>
   ${hm ? `<section class="card"><h2>HOMA-IR ${unitVal(hm.value)}</h2><p class="hint">Din glicemia și insulina pe nemâncate din ${esc(shortDate(hm.date))}. Peste aproximativ 2,5 sugerează rezistență la insulină; discută cifra cu medicul.</p></section>` : ''}
-  ${groups.filter((g) => LABS.some((l) => l.group === g && had(l))).map((g) => `<section class="card"><h2>${GROUP_NAME[g]}</h2>${LABS.filter((l) => l.group === g).map(row).join('')}</section>`).join('')}
+  ${groups.filter((g) => LABS.some((l) => l.group === g && had(l))).map((g) => `<section class="card"><h2>${GROUP_NAME[g]}</h2><div class="list">${LABS.filter((l) => l.group === g).map(row).join('')}</div></section>`).join('')}
   ${LABS.every(had) ? '' : `${sect(s.labs.length ? 'Ce mai poți adăuga' : 'Ce poți urmări')}<div class="folds">${groups.map((g) => { const rest = LABS.filter((l) => l.group === g && !had(l)); return rest.length ? `<details class="sub"><summary>${GROUP_NAME[g]}<small>${rest.length}</small></summary><ul class="labs-n">${rest.map((l) => `<li><b>${esc(l.name)}</b><small>${esc(l.why)}</small></li>`).join('')}</ul></details>` : ''; }).join('')}</div>`}
   <section class="card"><h2>Când le faci</h2><p>La început, apoi la 3–6 luni cât timp slăbești și iei semaglutidă. Dimineața, pe nemâncate, fără antrenament greu cu o zi înainte (urcă AST-ul și creatinina). Interpretarea rămâne la medic.</p></section>`;
 }

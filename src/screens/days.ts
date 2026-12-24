@@ -36,5 +36,5 @@ export function daysSheet(current: string) {
     const name = i === 0 ? 'Azi' : i === 1 ? 'Ieri' : dayShort(d);
     return `<button class="row pick-day${d === current ? ' on' : ''}" data-fzday="${d}" aria-pressed="${d === current}">${cup(`pk-${d}`, kcal / (target || 1))}<span><b class="cap">${esc(name)}</b><small>${Number(d.slice(8))}.${d.slice(5, 7)}</small></span><em>${kcal ? `${n0(kcal)} kcal` : '<small>nimic notat</small>'}</em></button>`;
   }).join('');
-  ctx.open(`<h2>Alege ziua</h2><div class="picks">${rows}</div>`, 'Alege ziua');
+  ctx.open(`<h2>Alege ziua</h2><div class="list">${rows}</div>`, 'Alege ziua');
 }

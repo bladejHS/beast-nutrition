@@ -1,7 +1,7 @@
 /* Date și legături (2026-12-23): where the data stands and what it is tied to. The link with the training app (account.ts),
    the backup, MyFitnessPal both ways (logic/mfp.ts), how the app opens, and its version. */
 import { trainingApp } from '../logic/source.ts';
-import { ctx, esc, n0, nb } from '../app.ts';
+import { ctx, de, esc, n0, nb } from '../app.ts';
 import { linkCode } from '../logic/cloud.ts';
 import { exportFiles, isMfp, mergeMfp, readMfp } from '../logic/mfp.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
@@ -14,13 +14,13 @@ import { dataMaintenance } from './weekly.ts';
 declare const __BUILD__: string;
 
 const daysSince = (d: string, today: string) => Math.round((Date.parse(today) - Date.parse(d)) / 864e5);
-const ago = (n: number) => (n <= 0 ? 'azi' : n === 1 ? 'ieri' : `acum ${n}${n % 100 < 20 && n % 100 > 0 ? '' : ' de'} zile`);
+const ago = (n: number) => (n <= 0 ? 'azi' : n === 1 ? 'ieri' : `acum ${n} ${de(n)}zile`);
 const backupAge = () => { const at = ctx.get().backedUp; return at ? daysSince(at, ctx.today()) : null; };
 
 /** The state of it all in one line, for Setări. */
 export function dataLine(): string {
   const age = backupAge();
-  return `${linkCode() ? `Legat cu ${trainingApp(localStorage) ?? 'antrenamentele'}` : 'Fără legătură cu antrenamentele'}, ${age == null ? 'niciun backup' : `backup ${ago(age)}`}`;
+  return `${linkCode() ? `Legat cu ${trainingApp(localStorage) ?? 'antrenamentele'}` : 'Fără legătură'}, ${age == null ? 'niciun backup' : `backup ${ago(age)}`}`;
 }
 
 const OPENINGS: [string, string][] = [['daily', 'Zilnic'], ['full', 'Mereu'], ['short', 'Scurt'], ['off', 'Oprit']];
@@ -44,7 +44,7 @@ function mfpHtml(): string {
   const s = ctx.get();
   const imported = Object.entries(s.days).filter(([, meals]) => meals.some((m) => m.some(isMfp))).map(([d]) => d).sort();
   const last = imported.at(-1), known = dataMaintenance();
-  return `<details class="sub"><summary><b>MyFitnessPal</b><small>${last ? `${imported.length === 1 ? 'o zi adusă' : `${imported.length} zile aduse`}, ultima ${esc(shortDate(last))}` : 'țintele acolo, mesele aici'}</small></summary>
+  return `<details class="sub"><summary><b>MyFitnessPal</b><small>${last ? `${imported.length === 1 ? 'o zi adusă' : `${imported.length} ${de(imported.length)}zile aduse`}, ultima ${esc(shortDate(last))}` : 'țintele acolo, mesele aici'}</small></summary>
     <h3>Țintele săptămânii</h3>
     <p class="hint">Pentru Obiective, în MyFitnessPal Premium, unde le setezi pe zile, în grame. Le actualizezi lunea sau când se schimbă planul.</p>
     <table class="tbl"><thead><tr><th scope="col">Ziua</th><th scope="col">kcal</th><th scope="col">P</th><th scope="col">C</th><th scope="col">G</th></tr></thead><tbody>${mfpWeek().map((x) => `<tr><th scope="row">${esc(dayLong(x.date))}</th><td>${n0(x.kcal)}</td><td>${n0(x.p)}</td><td>${n0(x.c)}</td><td>${n0(x.f)}</td></tr>`).join('')}</tbody></table>
@@ -82,7 +82,7 @@ export async function importMfp(files: File[]) {
     const before = { days: structuredClone(s.days), weights: { ...s.weights } };
     const r = mergeMfp(s, data);
     ctx.commit(); ctx.render();
-    ctx.toast(`Din MyFitnessPal: ${r.days} zile de mâncare, ${r.weighIns} cântăriri.`, () => { s.days = before.days; s.weights = before.weights; ctx.commit(); ctx.render(); });
+    ctx.toast(`Din MyFitnessPal: ${r.days} ${de(r.days)}zile de mâncare, ${r.weighIns} ${de(r.weighIns)}cântăriri.`, () => { s.days = before.days; s.weights = before.weights; ctx.commit(); ctx.render(); });
   } catch (e) {
     ctx.toast(e instanceof Error && /ZIP/.test(e.message) ? e.message : 'Fișierul nu a putut fi citit. Dezarhivează ZIP-ul și alege fișierele CSV.');
   }

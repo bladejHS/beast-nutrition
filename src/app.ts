@@ -23,6 +23,8 @@ export const n0 = (v: number) => Math.round(v).toLocaleString('ro-RO');
 export const n1 = (v: number) => v.toLocaleString('ro-RO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 /** Value and unit never split across lines. */
 export const nb = (v: string | number, unit: string) => `${v}&nbsp;${unit}`;
+/** The word Romanian puts between a whole number and what it counts: 7 zile, 19 zile, 20 de zile, 101 zile. */
+export const de = (n: number) => (n !== 0 && (n % 100 === 0 || Math.abs(n) % 100 > 19) ? 'de ' : '');
 /** Reads what a person typed: Romanian phones offer a comma, other keyboards a dot. NaN when it is not a number. */
 export const parseNum = (v: unknown) => {
   const t = String(v ?? '').trim().replace(/\s/g, '').replace(',', '.');

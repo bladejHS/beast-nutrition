@@ -2,7 +2,7 @@
    and asked for tracking with the rules applied by the app: 5 nights on / 2 off, 12 weeks then 4 off, fasted 2 hours
    before and nothing 30 minutes after, +50 mcg after 2 tolerated weeks (automatically up to 200, by hand to 300), back
    50 when an increase brings side effects, abdomen left/right. The logic lives in logic/rx.ts. */
-import { ctx, esc } from '../app.ts';
+import { ctx, de, esc } from '../app.ts';
 import { addDays, avgSleep, CJC_AUTO_MAX, CJC_FX, CJC_SCHEMA, cjcAdherence, cjcCycle, cjcDoseValid, cjcNextIn, cjcNextSite, cjcRaise, cjcTonight, cycleGrid, isCjc, recentFx, RX_SITES, type Rx } from '../logic/rx.ts';
 import { bestWater, daysOfVial, dosesIn, mcgPerUnit, mlFor, U_PER_ML, unit, unitsFor, VIAL_MG, vialWarning, WATER_ML, type Vial } from '../logic/vial.ts';
 import { back, dish, shortDate } from './parts.ts';
@@ -71,7 +71,7 @@ function vialLines(v: Vial, mcg: number, each: boolean): string {
   const w = vialWarning(v, mcg);
   return `<div class="line"><span>1 unitate</span><b>${num(Math.round(mcgPerUnit(v) * 10) / 10)} mcg${each ? ' din fiecare' : ''}</b></div>
     <div class="line"><span>${mcg} mcg${each ? ' din fiecare' : ''}</span><b>${unit(unitsFor(v, mcg))}, ${num(mlFor(v, mcg))} ml</b></div>
-    <div class="line"><span>Îți ajunge</span><b>${dosesIn(v, mcg)} injecții, cam ${daysOfVial(v, mcg)} zile</b></div>
+    <div class="line"><span>Îți ajunge</span><b>${dosesIn(v, mcg)} ${de(dosesIn(v, mcg))}injecții, cam ${daysOfVial(v, mcg)} ${de(daysOfVial(v, mcg))}zile</b></div>
     ${w ? `<p class="warn">${esc(w)}</p>` : ''}`;
 }
 

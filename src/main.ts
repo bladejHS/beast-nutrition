@@ -1,6 +1,6 @@
 import './style.css';
 import './screens.css';
-import { chartIn, dragSheet, drawUnread, fold, glide, haptic, keepPlaces, pageIn, readTo, sheetIn, sheetOut, sheetSwap, slideThumbs, TICK, toastDone, viewIn } from './screens/motion.ts';
+import { chartIn, dragSheet, drawUnread, fold, glide, haptic, keepPlaces, pageIn, readTo, sheetIn, sheetOut, sheetSwap, slideThumbs, swipeAcross, TICK, toastDone, viewIn } from './screens/motion.ts';
 import { cycleAction, cycleTabHtml } from './screens/cycletab.ts';
 import { cookAction, cookHtml, cookInput } from './screens/cook.ts';
 import { chapterCheck, showAction, trophyInit } from './screens/show.ts';
@@ -12,6 +12,8 @@ import { bookAction, bookBind, bookHome, bookHtml, bookInput, bookRefresh } from
 import { forceUpdate } from './screens/update.ts';
 import { makeNav, type NavItem } from './screens/nav.ts';
 import { afterRender, ctx, type Tab } from './app.ts';
+import { addDays } from './logic/review.ts';
+import { makeTrail, type Step } from './logic/trail.ts';
 import { load, save, type State } from './logic/store.ts';
 import { bodyFatAction } from './screens/bodyfat.ts';
 import { bodyAction, bodyBind, bodyHtml } from './screens/body.ts';
@@ -209,13 +211,15 @@ function turnTo(el: HTMLElement): typeof turn {
   return { dir: on < 0 ? (at ? 1 : -1) : Math.sign(at - on), anew: el.matches(OTHER_VIEW) };
 }
 
+/** What finds a control again after the screen is drawn anew: its own data. Empty when it carries none. */
+const nameOf = (el: HTMLElement) => [...el.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${a.value.replace(/["\\]/g, '\\$&')}"]`).join('');
 /** A redraw must not lose the keyboard's place: the same control is found again in the new markup. */
 function focusKey(): string | null {
   const el = document.activeElement;
   if (!(el instanceof HTMLButtonElement) || !app.contains(el)) return null;
   if (el.id) return `#${CSS.escape(el.id)}`;
-  const data = [...el.attributes].filter((a) => a.name.startsWith('data-'));
-  return data.length ? `button${data.map((a) => `[${a.name}="${a.value.replace(/["\\]/g, '\\$&')}"]`).join('')}` : null;
+  const data = nameOf(el);
+  return data ? `button${data}` : null;
 }
 
 function render() {
@@ -281,12 +285,26 @@ function render() {
 function goTab(el: HTMLElement, to: Tab) {
   const from = tabAt(tab), at = tabAt(to);
   const dir = el.classList.contains('backbtn') ? -1 : at === from ? (el.closest('.nav') ? 0 : 1) : at > from ? 1 : -1;
+  if (el.closest('.nav')) trail.clear();
   // A tab always leads to its first screen, also from deep inside it.
   if (to === 'fuel') { fuelHome(); if (el.dataset['sub']) fuelSub(el.dataset['sub']); }
   if (to === 'carte') bookHome();
   if (el.dataset['rxo']) rxOpen(el.dataset['rxo']);
   close();
-  glide(() => { tab = to; ctx.fresh = true; render(); scrollTo(0, 0); }, dir);
+  travel(el, dir, () => { tab = to; ctx.fresh = true; render(); scrollTo(0, 0); });
+}
+
+const trail = makeTrail();
+const place = () => `${tab} ${app.querySelector('h1')?.textContent ?? ''}`;
+/** Opens what was tapped. A way back leads to where that screen was left, and the photo into the picture it came from. */
+function travel(el: HTMLElement, dir: number, paint: () => void) {
+  const back = el.classList.contains('backbtn');
+  let step: Step | null = null;
+  if (!back && !el.closest('.nav')) trail.push({ place: place(), y: scrollY, tile: el.querySelector('.bk-ph') ? nameOf(el) : '' });
+  glide(() => {
+    paint();
+    if (back) { step = trail.back(place()); scrollTo(0, step?.y ?? 0); }
+  }, dir, el, () => (step?.tile ? app.querySelector<HTMLElement>(`${step.tile} > .bk-ph`) : null));
 }
 
 /** Taps that open a screen inside a tab, or lead back out of it. */
@@ -313,9 +331,27 @@ document.addEventListener('click', (ev) => {
   if (el.dataset['dockTilt'] != null) { void tiltToggle(); return; }
   if (el.dataset['forceUpdate'] != null) { void forceUpdate(['branded-data']); return; }
   if (isTab(el.dataset['tab'])) { goTab(el, el.dataset['tab']); return; }
-  if (el.matches(DEEPER)) { glide(() => { ctx.fresh = true; act(el); }, el.classList.contains('backbtn') ? -1 : 1, el); return; }
+  if (el.matches(DEEPER)) { travel(el, el.classList.contains('backbtn') ? -1 : 1, () => { ctx.fresh = true; act(el); }); return; }
   act(el);
 });
+// ---- a swipe turns the days of Acasă and of the plan, and the views of a screen
+const VIEW_ROWS = [':scope > .dayrow', ':scope > .seg:has([data-rpv], [data-sp-view], [data-f="cv"], [data-g="view"], [data-cj="view"])'];
+/** The control a tap on that side would have pressed; on Acasă, where the days are in a sheet, one made for it. */
+function beside(dir: number): HTMLElement | null {
+  const main = app.querySelector('main');
+  if (!main || sheet.classList.contains('on')) return null;
+  if (main.querySelector(':scope > .hm')) {
+    const day = addDays(currentDate(), dir), today = ctx.today();
+    if (day < addDays(today, -6) || day > addDays(today, 1)) return null;
+    const b = document.createElement('button');
+    b.dataset['fzday'] = day;
+    return b;
+  }
+  const row = VIEW_ROWS.map((q) => main.querySelector(q)).find((x) => x != null), all = [...(row?.querySelectorAll<HTMLElement>(':scope > button') ?? [])];
+  return all[all.findIndex((x) => x.classList.contains('on')) + dir] ?? null;
+}
+swipeAcross(app, { has: (dir) => beside(dir) != null, go: (dir) => { const el = beside(dir); if (!el) return; turn = turnTo(el); act(el); } });
+
 document.addEventListener('change', (ev) => { if (ev.target instanceof HTMLInputElement && ev.target.type === 'checkbox' && ev.target.id !== TICK) haptic('light'); }, { capture: true });
 
 document.addEventListener('input', (ev) => {

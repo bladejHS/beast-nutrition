@@ -2,7 +2,7 @@
 import { dayBase, onClock } from '../logic/shift.ts';
 import { foodArt } from './foodart.ts';
 import { readinessLine } from './account.ts';
-import { ctx, esc, n0, n1, nb, nowMinutes } from '../app.ts';
+import { ctx, de, esc, n0, n1, nb, nowMinutes } from '../app.ts';
 import type { DayTarget } from '../logic/calc.ts';
 import { macros, type Meal } from '../logic/mealplan.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
@@ -174,7 +174,7 @@ function foodTip(d: string) {
 function drinkFold(d: string): string {
   const tm = timingFor(d), { on, dx } = dextrinDay(d);
   if (!ctx.get().fuel.intra || !tm.hasSession || !dx) return '';
-  return foldRow('dx', 'Dextrină la antrenament', on ? `${dx.g} g în ${dx.ml} ml apă` : 'Oprită azi', dextrinHtml(tm, d, true));
+  return foldRow('dx', 'Dextrină la antrenament', on ? `${dx.g} g în ${n0(dx.ml)} ml apă` : 'Oprită azi', dextrinHtml(tm, d, true));
 }
 
 /** Calories of the finished days of this week against what the plan gave them. Today is never counted half done. */
@@ -224,7 +224,7 @@ export function todayHtml() {
   const now = d === today;
   return `${now ? '' : back('Azi', 'data-az="today"')}
   ${homeHero(d, t, sum, { addTo, weighed: s.weights[d] ?? null, kind: dayKind(d, t), meals: beads })}
-  ${perfect ? `<p class="perfd">${ic('check')}<b>Macro perfect</b>${streak > 1 ? `<span>${streak} zile la rând</span>` : ''}</p>` : ''}
+  ${perfect ? `<p class="perfd">${ic('check')}<b>Macro perfect</b>${streak > 1 ? `<span>${streak} ${de(streak)}zile la rând</span>` : ''}</p>` : ''}
   ${note ? `<p class="updated">${esc(note)}</p>` : ''}
   ${rulesCard(d)}
   ${mealsMenu(d, menu, idx != null && idx >= 0 ? idx : null, gymOf(d), !s.fuel.plan[d]?.length && !menuComes(d))}
@@ -242,13 +242,14 @@ function dayDone(d: string): string {
   return `<button class="row day-done" data-fzday="${tomorrow}"><span><b>Ziua e completă</b><small>Mâine ${dem ? `e o zi ${CARB_LABEL[dem]}: ` : 'ai '}${nb(n0(f.kcal), 'kcal')} și ${nb(n0(f.c), 'g')} de carbohidrați.</small></span><i class="chev"></i></button>`;
 }
 
-/** What else is worth knowing about the day, each in one line that opens. What asks for an answer stays open on top. */
+/** What else is worth knowing about the day, each in one line that opens. What asks for an answer stands open before it,
+ *  under its own title. */
 function factsOf(d: string): string {
   const now = d === ctx.today();
   const prefuel = ctx.get().fuel.cycling && fuelWeek(mondayOf(d)).days.find((x) => x.date === d)?.prefuel;
-  return `${sect(now ? 'De știut azi' : 'De știut')}
+  return `${now ? `${glp1Card(d)}${chalTodayCard()}` : ''}
+  ${sect(now ? 'De știut azi' : 'De știut')}
   ${prefuel ? '<p class="hint">Mâine e o zi High carb, așa că azi ai ceva mai mulți carbohidrați.</p>' : ''}${now ? readinessLine(d) : ''}
-  ${now ? `${glp1Card(d)}${chalTodayCard()}` : ''}
   <section class="folds">${now ? weeklyFold() : ''}${drinkFold(d)}${foodTip(d)}${weekRow(d)}</section>`;
 }
 

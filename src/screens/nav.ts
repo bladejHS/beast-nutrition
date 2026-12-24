@@ -28,6 +28,7 @@ export function makeNav(items: NavItem[]) {
 
   return {
     set(key: string) {
+      const chosen = open && open !== key && !still() ? tab(key) : null;
       open = key;
       for (const it of items) {
         const b = tab(it.key), on = it.key === key;
@@ -36,6 +37,9 @@ export function makeNav(items: NavItem[]) {
       }
       nav.classList.add('ready');
       place();
+      // the icon of the tab just chosen makes its own move, once
+      nav.querySelector('.go')?.classList.remove('go');
+      chosen?.classList.add('go');
     },
     hide() { nav.classList.remove('ready'); },
     /** A nod from the place where something was just saved. */

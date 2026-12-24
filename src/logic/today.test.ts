@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseNum } from '../app.ts';
+import { de, parseNum } from '../app.ts';
 import { buildPlan, shiftCarbsFat, type Profile } from './calc.ts';
 import { alternatives, type Prefs } from './mealplan.ts';
 import type { Food } from './foods.ts';
@@ -14,6 +14,13 @@ test('the day reads in time order, with training between meals and one marker fo
   assert.equal(rows[2]!.time, '13:20');
   assert.deepEqual(dayRows(['08:00'], null, '23:00').map((r) => r.kind), ['meal', 'now']);
   assert.deepEqual(dayRows(['08:00'], null, null).map((r) => r.kind), ['meal']);
+});
+
+test('a counted noun takes "de" from twenty on, by its last two digits', () => {
+  const said = (n: number) => `${n} ${de(n)}zile`;
+  assert.deepEqual([0, 1, 7, 19].map(said), ['0 zile', '1 zile', '7 zile', '19 zile']);
+  assert.deepEqual([20, 21, 100, 128].map(said), ['20 de zile', '21 de zile', '100 de zile', '128 de zile']);
+  assert.deepEqual([101, 119, 1005].map(said), ['101 zile', '119 zile', '1005 zile']);
 });
 
 test('the next meal follows the last one logged and never asks for one long past', () => {

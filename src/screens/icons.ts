@@ -1,11 +1,11 @@
 /* One hand for every icon: 24 × 24, a 1.6 line, round ends. */
 const PATHS = {
-  // the tabs
-  home: '<path d="M4 10.6 12 4l8 6.6V19a1.4 1.4 0 0 1-1.4 1.4H15v-5.6H9v5.6H5.4A1.4 1.4 0 0 1 4 19z"/>',
-  cloche: '<path d="M3 18.5h18M4.6 15.4a7.4 7.4 0 0 1 14.8 0zM12 8V6.2"/><circle cx="12" cy="5" r="1.1"/>',
-  pill: '<rect x="3.4" y="8.4" width="17.2" height="7.2" rx="3.6" transform="rotate(-42 12 12)"/><path d="m9.4 9.4 5.3 5.9"/>',
-  chart: '<path d="M4 4v14.6A1.4 1.4 0 0 0 5.4 20H20"/><path d="m7.5 14.5 3.6-4.3 3 2.6L19 6.8"/>',
-  sliders: '<path d="M4 7.5h8.2M17.8 7.5H20M4 16.5h2.2M11.8 16.5H20"/><circle cx="15" cy="7.5" r="2.7"/><circle cx="9" cy="16.5" r="2.7"/>',
+  // the tabs; the parts with a class have a move of their own when their tab is chosen (style.css, .nav .go)
+  home: '<path d="M9 20.4H5.4A1.4 1.4 0 0 1 4 19v-8.4L12 4l8 6.6V19a1.4 1.4 0 0 1-1.4 1.4H15"/><path class="n-draw" pathLength="1" d="M9 20.4v-5.6h6v5.6"/>',
+  cloche: '<path d="M3 18.5h18"/><g class="n-lid"><path d="M4.6 15.4a7.4 7.4 0 0 1 14.8 0zM12 8V6.2"/><circle cx="12" cy="5" r="1.1"/></g>',
+  pill: '<g class="n-turn"><rect x="3.4" y="8.4" width="17.2" height="7.2" rx="3.6" transform="rotate(-42 12 12)"/><path d="m9.4 9.4 5.3 5.9"/></g>',
+  chart: '<path d="M4 4v14.6A1.4 1.4 0 0 0 5.4 20H20"/><path class="n-draw" pathLength="1" d="m7.5 14.5 3.6-4.3 3 2.6L19 6.8"/>',
+  sliders: '<g class="n-left"><path d="M4 7.5h8.2M17.8 7.5H20"/><circle cx="15" cy="7.5" r="2.7"/></g><g class="n-right"><path d="M4 16.5h2.2M11.8 16.5H20"/><circle cx="9" cy="16.5" r="2.7"/></g>',
   // what the buttons do
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   minus: '<path d="M5.5 12h13"/>',
@@ -41,6 +41,15 @@ const PATHS = {
   leaf: '<path d="M5 19c0-8 4.5-13 14-14 .5 9-4 14.5-11 14.5M5 19c2-4.5 5-7.5 9-9.5"/>',
   book: '<path d="M12 6.7C9.9 5.1 7.3 4.5 4 4.6v13.4c3.3-.1 5.9.5 8 2.1 2.1-1.6 4.7-2.2 8-2.1V4.6c-3.3-.1-5.9.5-8 2.1zM12 6.7v13.4"/>',
   spark: '<path d="M12 3.5 13.9 10l6.6 2-6.6 2L12 20.5 10.1 14l-6.6-2 6.6-2z"/>',
+  scoop: '<path d="M4 11.4h10.6v3a4.2 4.2 0 0 1-4.2 4.2H8.2A4.2 4.2 0 0 1 4 14.4z"/><path d="M14.6 13 20.4 9.6M5.7 11.4c.5-2 1.9-3.2 3.6-3.2s3.1 1.2 3.6 3.2"/>',
+  coffee: '<path d="M4.8 9.8h11.4v4.8a4.8 4.8 0 0 1-4.8 4.8H9.6a4.8 4.8 0 0 1-4.8-4.8z"/><path d="M16.2 11h1.3a2.5 2.5 0 0 1 0 5h-1.6M8.6 4c-.9 1.1.9 1.8 0 2.9M12.4 4c-.9 1.1.9 1.8 0 2.9"/>',
+  shaker: '<path d="M7.2 8.6h9.6l-.9 10.4a1.6 1.6 0 0 1-1.6 1.5H9.7A1.6 1.6 0 0 1 8.1 19z"/><path d="M6.4 8.6V6.8a1.2 1.2 0 0 1 1.2-1.2h8.8a1.2 1.2 0 0 1 1.2 1.2v1.8M13.4 5.6V3.5h2.4M10 12.6h2.8M10.2 15.6h1.9"/>',
+  cube: '<path d="m12 3.8 7.4 4.1v8.2L12 20.2l-7.4-4.1V7.9z"/><path d="M4.6 7.9 12 12l7.4-4.1M12 12v8.2"/>',
+  burger: '<path d="M4.4 10.4c.5-3.4 3.6-5.6 7.6-5.6s7.1 2.2 7.6 5.6zM5 16.6h14v.6a2.6 2.6 0 0 1-2.6 2.6H7.6A2.6 2.6 0 0 1 5 17.2z"/><path d="m3.8 13.7 2.7-.9 2.8 1.2 2.7-1.2 2.7 1.2 2.8-1.2 2.7.9"/>',
+  crisps: '<path d="M6.2 4h11.6l-1.1 3.4 1.3 12.6H6L7.3 7.4z"/><path d="M7.3 7.4h9.4"/><ellipse cx="12" cy="13.6" rx="3" ry="2.4" transform="rotate(-18 12 13.6)"/>',
+  bag: '<path d="M5.6 8.2h12.8l1 10.5a1.6 1.6 0 0 1-1.6 1.8H6.2a1.6 1.6 0 0 1-1.6-1.8z"/><path d="M8.8 11V7a3.2 3.2 0 0 1 6.4 0v4"/>',
+  tilt: '<rect x="8" y="4" width="8" height="16" rx="2.2" transform="rotate(14 12 12)"/><path d="M4.2 8.8a9.4 9.4 0 0 0 0 6.4M19.8 8.8a9.4 9.4 0 0 1 0 6.4"/>',
+  table: '<rect x="4" y="5" width="16" height="14" rx="2.6"/><path d="M4 10h16M4 14.6h16M10 10v9"/>',
   vial: '<path d="M9 3.5h6M10 3.5v5L6 17a2.4 2.4 0 0 0 2.2 3.5h7.6A2.4 2.4 0 0 0 18 17l-4-8.5v-5M7.8 14h8.4"/>',
 } as const;
 

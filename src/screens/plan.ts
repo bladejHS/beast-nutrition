@@ -9,7 +9,7 @@ import {
 } from '../logic/calc.ts';
 import { AUTO_BREAKS, autoRate, estimateBf, leanEnough, REFEED_AFTER_WEEKS } from '../logic/auto.ts';
 import { freshFuel, latestKg } from './state.ts';
-import { back, cup, dish, head, listRow, pcg, sect, shortDate } from './parts.ts';
+import { back, cup, dish, head, leadIn, listRow, pcg, sect, shortDate } from './parts.ts';
 import { accountLoginHtml } from './account.ts';
 import { photoHero } from './hero.ts';
 import { ic } from './icons.ts';
@@ -41,18 +41,18 @@ function paceLines(p: Profile, plan: Plan): string {
   const bf = plan.origin ? estimateBf(plan.origin, latestKg()) : p.bf;
   const goal = currentPace();
   const fat = `<div class="line"><span>Grăsime estimată acum</span><b>${pct1(bf)}%</b></div>`;
-  const guide = bodyFatRow(p.sex, 'Două întrebări, apoi te compari cu silueta');
+  const breaks = plan.breaks ? `<div class="line"><span>Pauze de dietă</span><b>o săptămână din ${plan.breaks.on + 1}</b></div>` : '';
+  const guide = `<div class="list">${bodyFatRow(p.sex, 'Două întrebări și o siluetă')}</div>`;
   if (plan.phase !== 'cut') return `${fat}${guide}`;
-  return `${fat}<div class="line"><span>Ritm ales de aplicație</span><b>${pct1(plan.ratePct)}% pe săptămână</b></div>
+  return `${fat}<div class="line"><span>Ritm ales de aplicație</span><b>${pct1(plan.ratePct)}% pe săptămână</b></div>${breaks}
     <p class="hint">${goal ? 'Din data țintei finale, cel mult 1% pe săptămână.' : `Din grăsimea corporală: 1% cât e multă de pierdut, 0,75% la mijloc, 0,5% spre final, ca să păstrezi mușchii. Se schimbă singur pe măsură ce slăbești (acum ar fi ${pct1(autoRate(p.sex, bf))}%).`}</p>${guide}`;
 }
 
 const WEEK = ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'];
 /** Table 14.3: how many refeeds, which days, and what they cost the other days. */
 function refeedCard(p: Profile, plan: Plan): string {
-  if (plan.phase !== 'cut') return '';
+  if (plan.phase !== 'cut' || plan.breaks) return '';
   const n = plan.refeeds ?? 0;
-  if (plan.breaks) return `<div class="line"><span>Pauze de dietă</span><b>o săptămână din ${plan.breaks.on + 1}</b></div>`;
   const pick = `<div class="seg" role="group" aria-label="Zile de refeed pe săptămână">${REFEEDS.map(([k, l]) => `<button data-refeed="${k}" class="${k === (plan.refeedPick == null ? 'auto' : String(plan.refeedPick)) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   const r = refeedKcal(plan.macros.kcal, plan.maintenance, n === 2 ? 2 : 1, kcalFloor(p.sex));
   const on = (i: number) => i >= 7 - n;
@@ -159,7 +159,7 @@ function planGlass(p: Profile, plan: Plan, fromData: boolean): string {
 function splitBar(m: Plan['macros']): string {
   const c = exactCarbs(m), part = [['p', m.p * 4, m.p, 'proteine'], ['c', c * 4, c, 'carbohidrați'], ['f', m.f * 9, m.f, 'grăsimi']] as const;
   const all = part.reduce((a, x) => a + x[1], 0) || 1;
-  return `<div class="split chart-box" aria-hidden="true">${part.map(([k, v]) => `<i class="${k}" style="flex:${v.toFixed(0)}"></i>`).join('')}</div>
+  return `<div class="msplit chart-box" aria-hidden="true">${part.map(([k, v]) => `<i class="${k}" style="flex:${v.toFixed(0)}"></i>`).join('')}</div>
     <div class="facts split-f">${part.map(([k, v, g, name]) => `<div><b>${nb(n0(g), 'g')}</b><small><i class="${k}"></i>${name}, ${n0((v / all) * 100)}%</small></div>`).join('')}</div>`;
 }
 
@@ -188,9 +188,9 @@ export function planHtml() {
   ${planGlass(p, plan, fromData != null || plan.measured != null)}
   ${plan.phase === 'cut' && cutSetup(p, plan.maintenance, plan.ratePct).floored ? `<p class="warn">Ținta a ajuns la limita minimă a aplicației, de ${nb(n0(kcalFloor(p.sex)), 'kcal')}. Dacă platoul continuă, aplicația trece singură la mențineri 4 săptămâni.</p>` : ''}
   ${fatTooLow(m) ? `<p class="warn">Grăsimile dau ${fatPct}% din calorii, sub 20%.</p>` : ''}
-  <details class="sub calc"><summary><b>Toate calculele</b></summary>${lines.map(([a, b]) => `<div class="line"><span>${a}</span><b>${b}</b></div>`).join('')}
+  <div class="list"><details class="sub calc" data-keep="plan-calc"><summary>${leadIn(ic('table'))}<span><b>Toate calculele</b><small>De unde vine fiecare cifră</small></span></summary>${lines.map(([a, b]) => `<div class="line"><span>${a}</span><b>${b}</b></div>`).join('')}
     ${highFat(p) ? '<p class="hint">Cu grăsime corporală mare, proteina se calculează pe greutatea țintă, nu pe cântar: aceeași masă slabă la 15% grăsime (25% la femei), sau ținta ta finală dacă e mai jos.</p>' : ''}</details>
-  <div class="list">${listRow('data-edit', 'Datele corpului', `${p.age} ani, ${p.heightCm} cm, ${n1(latestKg())} kg, ${pct1(p.bf)}% grăsime`, ic('edit'))}</div>
+  ${listRow('data-edit', 'Datele corpului', `${p.age} ani, ${p.heightCm} cm, ${n1(latestKg())} kg`, ic('edit'))}</div>
   ${sect('Cum merge acum')}
   <p class="coach">${phaseLine(plan)}</p>
   ${s.rebuilt ? `<p class="hint">Planul a fost refăcut pe ${esc(dateRo(s.rebuilt))} pe motorul din <i>The Muscle Ladder</i>: mențineri din Tabelul 14.1, deficit de 10–20%, proteine din Tabelul 14.4, zile de refeed în loc de pauze. Menținerile măsurate din datele tale au rămas.</p>` : ''}
@@ -237,8 +237,8 @@ export function setupHtml() {
       ${num('weightKg', 'Greutate', 'kg', 'type="text" inputmode="decimal"', p ? n1(latestKg()) : '')}
       ${num('bf', 'Grăsime', '%', 'type="text" inputmode="decimal"', p?.bf != null ? pct1(p.bf) : '')}
     </div>
-    ${bodyFatRow(p?.sex ?? 'm', 'Pentru plan e de ajuns o estimare')}
-    <fieldset class="acts"><legend>Cum arată o zi obișnuită</legend>${ACTIVITY.map(([v, l], i) => { const [name, what] = splitName(l); return `<label><input type="radio" name="activity" value="${v}" ${v === now ? 'checked' : ''}>${cup(`act-${i}`, 0.24 + i * 0.22)}<span><b>${name}</b><small>${what}</small></span></label>`; }).join('')}</fieldset>
+    <div class="list">${bodyFatRow(p?.sex ?? 'm', 'Pentru plan e de ajuns o estimare')}</div>
+    <fieldset class="acts"><legend>Cum arată o zi obișnuită</legend><div class="act-l">${ACTIVITY.map(([v, l], i) => { const [name, what] = splitName(l); return `<label><input type="radio" name="activity" value="${v}" ${v === now ? 'checked' : ''}>${cup(`act-${i}`, 0.24 + i * 0.22)}<span><b>${name}</b><small>${what}</small></span></label>`; }).join('')}</div></fieldset>
     <label class="switch"><input type="checkbox" name="lifts" ${p?.lifts === false ? '' : 'checked'}><i aria-hidden="true"></i><span>Fac antrenament cu greutăți<small>Minimum 2 ore pe săptămână.</small></span></label>
     <label class="switch"><input type="checkbox" name="slow" ${p?.slow === false ? '' : 'checked'}><i aria-hidden="true"></i><span>Am metabolismul lent<small>Pornesc de la capătul de jos al multiplicatorului.</small></span></label>
     <label class="field">Calorii de menținere știute din experiență, opțional<input name="maint" type="text" inputmode="numeric" value="${pl?.maintenance ?? ''}" placeholder="gol = calculate"></label>

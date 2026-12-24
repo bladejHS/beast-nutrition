@@ -29,12 +29,13 @@ function preCard(t: Timing, date: string) {
 
 /** The ON/OFF of the day's intra-workout dextrin (2026-11-21, the user: "un buton de ON/OFF la dextrina intra-workout
  *  iar macronutrienții să fie stabiliți în funcție de asta"). Empty when the day has no session for it. */
-export function dextrinSwitch(date: string) {
+export function dextrinSwitch(date: string, asRow = false) {
   const { on, dx } = dextrinDay(date);
   if (!dx) return '';
   const c = Math.round(dx.g * 0.95);
+  if (asRow) return switchRow(`data-f="dxon" data-d="${date}" data-v="${on ? '0' : '1'}"`, on, 'Dextrină la antrenament', on ? `${nb(dx.g, 'g')} în ${nb(n0(dx.ml), 'ml')} apă. Carbohidrații ei ies din mese.` : `${dx.needed ? 'Oprită' : 'Opțională azi'}. Mută ${nb(c, 'g')} de carbo din mese în băutură.`, ic('shaker'));
   return `<div class="dx">${switchRow(`data-f="dxon" data-d="${date}" data-v="${on ? '0' : '1'}"`, on, 'Dextrină în timpul antrenamentului', dx.needed ? '' : 'Opțională la sesiunea asta')}
-    <p class="hint">${on ? `${dx.g} g în ${dx.ml} ml apă = ${c} g carbo. Mesele primesc cu ${c} g carbohidrați mai puțin, ca ziua să rămână pe țintă.` : `Toți carbohidrații zilei sunt în mese. Pornită, ${c} g trec în băutura din antrenament.`}</p></div>`;
+    <p class="hint">${on ? `${dx.g} g în ${n0(dx.ml)} ml apă = ${c} g carbo. Mesele primesc cu ${c} g carbohidrați mai puțin, ca ziua să rămână pe țintă.` : `Toți carbohidrații zilei sunt în mese. Pornită, ${c} g trec în băutura din antrenament.`}</p></div>`;
 }
 
 /** The cyclic dextrin drink for this session, with one tap to log it in the day (it counts in the day's carbs). */
@@ -43,7 +44,7 @@ export function dextrinHtml(t: Timing, date: string, compact = false) {
   if (!d) return '';
   if (!dextrinDay(date).on) return dextrinSwitch(date);
   const logged = dayMeals(ctx.get(), date).flat().some((e) => e.name.startsWith('Dextrină ciclică'));
-  return `${dextrinSwitch(date)}<div class="dx-n"><p class="big"><b>${d.g}</b>g dextrină ciclică</p><p class="hint">În ${d.ml} ml apă: ${Math.round(d.g * 0.95)} g carbo${d.needed ? '' : ', opțional'}.</p>
+  return `${dextrinSwitch(date)}<div class="dx-n"><p class="big"><b>${d.g}</b>g dextrină ciclică</p><p class="hint">În ${n0(d.ml)} ml apă: ${Math.round(d.g * 0.95)} g carbo${d.needed ? '' : ', opțional'}.</p>
     ${compact ? '' : `<p>${esc(d.text)}</p>`}
     ${logged ? '<p class="hint">Notată azi.</p>' : `<button class="ghost wide" data-dx="${d.g}" data-d="${date}">Adaugă ${d.g} g în ziua ${date === ctx.today() ? 'de azi' : 'aceea'}</button>`}</div>`;
 }

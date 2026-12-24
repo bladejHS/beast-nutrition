@@ -69,7 +69,7 @@ function windowCard() {
     <p class="dial-t">Azi mănânci între <b>${w.start}</b> și <b>${w.end}</b></p>` : ''}
     ${trainingClash()}
     <label class="field">Prima masă a zilei<input id="eat-start" type="time" value="${s.fast.eatStart}"></label>
-    <details class="sub"><summary>Altă oră în unele zile<small>${other ? `${other} ${other === 1 ? 'zi schimbată' : 'zile schimbate'}` : 'pentru zilele cu antrenament'}</small></summary>
+    <details class="sub"><summary><span><b>Altă oră în unele zile</b><small>${other ? `${other} ${other === 1 ? 'zi schimbată' : 'zile schimbate'}` : 'Pentru zilele cu antrenament'}</small></span></summary>
       <div class="dayset">${DAYS.map((d, i) => `<label class="field"><span class="cap">${DAY_NAMES[i] ?? d}</span><input type="time" data-daystart="${i}" value="${s.fast.dayStart[i] ?? ''}"></label>`).join('')}</div>
       <p class="hint">Lasă gol unde rămâne ora de mai sus.</p></details>
   </section>`;

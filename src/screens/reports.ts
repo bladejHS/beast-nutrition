@@ -68,8 +68,8 @@ export function absCard(): string {
   const at = ABS[s.profile.sex];
   const row = (label: string, target: number) => {
     const w = weightAtBf(kg, bf, target);
-    return dish(label, w == null ? `la cam ${target}% grăsime` : `la cam ${target}% grăsime, cu ${n0(kg - w)} kg mai puțin`, w == null ? 'acum' : `cam ${n0(w)} kg`);
+    return dish(label, `la cam ${target}% grăsime${w == null ? '' : kg - w < 0.5 ? ', mai ai sub un kilogram' : `, cu ${nb(n0(kg - w), 'kg')} mai puțin`}`, w == null ? 'acum' : `cam ${n0(w)} kg`);
   };
   return `<section class="card"><h2>Când se vede abdomenul</h2><p class="big"><b>${n1(bf)}</b>% grăsime acum, estimat</p><div class="recs">${row('Se ghicește', at.hint)}${row('Se vede clar', at.clear)}</div>
-    <p class="hint">Abdomenul îl crești în sală și îl descoperi din deficit; exercițiile de abdomen nu ard grăsimea de pe burtă. Estimare din grăsimea de la start, cu un sfert din ce slăbești socotit masă slabă.</p>${bodyFatRow(s.profile.sex, 'Refă estimarea după cum arăți acum')}</section>`;
+    <p class="hint">Abdomenul îl crești în sală și îl descoperi din deficit; exercițiile de abdomen nu ard grăsimea de pe burtă. Estimare din grăsimea de la start, cu un sfert din ce slăbești socotit masă slabă.</p><div class="list">${bodyFatRow(s.profile.sex, 'Refă estimarea după cum arăți')}</div></section>`;
 }

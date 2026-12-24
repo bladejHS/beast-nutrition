@@ -64,26 +64,25 @@ export function afterRender(root: HTMLElement, first: boolean | ((el: Element) =
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isNew = typeof first === 'function' ? first : () => first;
   root.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => countUp(el, isNew(el), calm));
-  const moves: { el: HTMLElement | SVGElement; play: () => void }[] = [];
+  const moves: { el: HTMLElement | SVGElement; later: boolean; play: () => void }[] = [];
   const from = (el: Element, key: string, to: number) => { const was = isNew(el) ? 0 : bars.get(key) ?? to; bars.set(key, to); return calm ? to : was; };
+  // the first value is put in place without a transition, also when it is the last one: the page may have been measured
+  // with the bar still full, and it would run down from there at every redraw
+  const start = (el: HTMLElement | SVGElement, was: number, to: number, put: (v: number) => void) => {
+    el.style.transition = 'none';
+    put(was);
+    moves.push({ el, later: was !== to && isNew(el), play: () => { el.style.transition = ''; put(to); } });
+  };
   // rings: a circle with pathLength 100 (data-ring, data-to 0–1)
   root.querySelectorAll<SVGCircleElement>('[data-ring]').forEach((el) => {
-    const to = Number(el.dataset['to']), was = from(el, `ring:${el.dataset['ring'] ?? ''}`, to);
-    const off = (v: number) => `${(100 - v * 100).toFixed(2)}`;
-    el.style.strokeDashoffset = off(was);
-    if (was === to) return;
-    el.style.transition = 'none';
-    moves.push({ el, play: () => { el.style.transition = ''; el.style.strokeDashoffset = off(to); } });
+    const to = Number(el.dataset['to']);
+    start(el, from(el, `ring:${el.dataset['ring'] ?? ''}`, to), to, (v) => { el.style.strokeDashoffset = (100 - v * 100).toFixed(2); });
   });
   root.querySelectorAll<HTMLElement>('[data-bar]').forEach((el) => {
-    const to = Number(el.dataset['to']), was = from(el, el.dataset['bar'] ?? '', to);
-    const scale = el.dataset['axis'] === 'y' ? 'scaleY' : 'scaleX';
-    el.style.transform = `${scale}(${was})`;
-    if (was === to) return;
-    el.style.transition = 'none';
-    moves.push({ el, play: () => { el.style.transition = ''; el.style.transform = `${scale}(${to})`; } });
+    const to = Number(el.dataset['to']), scale = el.dataset['axis'] === 'y' ? 'scaleY' : 'scaleX';
+    start(el, from(el, el.dataset['bar'] ?? '', to), to, (v) => { el.style.transform = `${scale}(${v})`; });
   });
   if (!moves.length) return;
   void root.offsetWidth;
-  for (const { el, play } of moves) if (isNew(el)) whenSeen(el.parentElement ?? el, play); else play();
+  for (const { el, later, play } of moves) if (later) whenSeen(el.parentElement ?? el, play); else play();
 }

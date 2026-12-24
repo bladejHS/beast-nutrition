@@ -9,6 +9,7 @@ import { addDays, finishedWeeks, mondayOf } from '../logic/review.ts';
 import { scenario, strengthBy, strengthOf, weeklyChange, type Scenario, type Strength } from '../logic/scenario.ts';
 import { feedStrength, trainingApp } from '../logic/source.ts';
 import { dish } from './parts.ts';
+import { bodyFatRow } from './bodyfat.ts';
 import { latestKg } from './state.ts';
 import { DATA_DAYS, DATA_WEEKS, dataSeen } from './weekly.ts';
 
@@ -70,5 +71,5 @@ export function absCard(): string {
     return dish(label, w == null ? `la cam ${target}% grăsime` : `la cam ${target}% grăsime, cu ${n0(kg - w)} kg mai puțin`, w == null ? 'acum' : `cam ${n0(w)} kg`);
   };
   return `<section class="card"><h2>Când se vede abdomenul</h2><p class="big"><b>${n1(bf)}</b>% grăsime acum, estimat</p><div class="recs">${row('Se ghicește', at.hint)}${row('Se vede clar', at.clear)}</div>
-    <p class="hint">Abdomenul îl crești în sală și îl descoperi din deficit; exercițiile de abdomen nu ard grăsimea de pe burtă. Estimare din grăsimea de la start, cu un sfert din ce slăbești socotit masă slabă.</p></section>`;
+    <p class="hint">Abdomenul îl crești în sală și îl descoperi din deficit; exercițiile de abdomen nu ard grăsimea de pe burtă. Estimare din grăsimea de la start, cu un sfert din ce slăbești socotit masă slabă.</p>${bodyFatRow(s.profile.sex, 'Refă estimarea după cum arăți acum')}</section>`;
 }

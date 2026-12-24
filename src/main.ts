@@ -13,6 +13,7 @@ import { forceUpdate } from './screens/update.ts';
 import { makeNav, type NavItem } from './screens/nav.ts';
 import { afterRender, ctx, type Tab } from './app.ts';
 import { load, save, type State } from './logic/store.ts';
+import { bodyFatAction } from './screens/bodyfat.ts';
 import { bodyAction, bodyBind, bodyHtml } from './screens/body.ts';
 import { fastAction, fastBind, fastHtml } from './screens/fast.ts';
 import { fuelAction, fuelBind, fuelHome, fuelHtml, fuelSub, mealsTab } from './screens/fuel.ts';
@@ -291,7 +292,7 @@ function goTab(el: HTMLElement, to: Tab) {
 /** Taps that open a screen inside a tab, or lead back out of it. */
 const DEEPER = '[data-f="sub"], [data-f="dd"], [data-f="tgo"], [data-f="dayopen"], [data-cyc="open"], [data-bkgo], [data-bk="list"], [data-bk^="ch:"], [data-edit], [data-cancel]';
 const ACTIONS = [
-  gateAction, suplAction, homeAction, showAction, rxvAction, bookAction, accountAction, chalAction, streakAction, photosAction, cookAction, cycleAction, goalAction, labsAction,
+  bodyFatAction, gateAction, suplAction, homeAction, showAction, rxvAction, bookAction, accountAction, chalAction, streakAction, photosAction, cookAction, cycleAction, goalAction, labsAction,
   stackAction, glp1Action, cjcAction, peptidesAction, fuelAction, fastAction, bodyAction, planAction, dataAction, todayAction, mineAction,
 ];
 const act = (el: HTMLElement) => { if (!ACTIONS.some((run) => run(el))) logAction(el); };

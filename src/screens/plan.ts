@@ -18,6 +18,7 @@ import { currentPace } from './extra.ts';
 import { dataMaintenance, planAuto } from './weekly.ts';
 import { trendNow } from './show.ts';
 import { bookCard } from './book.ts';
+import { bodyFatRow, openBodyFat } from './bodyfat.ts';
 import { LEVERS } from '../logic/evidence.ts';
 import { CHEAP_CARBS, CHEAP_PROTEIN, FOOD_RULES, NITRATE_FOODS, nitrateGrams, NITRATE_MG } from '../logic/foodsci.ts';
 
@@ -40,9 +41,10 @@ function paceLines(p: Profile, plan: Plan): string {
   const bf = plan.origin ? estimateBf(plan.origin, latestKg()) : p.bf;
   const goal = currentPace();
   const fat = `<div class="line"><span>Grăsime estimată acum</span><b>${pct1(bf)}%</b></div>`;
-  if (plan.phase !== 'cut') return fat;
+  const guide = bodyFatRow(p.sex, 'Două întrebări, apoi te compari cu silueta');
+  if (plan.phase !== 'cut') return `${fat}${guide}`;
   return `${fat}<div class="line"><span>Ritm ales de aplicație</span><b>${pct1(plan.ratePct)}% pe săptămână</b></div>
-    <p class="hint">${goal ? 'Din data țintei finale, cel mult 1% pe săptămână.' : `Din grăsimea corporală: 1% cât e multă de pierdut, 0,75% la mijloc, 0,5% spre final, ca să păstrezi mușchii. Se schimbă singur pe măsură ce slăbești (acum ar fi ${pct1(autoRate(p.sex, bf))}%).`}</p>`;
+    <p class="hint">${goal ? 'Din data țintei finale, cel mult 1% pe săptămână.' : `Din grăsimea corporală: 1% cât e multă de pierdut, 0,75% la mijloc, 0,5% spre final, ca să păstrezi mușchii. Se schimbă singur pe măsură ce slăbești (acum ar fi ${pct1(autoRate(p.sex, bf))}%).`}</p>${guide}`;
 }
 
 const WEEK = ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'];
@@ -235,7 +237,7 @@ export function setupHtml() {
       ${num('weightKg', 'Greutate', 'kg', 'type="text" inputmode="decimal"', p ? n1(latestKg()) : '')}
       ${num('bf', 'Grăsime', '%', 'type="text" inputmode="decimal"', p?.bf != null ? pct1(p.bf) : '')}
     </div>
-    <p class="hint">Pentru grăsimea corporală e de ajuns o estimare.</p>
+    ${bodyFatRow(p?.sex ?? 'm', 'Pentru plan e de ajuns o estimare')}
     <fieldset class="acts"><legend>Cum arată o zi obișnuită</legend>${ACTIVITY.map(([v, l], i) => { const [name, what] = splitName(l); return `<label><input type="radio" name="activity" value="${v}" ${v === now ? 'checked' : ''}>${cup(`act-${i}`, 0.24 + i * 0.22)}<span><b>${name}</b><small>${what}</small></span></label>`; }).join('')}</fieldset>
     <label class="switch"><input type="checkbox" name="lifts" ${p?.lifts === false ? '' : 'checked'}><i aria-hidden="true"></i><span>Fac antrenament cu greutăți<small>Minimum 2 ore pe săptămână.</small></span></label>
     <label class="switch"><input type="checkbox" name="slow" ${p?.slow === false ? '' : 'checked'}><i aria-hidden="true"></i><span>Am metabolismul lent<small>Pornesc de la capătul de jos al multiplicatorului.</small></span></label>
@@ -255,20 +257,50 @@ function keepAdjustments(plan: Plan): Plan {
 const isSex = (v: unknown): v is Sex => v === 'm' || v === 'f';
 
 function readSetup(form: HTMLFormElement) {
-  const s = ctx.get();
   const d = new FormData(form);
   const n = (k: string) => parseNum(d.get(k));
   const sx = d.get('sex');
   const profile: Profile = { sex: isSex(sx) ? sx : 'm', age: n('age'), heightCm: n('heightCm'), weightKg: n('weightKg'), bf: n('bf'), activity: n('activity'), lifts: d.get('lifts') === 'on', slow: d.get('slow') === 'on' };
-  const old = s.plan;
+  return { profile, plan: planFor(profile, n('maint') || predictedMaintenance(profile)) };
+}
+
+/** The plan for these data of the body: what the user chose and what the app has already applied stay. */
+function planFor(profile: Profile, maintenance: number): Plan {
+  const s = ctx.get(), old = s.plan;
   const phase: Phase = old?.phase ?? (leanEnough(profile.sex, profile.bf) ? 'maintain' : 'cut');
-  const maintenance = n('maint') || predictedMaintenance(profile);
-  const plan = buildPlan(profile, {
+  return keepAdjustments(buildPlan(profile, {
     phase, ...(old?.gain ? { gain: old.gain } : {}), ...(old?.refeedPick == null ? {} : { refeedPick: old.refeedPick }), startDate: old?.startDate ?? ctx.today(), ratePct: currentPace()?.pct ?? autoRate(profile.sex, profile.bf), maintenance,
     breaks: AUTO_BREAKS, adjustments: old?.adjustments ?? [], refeeds: old?.refeeds ?? 0, goalKg: s.goal?.kg,
     ...(old?.extraBreaks ? { extraBreaks: old.extraBreaks } : {}), ...(old?.holdUntil ? { holdUntil: old.holdUntil } : {}), ...(old?.measured ? { measured: old.measured } : {}),
-  });
-  return { profile, plan: keepAdjustments(plan) };
+  }));
+}
+
+/** The body fat from the guide: noted among the measurements, and the plan counts from it and from today's weight. */
+function setBodyFat(bf: number): void {
+  const s = ctx.get(), old = s.plan, who = s.profile, today = ctx.today();
+  if (!old || !who) return;
+  const measures = s.measures;
+  s.profile = { ...who, weightKg: latestKg(), bf };
+  s.plan = planFor(s.profile, old.maintenance);
+  s.measures = [...measures.filter((m) => m.date !== today), { ...measures.find((m) => m.date === today), date: today, bf }];
+  s.fuel.sig = '';
+  const redraw = () => { freshFuel(); ctx.commit(); ctx.render(); };
+  redraw();
+  const kcal = n0(s.plan.macros.kcal);
+  ctx.toast(`Grăsime notată: ${bf}%. Ținta ${kcal === n0(old.macros.kcal) ? 'rămâne' : 'e acum'} ${kcal} kcal pe zi.`, () => { s.profile = who; s.plan = old; s.measures = measures; s.fuel.sig = ''; redraw(); });
+}
+
+/** The guide, from the form (it fills the field) or from anywhere else (it changes the plan). */
+function askBodyFat(): void {
+  const form = document.querySelector<HTMLFormElement>('#sf'), field = form?.querySelector<HTMLInputElement>('input[name="bf"]');
+  if (form && field) {
+    const sex = new FormData(form).get('sex'), now = parseNum(field.value);
+    openBodyFat({ sex: isSex(sex) ? sex : 'm', now: null, ...(now > 0 ? { at: now } : {}), use: (bf) => { field.value = String(bf); field.dispatchEvent(new Event('input', { bubbles: true })); } });
+    return;
+  }
+  const { profile, plan } = ctx.get();
+  if (!profile || !plan) return;
+  openBodyFat({ sex: profile.sex, now: plan.origin ? estimateBf(plan.origin, latestKg()) : profile.bf, use: setBodyFat });
 }
 
 const valid = (form: HTMLFormElement) => {
@@ -322,6 +354,7 @@ export function setupBind() {
 
 export function planAction(el: HTMLElement): boolean {
   const d = el.dataset;
+  if (d['bfopen'] != null) { askBodyFat(); return true; }
   if (d['dir']) { setDirection(isGain(d['dir']) ? d['dir'] : undefined); return true; }
   if (d['refeed']) { setRefeeds(d['refeed']); return true; }
   if (d['edit'] != null) { editing.on = true; ctx.fresh = true; ctx.render(); scrollTo(0, 0); return true; }

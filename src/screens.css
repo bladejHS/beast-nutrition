@@ -1271,6 +1271,45 @@ button.ro-d:active { scale: .92; }
   .bar { padding-inline: calc(50% - 288px); }
 }
 
+/* ---- the body fat guide (bodyfat.ts): the lean body in ivory, the fat around it in violet ---- */
+.bfig .fat { fill: #9a74d6; } .bfig .lean { fill: #f4f1fa; } .bfig .wear { fill: #2c1d42; }
+.bfig .cuts { fill: none; stroke: var(--plum); stroke-width: 1.6; stroke-linecap: round; }
+.bfig .cuts circle { fill: var(--plum); stroke: none; } .bfig .cuts .thin { stroke-width: .9; }
+.bfig .fold { fill: none; stroke: #2c1746; stroke-width: 2; stroke-linecap: round; }
+.bf-row .bfig { flex: none; width: 44px; height: 62px; margin: -6px 0; }
+.setup .bf-row { margin-top: 6px; }
+.bf-step { margin: 0 0 6px; color: var(--ash); font-size: 14px; }
+.bf-asks { display: grid; gap: 7px; margin-top: 14px; }
+.bf-asks button { display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 5px 16px 5px 5px; border-radius: 19px; background: var(--film); line-height: 1.35; transition: background-color .2s, box-shadow .2s, scale .35s var(--out); }
+.bf-asks button:active { scale: .98; }
+.bf-asks button.on { background: var(--film-2); box-shadow: inset 0 0 0 1.5px var(--ivory); }
+.bf-asks .bfig { flex: none; width: 56px; height: 56px; border-radius: 14px; background: var(--deep); }
+.bf-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; margin-top: 12px; }
+.bf-stage { display: grid; grid-template-columns: 172px 1fr; align-items: center; gap: 14px; margin-top: 12px; }
+.bf-stage .bfig { width: 172px; height: 320px; }
+.bf-stage p { margin: 0 0 10px; }
+.bf-n { display: flex; align-items: baseline; gap: 2px; }
+.bf-n b { font: 500 92px/.95 var(--serif); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.03em; }
+.bf-n i { color: var(--dust); font: 500 38px/1 var(--serif); }
+.bf-key { display: flex; justify-content: center; gap: 20px; margin: 8px 0 0; color: var(--dust); font-size: 14px; }
+.bf-key span { display: flex; align-items: center; gap: 7px; }
+.bf-key i { width: 11px; height: 11px; border-radius: 50%; background: #f4f1fa; } .bf-key .k2 { background: #9a74d6; }
+.bfg .ruler ol { padding: 0 calc(50% - 7px); } .bfg .ruler li { width: 14px; }
+.bf-text { min-height: 176px; margin-top: 14px; }
+.bf-text p { margin: 8px 0 0; }
+.bf-bar { position: relative; height: 8px; margin: 44px 8px 46px; border-radius: 4px; background: var(--film-2); }
+.bf-bar .ok { position: absolute; inset-block: 0; border-radius: 4px; background: rgba(143, 192, 138, .5); }
+.bf-bar .avg { position: absolute; top: -6px; width: 1.5px; height: 20px; background: var(--dust); }
+.bf-bar .at { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: var(--ivory); box-shadow: 0 0 0 3px var(--plate); transition: left .3s var(--out); }
+.bf-bar small { position: absolute; top: 18px; translate: -50% 0; white-space: nowrap; color: var(--dust); font-size: 13px; }
+.bf-bar small.up { top: -31px; }
+.bf-all li { display: flex; align-items: center; gap: 16px; padding: 12px 0; }
+.bf-all li + li { border-top: 1px solid var(--line); }
+.bf-all .bfig { flex: none; width: 62px; height: 112px; }
+.bf-all h3 { font: 600 27px/1 var(--serif); font-variant-numeric: lining-nums; }
+.bf-all p { margin: 6px 0 0; color: var(--dust); font-size: 15px; }
+.bf-go { position: sticky; z-index: 2; bottom: calc(var(--safe) * -1 - 24px); margin: 12px calc(var(--gut) * -1) calc(var(--safe) * -1 - 24px); padding: 18px var(--gut) calc(var(--safe) + 20px); background: linear-gradient(transparent, var(--plate) 18px); }
+
 /* ---- narrower than most: 375 and 360 px across ---- */
 @media (max-width: 389px) {
   .split-f { gap: 8px; }
@@ -1292,6 +1331,9 @@ button.ro-d:active { scale: .92; }
   .weeks6 { gap: 4px; }
   .weeks6 .cup { width: 36px; height: 46px; }
   .trans .fig { height: 160px; }
+  .bf-stage { grid-template-columns: 128px 1fr; }
+  .bf-stage .bfig { width: 128px; height: 238px; }
+  .bf-n b { font-size: 76px; }
   .gsteps small i { display: block; }
   .fbk button { width: 36px; }
   .split-f b { font-size: 27px; }

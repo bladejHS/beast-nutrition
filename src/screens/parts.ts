@@ -15,6 +15,9 @@ export const sect = (title: string, sub = '') => `<header class="pm-sec"><h2>${t
 /** One destination in a list: what it is, its state today, and optionally a picture of it and its number. */
 export const listRow = (attr: string, title: string, sub = '', lead = '', value = '') => `<button class="row" ${attr}>${lead ? `<i class="lead" aria-hidden="true">${lead}</i>` : ''}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${value ? `<em>${value}</em>` : ''}<i class="chev" aria-hidden="true"></i></button>`;
 
+/** A line of a list that opens: its name, what it says in short, and the rest inside. `key` keeps it open over a redraw. */
+export const foldRow = (key: string, title: string, sub: string, body: string) => `<details class="sub" data-keep="${key}"><summary><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></summary>${body}</details>`;
+
 /** Something that is on or off, as a button (a checkbox in a form uses the same look: label.switch). */
 export const switchRow = (attr: string, on: boolean, title: string, sub = '') => `<button class="switch" role="switch" aria-checked="${on}" ${attr}><span>${title}${sub ? `<small>${sub}</small>` : ''}</span><i aria-hidden="true"></i></button>`;
 

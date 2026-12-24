@@ -1,64 +1,88 @@
-/* "Mesele de azi", written like a menu: every meal with its plate, its hour and its calories, every food a line with
-   dots up to its number. A tap on a food opens its page, where the amount changes and the macros and micronutrients
-   follow. Beside them the water, in glasses. Every number comes from the journal and the plan. */
-import { ctx, dayLong, dayShort, esc, n0, n1, nb } from '../app.ts';
+/* "Mesele de azi" as one thread (2026-12-24): every meal a knot at its hour, closed to one line and opened by a tap; the
+   next one stands open on its plate, with what to do about it; the training hangs at its hour between them. A tap on a
+   food opens its page, where the amount changes and the macros and micronutrients follow. Every number comes from the
+   journal and the plan. */
+import { ctx, dayLong, dayShort, esc, n0, n1, nb, nowMinutes } from '../app.ts';
 import type { DayTarget } from '../logic/calc.ts';
 import { addDays } from '../logic/review.ts';
+import { dayBase, onClock } from '../logic/shift.ts';
 import { dayMeals, MEALS, totals, type Entry } from '../logic/store.ts';
+import { dayRows } from '../logic/today.ts';
 import { MICROS, waterTarget } from '../logic/wellness.ts';
 import type { DaySlot } from './days.ts';
 import { rescale } from './entryedit.ts';
 import { foodArt } from './foodart.ts';
 import { waterOn } from './fuel.ts';
 import { ic } from './icons.ts';
-import { cup, dish, macroBar, pcg, sect } from './parts.ts';
+import { cup, dish, macroBar, pcg } from './parts.ts';
 import { latestKg } from './state.ts';
 
 type Sum = ReturnType<typeof totals>;
 
 const amountText = (e: Entry) => (e.g > 0 ? (e.pg && e.pg > 0 ? `${String(Math.round((e.g / e.pg) * 10) / 10).replace('.', ',')} × ${nb(n0(e.pg), 'g')}` : nb(n0(e.g), 'g')) : 'o porție');
 
-/** The day's meals: yesterday, today, tomorrow; a course for each meal, a line for each food. */
-export function mealsMenu(d: string, slots: DaySlot[]): string {
-  const journal = dayMeals(ctx.get(), d);
-  const today = ctx.today();
-  const near = [addDays(today, -1), today, addDays(today, 1)];
+/** Yesterday, today, tomorrow, and the day picked further back when it is none of them. */
+function dayTabs(d: string): string {
+  const today = ctx.today(), near = [addDays(today, -1), today, addDays(today, 1)];
   const seg = (day: string, label: string) => `<button class="${day === d ? 'on' : ''}" aria-pressed="${day === d}" data-fzday="${day}">${label}</button>`;
-  const top = (art: string, x: DaySlot, right: string, more = '') => `<header>${art}<div><h3>${esc(x.title)}</h3><small>${[esc(x.time), more].filter(Boolean).join(', ')}</small></div>${right}</header>`;
-  const course = (x: DaySlot) => {
-    const list = journal[x.i] ?? [];
-    const where = x.title.toLowerCase();
+  return `<div class="seg fine">${seg(near[0] ?? '', 'Ieri')}${seg(today, 'Azi')}${seg(near[2] ?? '', 'Mâine')}${near.includes(d) ? '' : `<button class="on" data-fz="days">${esc(dayShort(d))} ${Number(d.slice(8))}</button>`}</div>`;
+}
+
+/** The foods of a planned meal the way a recipe lists them: "180 g mușchi de vită, 250 g cartofi". */
+const recipe = (x: DaySlot) => x.planned.map((f) => {
+  const name = f.name.replace(/, /g, ' ');
+  // a brand keeps its capital, a plain food does not
+  return `${nb(n0(f.g), 'g')} ${esc(/\p{Lu}/u.test(name.slice(1)) ? name : name.charAt(0).toLowerCase() + name.slice(1))}`;
+}).join(', ');
+
+/** The training of the day, as the thread shows it. */
+export interface Gym { time: string; end: string; min: number; names: string[] }
+
+/** The thread of the day. `next`: the meal that comes now, by its place in `slots`; `menu`: the day can still get one. */
+export function mealsMenu(d: string, slots: DaySlot[], next: number | null, gym: Gym | null, menu: boolean): string {
+  const journal = dayMeals(ctx.get(), d), today = ctx.today();
+  const near = [addDays(today, -1), today, addDays(today, 1)];
+  const line = (x: DaySlot, plate: string, sub: string, right: string) => `<span class="pl">${plate}</span><b>${esc(x.title)}</b>${right}<small>${sub}</small>`;
+  const base = dayBase(slots[0]?.time ?? '08:00');
+  /** Of the meal that comes now: its hour may have passed without it. */
+  const due = (x: DaySlot) => `${onClock(x.time, base) + base < nowMinutes() - 30 ? 'Era la' : 'Urmează la'} ${esc(x.time)}`;
+  const kcal = (v: number) => `<em>${n0(v)}<small> kcal</small></em>`;
+  const knot = (x: DaySlot, now: boolean, k: number) => {
+    const list = journal[x.i] ?? [], key = `data-key="m:${x.key}" style="--k:${k}"`, where = esc(x.title.toLowerCase());
     if (list.length) {
       const sum = totals([list]);
-      return `<article class="meal" data-key="m:${x.key}">${top(foodArt(x.tag, list.map((e) => e.name)), x, `<b class="kc">${n0(sum.kcal)}<small> kcal</small></b>`)}
-        <ul>${list.map((e) => `<li data-key="e:${e.id}">${dish(esc(e.name), amountText(e), n0(e.kcal), `data-nkd="${x.i}:${e.id}"`)}</li>`).join('')}</ul>
-        <footer>${pcg(sum)}<button class="lnk" data-add="${x.i}" aria-label="Adaugă la ${esc(where)}">${ic('plus')}Adaugă</button></footer></article>`;
+      return `<details class="knot eaten" data-keep="m:${x.key}" ${key}><summary>${line(x, `${foodArt(x.tag, list.map((e) => e.name))}<i class="ok">${ic('check')}</i>`, `${esc(x.time)}, ${esc(x.tag || list.map((e) => e.name).join(', '))}`, kcal(sum.kcal))}</summary>
+        <div class="kn-in"><ul>${list.map((e) => `<li data-key="e:${e.id}">${dish(esc(e.name), amountText(e), n0(e.kcal), `data-nkd="${x.i}:${e.id}"`)}</li>`).join('')}</ul>
+        <footer>${pcg(sum)}<button class="lnk" data-add="${x.i}" aria-label="Adaugă la ${where}">${ic('plus')}Adaugă</button></footer></div></details>`;
     }
     if (x.planned.length && x.goal) {
-      return `<article class="meal plan" data-key="m:${x.key}">${top(foodArt(x.tag, x.planned), x, `<b class="kc">${n0(x.goal.kcal)}<small> kcal</small></b>`, x.less ? 'din plan, porție mai mică' : 'din plan')}
-        <button class="course" data-az="prep" data-m="${x.mi}"><b>${esc(x.tag || x.title)}</b><small>${esc(x.planned.join(', '))}</small></button>
-        <footer>${x.mi >= 0 && !x.mealDone ? `<button class="primary" data-az="eat" data-m="${x.mi}">Am mâncat</button>` : ''}<button class="ghost" data-add="${x.i}">Altceva</button></footer></article>`;
+      const acts = `<div class="btns">${x.mi >= 0 && !x.mealDone ? `<button class="primary" data-az="eat" data-m="${x.mi}">Am mâncat</button>` : ''}<button class="ghost" data-add="${x.i}">Altceva</button></div>`;
+      const inside = `<p class="kn-f">${recipe(x)}.</p><footer>${pcg(x.goal)}<button class="lnk" data-az="prep" data-m="${x.mi}">Cum o prepari</button></footer>${x.less ? '<p class="hint">Porție mai mică: azi ai mâncat peste plan.</p>' : ''}${acts}`;
+      const plate = foodArt(x.tag, x.planned.map((f) => f.name));
+      return now
+        ? `<article class="knot next" ${key}><div class="kn-c" data-key="n:${x.key}"><header>${line(x, plate, due(x), kcal(x.goal.kcal))}</header><h3 class="course">${esc(x.tag || x.title)}</h3>${inside}</div></article>`
+        : `<details class="knot plan" data-keep="m:${x.key}" ${key}><summary>${line(x, plate, `${esc(x.time)}, ${esc(x.tag)}`, kcal(x.goal.kcal))}</summary><div class="kn-in">${inside}</div></details>`;
     }
-    return `<article class="meal none" data-key="m:${x.key}">${top('<i class="noplate" aria-hidden="true"></i>', x, `<button class="ghost" data-add="${x.i}" aria-label="Adaugă la ${esc(where)}">Adaugă</button>`, x.goal ? `cam ${nb(n0(x.goal.kcal), 'kcal')}` : '')}</article>`;
+    const about = x.goal ? `cam ${nb(n0(x.goal.kcal), 'kcal')}` : '', empty = '<i class="noplate"></i>';
+    return now
+      ? `<article class="knot next" ${key}><div class="kn-c" data-key="n:${x.key}"><header>${line(x, empty, due(x), x.goal ? kcal(x.goal.kcal) : '')}</header>${x.goal ? `<footer>${pcg(x.goal)}</footer>` : ''}
+        <div class="btns"><button class="primary" data-add="${x.i}">Adaugă mâncare</button>${menu ? '<button class="ghost" data-az="gen">Fă meniul</button>' : ''}</div></div></article>`
+      : `<article class="knot none" ${key}>${line(x, empty, [esc(x.time), about].filter(Boolean).join(', '), `<button class="step" data-add="${x.i}" aria-label="Adaugă la ${where}">${ic('plus')}</button>`)}</article>`;
   };
-  return `${sect(d === today ? 'Mesele de azi' : `Mesele de ${esc(near.includes(d) ? (d < today ? 'ieri' : 'mâine') : dayLong(d).split(',')[0] ?? '')}`)}
-    <div class="seg">${seg(near[0] ?? '', 'Ieri')}${seg(today, 'Azi')}${seg(near[2] ?? '', 'Mâine')}${near.includes(d) ? '' : `<button class="on" data-fz="days">${esc(dayShort(d))} ${Number(d.slice(8))}</button>`}</div>
-    <section class="menu" id="nk-log">${slots.map(course).join('')}</section>`;
+  const rows = dayRows(slots.map((x) => x.time), gym && { start: gym.time, end: gym.end }, null).map((r, k) => {
+    if (r.kind === 'train' && gym) return `<button class="knot gym" data-f="dayopen" data-v="${d}" data-key="gym" style="--k:${k}"><span class="pl">${ic('dumbbell')}</span><b>Antrenament</b><i class="chev"></i><small>${esc(gym.time)}, ${gym.min} min</small><small class="names">${esc(gym.names.join(', '))}</small></button>`;
+    const slot = r.kind === 'meal' ? slots[r.i] : undefined;
+    return slot && r.kind === 'meal' ? knot(slot, r.i === next, k) : '';
+  }).join('');
+  const name = d === today ? 'Mesele de azi' : `Mesele de ${near.includes(d) ? (d < today ? 'ieri' : 'mâine') : dayLong(d).split(',')[0] ?? ''}`;
+  return `<header class="pm-sec tabs"><h2>${esc(name)}</h2>${dayTabs(d)}</header>
+    <section class="thread" id="nk-log">${rows}</section>`;
 }
 
 /** The day's water in eight glasses: together they are the target. */
 export function waterGlasses(w: number, target: number): string {
   const GLASSES = 8, full = Math.min(GLASSES, (w / (target || 1)) * GLASSES);
   return `<div class="cups" role="img" aria-label="${n0(w)} din ${n0(target)} ml">${Array.from({ length: GLASSES }, (_, i) => cup(`w${i}`, full - i, 'w')).join('')}</div>`;
-}
-
-/** The water of the day, and one tap for the next glass. */
-export function waterCard(d: string): string {
-  const w = waterOn(d), target = waterTarget(latestKg(), ctx.get().waterMlKg);
-  return `<section class="water">${sect('Apă')}
-    <div class="wt"><p class="big"><b data-count="nk-w" data-fmt="1" data-to="${(w / 1000).toFixed(1)}">${n1(w / 1000)}</b>din ${n1(target / 1000)} l</p>${d === ctx.today() ? '<button class="ghost" data-f="drink" data-v="250">+250 ml</button>' : ''}</div>
-    ${waterGlasses(w, target)}
-  </section>`;
 }
 
 /** − amount + : half a serving when the food was added by servings, 25 g otherwise. */

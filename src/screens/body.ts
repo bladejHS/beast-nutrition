@@ -183,7 +183,7 @@ function measuresCard(points: TrendPoint[]) {
 function viewHtml(points: TrendPoint[]) {
   if (view === 'kg') return `${weighCard(points)}${weeksCard()}${goalCard()}${burnCard()}${bookCard(14, 6, 'Cum îți afli menținerea reală', 'corp')}`;
   if (view === 'body') return `${transformCard()}${absCard()}${waistCard()}${measuresCard(points)}${methodsCard()}${photosCard()}`;
-  if (view === 'ci') return `${checkinCard()}${weeklyCard(false)}${scenarioCard()}${habitCard()}${bookCard(3, 9, 'Forța, pozele și cântarul, citite împreună', 'corp')}`;
+  if (view === 'ci') return `${checkinCard()}${weeklyCard()}${scenarioCard()}${habitCard()}${bookCard(3, 9, 'Forța, pozele și cântarul, citite împreună', 'corp')}`;
   return `${overviewCard(points)}${winsCard()}`;
 }
 

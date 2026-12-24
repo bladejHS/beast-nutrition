@@ -32,7 +32,7 @@ import { accountAction, cloudChanged, cloudInit } from './screens/account.ts';
 import { autoMenu } from './screens/automenu.ts';
 import { freshFuel, kitchen, syncFuel } from './screens/state.ts';
 import { dayMeals, totals } from './logic/store.ts';
-import { followToday, nextAddSlot, todayAction, todayBar, todayHtml } from './screens/today.ts';
+import { currentDate, followToday, nextAddSlot, todayAction, todayBar, todayHtml } from './screens/today.ts';
 import { homeAction } from './screens/home.ts';
 import { tabHero } from './screens/heroes.ts';
 import { ledSettle } from './screens/led.ts';
@@ -201,6 +201,9 @@ const OTHER_CHART = ['[data-range]', '[data-mz]', '[data-mzp]'];
 const OTHER_DAY = '[data-f="mday"], [data-f="mwk"], [data-f="wk"], [data-f="tday"], [data-az="today"], [data-fzday]';
 function turnTo(el: HTMLElement): typeof turn {
   if (!el.matches(`${OTHER_VIEW}, ${OTHER_DAY}`)) return null;
+  // another day of Acasă comes from its own side of the calendar, wherever it was tapped
+  const day = el.dataset['az'] === 'today' ? ctx.today() : el.dataset['fzday'], shown = currentDate();
+  if (day) return day === shown ? null : { dir: day < shown ? -1 : 1, anew: false };
   const row = [...(el.parentElement?.children ?? [])], on = row.findIndex((x) => x.classList.contains('on')), at = row.indexOf(el);
   return { dir: on < 0 ? (at ? 1 : -1) : Math.sign(at - on), anew: el.matches(OTHER_VIEW) };
 }
@@ -247,8 +250,11 @@ function render() {
   turn = null;
   redraw = '';
   const settle = fresh || swap ? null : keepPlaces(app);
+  // what was opened by a tap stays open when a tap elsewhere redraws the screen
+  const unfolded = settle ? [...app.querySelectorAll<HTMLElement>('details[data-keep][open]:not(.closing)')].map((x) => x.dataset['keep'] ?? '') : [];
   app.innerHTML = `<main>${tabHero(tab)}${VIEWS[tab]()}</main>`;
   const main = app.querySelector<HTMLElement>('main');
+  for (const key of unfolded) main?.querySelector(`details[data-keep="${CSS.escape(key)}"]`)?.setAttribute('open', '');
   dressBar(main);
   if (fresh) { pageIn(main); ledSettle(main); }
   // a day or a chapter opened from Acasă still belongs to Acasă: the lit tab is the one the way back leads to

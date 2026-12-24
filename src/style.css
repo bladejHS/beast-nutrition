@@ -147,6 +147,11 @@ details.sub > summary small { color: var(--ash); }
 .folds > .sub { margin: 0; padding: 8px 0; }
 .folds > .sub + .sub { border-top: 1px solid var(--line); }
 .folds > .sub[open] { padding-bottom: 16px; }
+.folds > .sub > summary b { display: block; font-weight: 500; line-height: 1.35; }
+.folds > .sub > summary > span > small { display: block; margin-top: 1px; color: var(--dust); }
+.folds > .sub > summary > span { padding: 5px 0; }
+.folds > .sub > p { margin: 6px 0 0; color: var(--dust); }
+.folds > .row { border-top: 1px solid var(--line); }
 
 /* ---- buttons ---- */
 .primary, .ghost { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 12px 26px; border-radius: 27px; font-weight: 500; line-height: 1.25; text-align: center; text-decoration: none; color: var(--ivory); transition: scale .35s var(--out), background-color .2s, opacity .2s; }

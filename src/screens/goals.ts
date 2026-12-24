@@ -7,8 +7,8 @@ import { ateOilyFish, FV_GOAL, fvPortions, LOG_GOAL, runOf, type DayHabits } fro
 import { addDays, mondayOf } from '../logic/review.ts';
 import { dayMeals, totals } from '../logic/store.ts';
 import { BAND, inBand, isTrack, rulesFor, type Track } from '../logic/target.ts';
-import { haptic } from './motion.ts';
-import { ic } from './icons.ts';
+import { haptic, still } from './motion.ts';
+import { ic, type IconName } from './icons.ts';
 import { orb, sect } from './parts.ts';
 import { loadPantry, pantry } from './state.ts';
 
@@ -29,7 +29,12 @@ export const portionsOn = (d: string): number => Math.round((fvPortions(eatenOn(
 export const fishDaysOf = (d: string): number => week(d).filter((x) => x <= d && (marks(x).fish || ateOilyFish(eatenOn(x)))).length;
 export const okRun = (): number => runOf(ctx.today(), (d) => marks(d).ok === true);
 
-/** The goals of the day, counted from the journal; portions and fish eaten without being written down take one tap. */
+interface Goal { key: string; icon: IconName; f: number; done: boolean; name: string; now: string; title: string; sub: string; act?: string }
+/** The goal whose line is open under the four glasses; null: the first one still open, one that takes a tap if there is. */
+let goalSeen: string | null = null;
+
+/** The goals of the day as four round glasses, counted from the journal; portions and fish eaten without being written
+ *  down take one tap, on the line under them. */
 export function goalsCard(d: string, t: DayTarget): string {
   const s = ctx.get();
   const today = ctx.today();
@@ -41,16 +46,31 @@ export function goalsCard(d: string, t: DayTarget): string {
   const logged = week(d).filter((x) => x <= today && eatenOn(x).length > 0).length;
   const fishToday = m.fish === true || ateOilyFish(food);
   const free = s.track === 'none';
-  const rows: { key: string; f: number; done: boolean; title: string; sub: string; act?: string }[] = [
-    ...(free ? [] : [{ key: 'p', f: sum.p / (t.p || 1), done: inBand('p', sum.p, t.p), title: 'Proteine', sub: `${n0(sum.p)} din ${n0(t.p)} g` }]),
-    { key: 'fv', f: fv / FV_GOAL, done: fv >= FV_GOAL, title: 'Legume și fructe', sub: `${n1(fv).replace(/,0$/, '')} din ${FV_GOAL} porții a câte 80 g`, act: `${(m.fv ?? 0) > 0 ? `<button class="step" data-pg="fv-" aria-label="Scoate o porție">${ic('minus')}</button>` : ''}<button class="step" data-pg="fv+" aria-label="Adaugă o porție">${ic('plus')}</button>` },
-    ...(free ? [] : [{ key: 'log', f: logged / LOG_GOAL, done: logged >= LOG_GOAL, title: 'Mâncarea notată', sub: `${logged} din ${LOG_GOAL} zile săptămâna asta` }]),
-    { key: 'fish', f: fish, done: fish > 0, title: 'Pește gras', sub: fish ? `${fish === 1 ? 'O dată' : `De ${fish} ori`} săptămâna asta, din 1–2` : 'O dată sau de două ori pe săptămână', act: `<button class="ghost" data-pg="fish" aria-pressed="${fishToday}">${fishToday ? 'Azi, da' : 'Am mâncat'}</button>` },
+  const portions = n1(fv).replace(/,0$/, '');
+  const counted = (list: Goal[]) => (free ? [] : list);
+  const rows: Goal[] = [
+    ...counted([{ key: 'p', icon: 'dish', f: sum.p / (t.p || 1), done: inBand('p', sum.p, t.p), name: 'Proteine', now: `${n0(sum.p)} / ${n0(t.p)} g`, title: 'Proteine', sub: `${n0(sum.p)} din ${n0(t.p)} g, din ce ai notat.` }]),
+    { key: 'fv', icon: 'leaf', f: fv / FV_GOAL, done: fv >= FV_GOAL, name: 'Legume', now: `${portions} din ${FV_GOAL}`, title: 'Legume și fructe', sub: `${portions} din ${FV_GOAL} porții a câte 80 g.`, act: `${(m.fv ?? 0) > 0 ? `<button class="step" data-pg="fv-" aria-label="Scoate o porție">${ic('minus')}</button>` : ''}<button class="step" data-pg="fv+" aria-label="Adaugă o porție">${ic('plus')}</button>` },
+    ...counted([{ key: 'log', icon: 'edit', f: logged / LOG_GOAL, done: logged >= LOG_GOAL, name: 'Jurnal', now: `${logged} din ${LOG_GOAL}`, title: 'Mâncarea notată', sub: `${logged} din ${LOG_GOAL} zile săptămâna asta.` }]),
+    { key: 'fish', icon: 'fish', f: fish, done: fish > 0, name: 'Pește gras', now: fish ? (fish === 1 ? 'o dată' : `de ${fish} ori`) : 'încă nu', title: 'Pește gras', sub: fish ? `${fish === 1 ? 'O dată' : `De ${fish} ori`} săptămâna asta. Ținta e 1–2.` : 'O dată sau de două ori pe săptămână.', act: `<button class="ghost" data-pg="fish" aria-pressed="${fishToday}">${fishToday ? 'Azi, da' : 'Am mâncat'}</button>` },
   ];
-  const done = rows.filter((r) => r.done).length;
-  return `<section class="goals">${sect('Ce depinde de tine', `${done} din ${rows.length}`)}
-    <p class="hint">${free ? 'Atinge când ai mâncat.' : 'Se numără singure din ce notezi.'} Pe astea le controlezi, cântarul doar urmează.</p>
-    <ul>${rows.map((r) => `<li class="${r.done ? 'done' : ''}">${orb(`pg-${r.key}`, r.f, r.done)}<span><b>${r.title}</b><small>${r.sub}</small></span>${r.act ? `<span class="acts">${r.act}</span>` : ''}</li>`).join('')}</ul></section>`;
+  const done = rows.filter((r) => r.done).length, open = rows.filter((r) => !r.done);
+  const seen = rows.find((r) => r.key === goalSeen) ?? open.find((r) => r.act) ?? open[0] ?? rows[0];
+  return `<section class="four">${sect('Ce depinde de tine', `${done} din ${rows.length}`)}
+    <div class="fr-r">${rows.map((r) => `<button class="${r === seen ? 'on' : ''}${r.done ? ' done' : ''}" aria-pressed="${r === seen}" data-pg="see" data-v="${r.key}" aria-label="${r.title}: ${esc(r.sub)}">${orb(`pg-${r.key}`, r.f, r.done, r.done ? '' : ic(r.icon))}<b>${r.name}</b><small>${r.now}</small></button>`).join('')}</div>
+    ${seen ? `<div class="fr-l"><p><b>${seen.title}</b><small>${seen.sub}</small></p>${seen.act ? `<span class="fr-a">${seen.act}</span>` : ''}</div>` : ''}</section>`;
+}
+
+/** Another glass is open: its ring closes in around it and its line comes from its side. */
+function openGoal(key: string) {
+  const at = (sel: string) => [...document.querySelectorAll('.fr-r > button')].findIndex((x) => x.matches(sel));
+  const was = at('.on');
+  goalSeen = key;
+  ctx.render();
+  const now = at('.on');
+  if (still() || was === now) return;
+  document.querySelector('.fr-r .on .orb')?.animate([{ boxShadow: '0 0 0 9px transparent, 0 0 0 10px transparent' }, {}], { duration: 320, easing: 'ease-out' });
+  document.querySelectorAll('.fr-l > *').forEach((x) => x.animate([{ opacity: 0, transform: `translateX(${now > was ? 14 : -14}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.16, 1, .3, 1)' }));
 }
 
 /** Without numbers: the rules of the book and one tick at the end of the day. */
@@ -90,9 +110,11 @@ export function goalsAction(el: HTMLElement, d: string): boolean {
   }
   const m = marks(d);
   switch (el.dataset['pg']) {
-    case 'fv+': haptic('light'); setMark(d, { fv: (m.fv ?? 0) + 1 }); return true;
-    case 'fv-': setMark(d, { fv: Math.max(0, (m.fv ?? 0) - 1) }); return true;
+    case 'see': haptic('light'); openGoal(el.dataset['v'] ?? ''); return true;
+    case 'fv+': haptic('light'); goalSeen = 'fv'; setMark(d, { fv: (m.fv ?? 0) + 1 }); return true;
+    case 'fv-': goalSeen = 'fv'; setMark(d, { fv: Math.max(0, (m.fv ?? 0) - 1) }); return true;
     case 'fish':
+      goalSeen = 'fish';
       // fish found in the journal cannot be unticked here: the food itself says it
       if (ateOilyFish(eatenOn(d))) { ctx.toast('Peștele e deja în jurnalul zilei.'); return true; }
       haptic(m.fish ? 'light' : 'success'); setMark(d, { fish: !m.fish }); return true;

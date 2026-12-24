@@ -18,6 +18,7 @@ import { dayFuel, freshFuel, latestKg } from './state.ts';
 import { FREE_MEAL_KCAL } from '../logic/evidence.ts';
 import { checkinWeek } from './body.ts';
 import { currentPace } from './extra.ts';
+import { foldRow } from './parts.ts';
 
 /** What the measuring needs: whole weeks with weigh-ins, and days with the food written down. */
 export const DATA_WEEKS = 3, DATA_DAYS = 14;
@@ -198,24 +199,38 @@ function overeat(): { line: string; why: string } | null {
   };
 }
 
-/** The week's decision, for Azi (compact) and for the check-in view. */
-export function weeklyCard(compact = true): string {
+/** The week's decision in parts: what was changed, and why. */
+function weekly() {
   const s = ctx.get();
-  if (!s.plan) return '';
+  if (!s.plan) return null;
   const today = ctx.today();
   const r = weeklyReview();
   const applied = s.plan.adjustments.filter((a) => a.date >= mondayOf(today)).at(-1);
   const rebuilt = s.rebuilt && s.rebuilt >= addDays(today, -14)
     ? '<p class="coach">Planul merge acum pe motorul din The Muscle Ladder: deficit de 10–20% sub mențineri, proteine din Tabelul 14.4, fibre după carbohidrați și zile de refeed puse de aplicație. Totul se ajustează singur din media săptămânală.</p>' : '';
   const over = overeat();
-  if (compact && !applied && !over && !rebuilt) return '';
   const day = applied ? dayLong(applied.date).replace(/^\S+ /, '') : '';
   const head = applied
     ? `<p>Aplicat pe ${esc(day)}: ${esc(applied.note.replace(/^[A-ZÎȘȚĂÂ](?=[a-zîșțăâ])/, (c) => c.toLowerCase()))}, ${Math.round(applied.from) === Math.round(applied.to) ? '' : `de la ${n0(applied.from)} la `}${n0(applied.to)} kcal.</p>`
     : '';
   const body = r ? `<p>${esc(r.body.replace(/(\d)\.(\d)/g, '$1,$2'))}</p>` : '';
-  const why = `${body}${over ? `<p>${over.why}</p>` : ''}`;
-  return `<section class="card"><h2>${esc(r?.title ?? 'Check-in săptămânal')}</h2>${rebuilt}${head}${over ? `<p${head ? ' class="hint"' : ''}>${over.line}</p>` : ''}
-    ${!why ? '' : compact ? `<details class="sub"><summary>De ce și ce urmează</summary>${why}</details>` : why}
-    ${compact ? '' : '<p class="hint">Decizia vine din media săptămânilor încheiate, nu dintr-o singură cântărire, și se aplică singură, o dată pe săptămână, cu opțiunea de a anula. Tot singure vin ritmul, zilele de refeed și schimbarea fazei. Proteina nu scade niciodată.</p>'}</section>`;
+  return {
+    title: esc(r?.title ?? 'Check-in săptămânal'), news: !!(applied || over || rebuilt), over,
+    what: `${rebuilt}${head}${over ? `<p${head ? ' class="hint"' : ''}>${over.line}</p>` : ''}`,
+    why: `${body}${over ? `<p>${over.why}</p>` : ''}`,
+    short: applied ? `Ținta medie e ${n0(applied.to)} kcal pe zi` : over ? 'Ieri ai trecut peste țintă' : 'Planul merge pe The Muscle Ladder',
+  };
+}
+
+/** The week's decision on Acasă: a line that opens, on the weeks when there is something to say. */
+export function weeklyFold(): string {
+  const w = weekly();
+  return w?.news ? foldRow('weekly', w.title, w.short, `${w.what}${w.why}`) : '';
+}
+
+/** The week's decision in the check-in view. */
+export function weeklyCard(): string {
+  const w = weekly();
+  return w ? `<section class="card"><h2>${w.title}</h2>${w.what}${w.why}
+    <p class="hint">Decizia vine din media săptămânilor încheiate, nu dintr-o singură cântărire, și se aplică singură, o dată pe săptămână, cu opțiunea de a anula. Tot singure vin ritmul, zilele de refeed și schimbarea fazei. Proteina nu scade niciodată.</p></section>` : '';
 }

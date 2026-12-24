@@ -41,7 +41,7 @@ export function whenSeen(el: Element, play: () => void) {
 }
 
 /** The blocks whose content draws itself: dots, bars, charts, rows (style.css and screens.css, under `.wait`). */
-const BLOCKS = '.card, .list, .menu, .plate, .stats, .facts, .water, .dayc, .shots, .chart-box, .lc, .road, .goals, .meal, .medals, .drs, .tline, .flow, .glasses, .takes, .notes';
+const BLOCKS = '.card, .list, .thread, .plate, .stats, .facts, .water, .tiles, .shots, .chart-box, .lc, .road, .goals, .four, .medals, .drs, .tline, .flow, .glasses, .takes, .notes';
 /** A screen has just been opened: its first blocks rise in order, and each block draws itself when it is reached. */
 export function pageIn(main: HTMLElement | null) {
   if (!main || still()) return;
@@ -70,7 +70,7 @@ export function drawUnread(main: HTMLElement | null): (el: Element) => boolean {
 }
 
 /** What stays where it is while the content under it changes. */
-const STAYS = '.hero, .hm, .seg, .dayc, .dayrow, .fhead, .pager, .pm-sec';
+const STAYS = '.hero, .hm, .seg, .dayrow, .fhead, .pager, .pm-sec';
 /** Another view or another day on the same screen: what is under the choice comes in from its side. `anew`: these
  *  blocks have not been seen yet, so they also draw themselves. */
 export function viewIn(main: HTMLElement | null, dir: number, anew: boolean) {

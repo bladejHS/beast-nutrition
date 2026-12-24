@@ -5,7 +5,7 @@ import { dayMeals, totals } from '../logic/store.ts';
 import { cup } from './parts.ts';
 import { dayFuel } from './state.ts';
 
-export interface DaySlot { key: string; i: number; time: string; title: string; tag: string; goal: { kcal: number; p: number; c: number; f: number } | null; mealDone: boolean; mi: number; planned: string[];
+export interface DaySlot { key: string; i: number; time: string; title: string; tag: string; goal: { kcal: number; p: number; c: number; f: number } | null; mealDone: boolean; mi: number; planned: { name: string; g: number }[];
   /** Smaller than planned, because more was eaten earlier. */
   less: boolean }
 

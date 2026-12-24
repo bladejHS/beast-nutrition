@@ -139,7 +139,7 @@ export function lostKg(): number {
 
 const medal = (k: number, f: number, won: boolean) => orb(`md-${k}`, won ? 1 : f, false, `<b>−${k}</b>`);
 
-/** The medals won and the next one filling up, up to the goal. */
+/** The medals won and the next one filling up, up to the goal; they close the chapter of the road. */
 export function trophyShelf(): string {
   const s = ctx.get();
   const start = startKg();
@@ -148,8 +148,7 @@ export function trophyShelf(): string {
   const toGoal = s.goal ? Math.max(5, start - s.goal.kg) : 30;
   const n = Math.min(10, Math.max(1, Math.ceil(toGoal / 5)));
   const won = Math.min(n, Math.floor(lost / 5));
-  return `<section class="medals" aria-label="Trofee: ${won} din ${n}">${sect('Trofee', `${won} din ${n}`)}
-    <p class="hint">Unul la fiecare 5 kg. Ai slăbit ${kg1(lost)} kg de la prima cântărire.</p>
+  return `<section class="medals" aria-label="Trofee: ${won} din ${n}"><p class="hint"><b>Trofee, ${won} din ${n}.</b> Unul la fiecare 5 kg, iar tu ai slăbit ${kg1(lost)} kg de la prima cântărire.</p>
     <ol>${Array.from({ length: n }, (_, i) => {
       const k = (i + 1) * 5, on = i < won, next = i === won;
       const inner = `${medal(k, next ? (lost - won * 5) / 5 : 0, on)}<span>${on ? 'Câștigat' : next ? `mai ai ${kg1(Math.max(0, k - lost))} kg` : `la ${kg1(start - k)} kg`}</span>`;

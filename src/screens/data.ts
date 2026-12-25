@@ -7,6 +7,7 @@ import { exportFiles, isMfp, mergeMfp, readMfp } from '../logic/mfp.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { hasDamagedSave, parseBackup } from '../logic/store.ts';
 import { accountHtml } from './account.ts';
+import { still } from './motion.ts';
 import { back, head, sect, shortDate } from './parts.ts';
 import { dayFuel, latestKg } from './state.ts';
 import { dataMaintenance } from './weekly.ts';
@@ -67,6 +68,7 @@ export function dataHtml(): string {
     <details class="sub"><summary><b>Animația de pornire</b><small>${(OPENINGS.find(([v]) => v === openingMode()) ?? ['', 'Zilnic'])[1].toLowerCase()}</small></summary>
       <div class="seg">${OPENINGS.map(([v, l]) => `<button data-opening="${v}" class="${openingMode() === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <p class="hint">Zilnic înseamnă doar la prima deschidere din zi, iar Scurt arată doar imaginea de la final. O sari oricând cu o atingere.</p>
+      ${still() ? '<p class="hint">Pe acest aparat animațiile sunt oprite din setările sistemului, așa că la pornire vezi doar imaginea de la final. Butonul o arată întreagă.</p>' : ''}
       <button class="ghost wide" data-opening-play>Arată animația acum</button></details>
     <details class="sub"><summary><b>Versiunea</b><small>${esc(__BUILD__)}</small></summary>
       <p class="hint">Aplicația se actualizează singură când o deschizi cu internet. Dacă vezi totuși ceva vechi, apasă mai jos; datele tale rămân.</p>

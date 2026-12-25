@@ -416,6 +416,6 @@ main > :is(.seg, .dayrow, .pager) + .pm-sec { margin-top: 40px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
-  /* its only animation is the guard that hides a stuck opening after 10 s: at 0 s it hid the still picture at once */
-  #splash { animation-delay: 10s !important; }
+  /* its only animation is the guard that hides a stuck opening after 14 s: at 0 s it hid the still picture at once */
+  #splash { animation-delay: 14s !important; }
 }

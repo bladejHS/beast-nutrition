@@ -537,4 +537,3 @@ export function makeScene(pen: Pen, art: Art, facts: Facts, stage: Stage, densit
     },
   };
 }
-

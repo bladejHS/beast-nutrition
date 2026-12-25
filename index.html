@@ -46,7 +46,6 @@ html,body{margin:0;background:#120a1c;color:#efedf4}
 .sp-on .sp-skip{opacity:1}
 .sp-skip:focus-visible{outline:2px solid #efedf4;outline-offset:2px}
 #splash.sp-fade{animation:none;background:transparent;transition:background-color .5s ease;pointer-events:none}
-.sp-fade canvas{opacity:0;transform:scale(1.08);transition:opacity .5s ease,transform .62s cubic-bezier(.4,0,.6,1)}
 .sp-fade .sp-skip{opacity:0;transition:opacity .2s ease}
 .sp-fail{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font:500 17px/1.4 'Geist',system-ui,sans-serif}
 .sp-fail a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:25px;background:#7342b4;color:#efedf4;text-decoration:none}
@@ -79,7 +78,8 @@ html,body{margin:0;background:#120a1c;color:#efedf4}
   function drop() { sp.remove(); }
   if (!again && (seen || mode === 'off')) { drop(); return; }
   var conn = navigator.connection;
-  var calm = (mode === 'short' && !again) || matchMedia('(prefers-reduced-motion: reduce)').matches || !!(conn && conn.saveData);
+  // the button in Setări asks for the film itself, so there it plays also where the system has its animations turned off
+  var calm = !again && (mode === 'short' || matchMedia('(prefers-reduced-motion: reduce)').matches || !!(conn && conn.saveData));
   if (calm) sp.dataset.calm = '';
   // asked for now, so they are here by the time the app's code needs them
   ['sky', 'bowl', 'inside', 'vial1', 'vial2', 'syringe', 'scale'].forEach(function (n) { new Image().src = 'opening/' + n + '.webp'; });
@@ -113,10 +113,12 @@ html,body{margin:0;background:#120a1c;color:#efedf4}
     // Acasă plays its own entrance now, not under the splash (main.ts), and the name goes to its place there from
     // wherever the film has it
     if (!calm) dispatchEvent(new Event('nx:opened'));
-    var name = document.querySelector('.wm'), mine = sp.querySelector('.sp-n'), look = getComputedStyle(mine), shown = look.opacity;
+    var name = document.querySelector('.wm'), film = sp.querySelector('canvas'), mine = sp.querySelector('.sp-n'), look = getComputedStyle(mine), shown = look.opacity;
     var y = look.transform === 'none' ? 0 : new DOMMatrix(look.transform).f;
     word.removeAttribute('clip-path');
     sp.classList.add('sp-fade');
+    if (film) film.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease', fill: 'forwards' });
+    if (film && !calm) film.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }], { duration: 620, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
     if (!calm && name && scrollY < 4) {
       var n = name.getBoundingClientRect(), o = word.getBoundingClientRect(), k = n.width / o.width;
       name.style.visibility = 'hidden';

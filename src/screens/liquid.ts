@@ -158,7 +158,7 @@ function touch(key: string, x: number) {
   start();
 }
 
-/** The opening hands its own liquid over: Acasă starts at the height the splash left it. */
+/** Where the liquid starts from, for a moment that shows how far it has come. */
 export function liquidFrom(key: string, at: number) {
   pools.set(key, { level: at, at, speed: 0, to: at, swing: 0, t: 0, lean: 0, rings: [], held: false });
 }

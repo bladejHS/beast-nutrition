@@ -33,7 +33,7 @@ import { dataAction, importBackup, importMfp } from './screens/data.ts';
 import { planAuto } from './screens/weekly.ts';
 import { accountAction, cloudChanged, cloudInit } from './screens/account.ts';
 import { autoMenu } from './screens/automenu.ts';
-import { freshFuel, kitchen, syncFuel } from './screens/state.ts';
+import { dayFuel, freshFuel, kitchen, syncFuel } from './screens/state.ts';
 import { dayMeals, totals } from './logic/store.ts';
 import { currentDate, followToday, nextAddSlot, todayAction, todayBar, todayHtml } from './screens/today.ts';
 import { reviewBind, reviewTurned } from './screens/dayreview.ts';
@@ -55,8 +55,15 @@ let s: State = load();
 let tab: Tab = 'azi';
 const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/** Now, or once the opening is off the screen: under it a message would come and go unseen. */
+function afterOpening(run: () => void) {
+  if (document.getElementById('splash')) window.setTimeout(() => afterOpening(run), 200);
+  else run();
+}
+
 let toastTimer = 0;
 function toast(msg: string, undo?: () => void, label = 'Anulează') {
+  if (document.getElementById('splash')) { afterOpening(() => toast(msg, undo, label)); return; }
   clearTimeout(toastTimer);
   const text = document.createElement('span');
   text.textContent = msg;
@@ -419,12 +426,17 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   // version (the user kept the old Carb tab). It now asks each time it comes back to the screen…
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void reg.then((r) => r.update()).catch(() => {}); });
   // …and when the new version has taken over, it reloads by itself, unless something is being typed or a sheet is open.
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!had) return;
+  const renew = () => {
     const busy = sheet.childElementCount > 0 || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName ?? '');
     if (busy) toast('Versiune nouă instalată.', () => location.reload(), 'Reîncarcă');
     else location.reload();
-  });
+  };
+  // A launch takes the page from the network, so after a deploy it is already the new one: nothing to reload.
+  const isNewest = async () => {
+    const age = (name: string) => Number(name.split('-')[1]), [newest] = (await caches.keys()).filter((k) => k.startsWith('bn-')).sort((a, b) => age(b) - age(a));
+    return newest != null && (await (await caches.open(newest)).match(import.meta.url)) != null;
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) void isNewest().catch(() => false).then((same) => { if (!same) afterOpening(renew); }); });
 }
 
 // the opening hides the first render, so the screen plays its entrance once more as it is uncovered
@@ -433,5 +445,8 @@ addEventListener('nx:opened', () => { ctx.fresh = true; render(); }, { once: tru
 followToday();
 if (s.profile && s.plan) trophyInit();
 if (!autoPlan()) render();
+// the film of the opening, over the finished screen; without it the name just lights up (index.html)
+const splash = document.getElementById('splash');
+if (splash) void import('./opening/play.ts').then((m) => m.play(splash, s.profile && s.plan ? dayFuel(ctx.today()) : null, s.weights)).catch(() => splash.dispatchEvent(new Event('nofilm')));
 cloudInit((next) => { s = next; });
 void bookRefresh();

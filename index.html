@@ -32,22 +32,22 @@
 <style>
 @font-face{font-family:'Cormorant';font-weight:500;font-display:block;src:url(fonts/cormorant-500.woff2) format('woff2')}
 html,body{margin:0;background:#120a1c;color:#efedf4}
-/* The opening (2026-12-23): the name stands dim in the dark, the liquid rises behind it and writes it in ivory, then
-   the level goes down to where the day's calories are and the name takes its place at the top of Acasă. Under 3 s, a
-   tap skips it. Reduced motion, the short intro and Data Saver get the finished picture, still, for a moment. */
-#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;background:#120a1c;animation:sp-guard 0s linear 10s forwards}
+/* The opening (2026-12-25, the user: "mai spectaculoasă și mai animată", after a picture of their own). The name stands
+   dim in the dark, then a film of six seconds plays under it on a canvas (src/opening), and the name takes its place at
+   the top of Acasă. A tap skips it. Here is only what must work without the app's code: the name, when the opening
+   plays and how it leaves; when the film is late the name just lights up. Reduced motion, the short intro and Data
+   Saver get the film's last picture, still, for a moment. */
+#splash{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;background:#120a1c;animation:sp-guard 0s linear 14s forwards}
 @keyframes sp-guard{to{visibility:hidden;pointer-events:none}}
-#splash svg{display:block;width:100%;height:100%}
+#splash canvas,#splash svg{position:absolute;inset:0;display:block;width:100%;height:100%}
 #splash text{font:500 80px/1 'Cormorant',Palatino,serif;letter-spacing:-.02em;text-anchor:middle;fill:#efedf4}
 #splash .sp-dim{fill:#494354}
-#splash .sp-b{fill:#663c9e;opacity:.45}
-#splash .sp-r{fill:none;stroke:#efedf4;stroke-opacity:.5;stroke-width:1.25}
 .sp-skip{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 8px);min-height:44px;padding:0 14px;border:0;background:none;color:#c6c0d2;font:500 15px/1 'Geist',system-ui,sans-serif;opacity:0;transition:opacity .4s}
 .sp-on .sp-skip{opacity:1}
 .sp-skip:focus-visible{outline:2px solid #efedf4;outline-offset:2px}
 #splash.sp-fade{animation:none;background:transparent;transition:background-color .5s ease;pointer-events:none}
-.sp-fade .sp-l,.sp-fade .sp-skip{opacity:0;transition:opacity .4s .12s ease}
-.sp-fade.sp-lost .sp-n{opacity:0;transition:opacity .3s ease}
+.sp-fade canvas{opacity:0;transform:scale(1.08);transition:opacity .5s ease,transform .62s cubic-bezier(.4,0,.6,1)}
+.sp-fade .sp-skip{opacity:0;transition:opacity .2s ease}
 .sp-fail{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font:500 17px/1.4 'Geist',system-ui,sans-serif}
 .sp-fail a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:25px;background:#7342b4;color:#efedf4;text-decoration:none}
 .sp-why{max-width:34ch;font:400 13px/1.4 ui-monospace,monospace;color:#c6c0d2;word-break:break-word}
@@ -55,7 +55,7 @@ html,body{margin:0;background:#120a1c;color:#efedf4}
 </head>
 <body>
 <div id="splash">
-  <svg aria-hidden="true"><defs><linearGradient id="sp-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e41ab"/><stop offset=".3" stop-color="#4f307b"/><stop offset=".68" stop-color="#221635"/><stop offset="1" stop-color="#120a1c"/></linearGradient><clipPath id="sp-k"><path/></clipPath></defs><g class="sp-l"><path class="sp-b"/><path class="sp-f" fill="url(#sp-g)"/><path class="sp-r"/></g><g class="sp-n"><text class="sp-dim">Nutrix</text><g class="sp-w" clip-path="url(#sp-k)"><text>Nutrix</text></g></g></svg>
+  <svg aria-hidden="true"><defs><clipPath id="sp-k"><rect width="0"/></clipPath></defs><g class="sp-n"><text class="sp-dim">Nutrix</text><g class="sp-w" clip-path="url(#sp-k)"><text>Nutrix</text></g></g></svg>
   <button class="sp-skip" type="button" aria-label="Sari peste intro">Sari</button>
 </div>
 <header id="bar" class="bar"></header>
@@ -69,25 +69,32 @@ html,body{margin:0;background:#120a1c;color:#efedf4}
 (function () {
   var sp = document.getElementById('splash');
   if (!sp) return;
-  var mode = 'daily', seen = false, today = new Date().toDateString();
+  // the day's mark names the film, so a new one is seen on the day it comes, not on the next
+  var mode = 'daily', seen = false, again = false, today = 'film ' + new Date().toDateString();
   try { mode = localStorage.getItem('beast-nutrition:opening') || 'daily'; } catch (e) { /* storage blocked */ }
   try { seen = sessionStorage.getItem('beast-nutrition:opened') === '1'; sessionStorage.setItem('beast-nutrition:opened', '1'); } catch (e) { /* storage blocked */ }
-  try { if (mode === 'daily') { if (localStorage.getItem('beast-nutrition:opened-on') === today) seen = true; localStorage.setItem('beast-nutrition:opened-on', today); } } catch (e) { /* storage blocked */ }
+  try { if (mode === 'daily' && localStorage.getItem('beast-nutrition:opened-on') === today) seen = true; } catch (e) { /* storage blocked */ }
+  // asked for from Setări
+  try { again = sessionStorage.getItem('beast-nutrition:replay') === '1'; sessionStorage.removeItem('beast-nutrition:replay'); } catch (e) { /* storage blocked */ }
   function drop() { sp.remove(); }
-  if (seen || mode === 'off') { drop(); return; }
+  if (!again && (seen || mode === 'off')) { drop(); return; }
   var conn = navigator.connection;
-  var calm = mode === 'short' || matchMedia('(prefers-reduced-motion: reduce)').matches || !!(conn && conn.saveData);
-  var HOLD = calm ? 1000 : 2300, LIMIT = 6500;
-  var t0 = 0, started = false, leaving = false, broken = false, why = '';
+  var calm = (mode === 'short' && !again) || matchMedia('(prefers-reduced-motion: reduce)').matches || !!(conn && conn.saveData);
+  if (calm) sp.dataset.calm = '';
+  // asked for now, so they are here by the time the app's code needs them
+  ['sky', 'bowl', 'inside', 'vial1', 'vial2', 'syringe', 'scale'].forEach(function (n) { new Image().src = 'opening/' + n + '.webp'; });
+  var boot = performance.now(), LIMIT = 7500;
+  var started = false, leaving = false, broken = false, why = '';
   function ready() { var a = document.getElementById('app'); return !!a && a.children.length > 0; }
   addEventListener('error', function (e) {
     if (e.error || (e.target && e.target.tagName === 'SCRIPT')) { broken = true; why = why || (e.message ? e.message + (e.filename ? ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' : '') : 'nu s-a încărcat ' + (e.target && e.target.src || 'un script')); }
   }, true);
   addEventListener('unhandledrejection', function (e) { var r = e.reason; if (!why && r) why = String(r && r.message || r); });
   // 2026-11-15: a launch can catch the app between two versions (the page from the old one, its files already gone).
-  // The first failure heals itself: the stored copy is dropped and the page reloads once from the network.
+  // The first failure heals itself: the stored copy is dropped and the page reloads once from the network. The opening
+  // is there again after that, because it is also what says that the second try has failed.
   function heal() {
-    try { if (sessionStorage.getItem('bn-healed') === '1') return false; sessionStorage.setItem('bn-healed', '1'); } catch (e) { return false; }
+    try { if (sessionStorage.getItem('bn-healed') === '1') return false; sessionStorage.setItem('bn-healed', '1'); sessionStorage.removeItem('beast-nutrition:opened'); } catch (e) { return false; }
     var jobs = [];
     try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { var base = new URL('./', location.href).href; return Promise.all(rs.filter(function (r) { return r.scope.indexOf(base) === 0; }).map(function (r) { return r.unregister(); })); })); } catch (e) { /* none */ }
     try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('bn-') === 0; }).map(function (k) { return caches.delete(k); })); })); } catch (e) { /* none */ }
@@ -96,71 +103,64 @@ html,body{margin:0;background:#120a1c;color:#efedf4}
   }
   function leave() {
     if (leaving) return;
-    if (!ready() && !broken && performance.now() - t0 < LIMIT) { setTimeout(leave, 60); return; }
+    if (!ready() && !broken && performance.now() - boot < LIMIT) { setTimeout(leave, 60); return; }
     leaving = true;
     if (!ready()) {
       var a = document.getElementById('app');
       if (heal()) return;
       if (a) a.innerHTML = '<div class="sp-fail"><p>Aplicația nu s-a putut încărca.</p>' + (why ? '<p class="sp-why">' + why.replace(/[<>&]/g, '') + '</p>' : '') + '<a href="./" onclick="try{sessionStorage.removeItem(&quot;bn-healed&quot;)}catch(e){}">Încearcă din nou</a></div>';
     }
-    // Acasă plays its own entrance now, not under the splash (main.ts); then the liquid goes down to the level of the
-    // day and the name goes to its place there
+    // Acasă plays its own entrance now, not under the splash (main.ts), and the name goes to its place there from
+    // wherever the film has it
     if (!calm) dispatchEvent(new Event('nx:opened'));
-    var level = document.querySelector('.liq'), name = document.querySelector('.wm');
+    var name = document.querySelector('.wm'), mine = sp.querySelector('.sp-n'), look = getComputedStyle(mine), shown = look.opacity;
+    var y = look.transform === 'none' ? 0 : new DOMMatrix(look.transform).f;
     word.removeAttribute('clip-path');
     sp.classList.add('sp-fade');
-    if (!calm && level && name && scrollY < 4) {
-      var g = level.getBoundingClientRect(), n = name.getBoundingClientRect(), o = word.getBoundingClientRect(), k = n.width / o.width;
-      to = 1 - (g.top + Number(level.dataset.y)) / H; drain = performance.now();
+    if (!calm && name && scrollY < 4) {
+      var n = name.getBoundingClientRect(), o = word.getBoundingClientRect(), k = n.width / o.width;
       name.style.visibility = 'hidden';
-      sp.querySelector('.sp-n').animate([{ transform: 'none' }, { transform: 'translate(' + (n.left + n.width / 2 - W / 2 * k) + 'px,' + (n.top + n.height / 2 - (o.top + o.height / 2) * k) + 'px) scale(' + k + ')' }], { duration: 620, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+      mine.animate([{ transform: 'translate(0px,' + y + 'px) scale(1)', opacity: shown }, { transform: 'translate(' + (n.left + n.width / 2 - (o.left + o.width / 2) * k) + 'px,' + (n.top + n.height / 2 - (o.top + o.height / 2 - y) * k) + 'px) scale(' + k + ')', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
       setTimeout(function () { name.style.visibility = ''; drop(); }, 640);
-    } else { sp.classList.add('sp-lost'); setTimeout(drop, 420); }
+    } else { mine.animate([{ opacity: shown }, { opacity: 0 }], { duration: 300, easing: 'ease', fill: 'forwards' }); setTimeout(drop, 520); }
   }
-  // ---- the liquid: the same two waves as screens/liquid.ts, which takes over once the splash is gone
-  var svg = sp.querySelector('svg'), W = 0, H = 0, at = -0.06, to = 0.64, from = -0.06, drain = 0;
-  var back = sp.querySelector('.sp-b'), front = sp.querySelector('.sp-f'), rim = sp.querySelector('.sp-r'), clip = sp.querySelector('#sp-k path'), word = sp.querySelector('.sp-w');
+  var svg = sp.querySelector('svg'), word = sp.querySelector('.sp-w');
   function size() {
-    W = sp.clientWidth; H = sp.clientHeight;
+    var W = sp.clientWidth, H = sp.clientHeight, fs = Math.min(W * 0.24, 112);
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    var fs = Math.min(W * 0.24, 112);
+    sp.querySelector('#sp-k rect').setAttribute('height', H);
     sp.querySelectorAll('text').forEach(function (x) { x.setAttribute('x', W / 2); x.setAttribute('y', H / 2 + fs * 0.29); x.style.fontSize = fs + 'px'; });
-  }
-  function draw(level, t, a) {
-    var y = H * (1 - level);
-    function edge(shift, up) {
-      var out = [];
-      for (var i = 0; i <= 44; i++) {
-        var x = i / 44;
-        out.push((x * W).toFixed(1) + ' ' + (y - up - a * Math.cos(Math.PI * x + shift) * Math.cos(5.4 * t + shift) - a * 0.42 * Math.cos(2 * Math.PI * x + shift * 2) * Math.cos(8.1 * t) - 2.2 * Math.sin(5.1 * x + 0.8 + shift * 3)).toFixed(2));
-      }
-      return out.join('L');
-    }
-    var top = edge(0, 0), end = 'L' + W + ' ' + H + 'L0 ' + H + 'Z';
-    back.setAttribute('d', 'M' + edge(0.55, 7) + end); front.setAttribute('d', 'M' + top + end); rim.setAttribute('d', 'M' + top); clip.setAttribute('d', 'M' + top + end);
-  }
-  function flow(now) {
-    if (!sp.isConnected || calm) return;
-    var t = (now - t0) / 1000;
-    if (drain) { var k = Math.min(1, (now - drain) / 620); at = from + (to - from) * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2); }
-    else { var r = Math.min(1, Math.max(0, t - 0.15) / 1.45); at = -0.06 + 0.7 * (1 - Math.pow(1 - r, 3)); from = at; }
-    draw(at, t, 26 * Math.exp(-1.15 * t) + (drain ? 9 * Math.exp(-3 * (now - drain) / 1000) : 0));
-    requestAnimationFrame(flow);
   }
   size();
   addEventListener('resize', size);
-  function go() {
+  // a day the film was late for has one more try at the next launch
+  function mark(done) {
+    var late = 'late ' + today;
+    try { localStorage.setItem('beast-nutrition:opened-on', done || localStorage.getItem('beast-nutrition:opened-on') === late ? today : late); } catch (e) { /* storage blocked */ }
+  }
+  function go(film) {
     if (started) return;
     started = true;
-    t0 = performance.now();
     sp.classList.add('sp-on');
-    if (calm) draw(0.64, 0, 0); else requestAnimationFrame(flow);
-    setTimeout(leave, HOLD);
+    mark(film);
+    if (film) { setTimeout(leave, calm ? 1300 : 9000); return; }
+    word.removeAttribute('clip-path');
+    word.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease' });
+    setTimeout(leave, 950);
   }
-  // starts when the dashboard underneath is drawn, so that work does not stutter the liquid; after half a second anyway
-  var boot = performance.now();
-  (function arm() { if (started) return; if (ready() || performance.now() - boot > 500) { requestAnimationFrame(go); return; } setTimeout(arm, 25); })();
-  function skip() { if (!started) go(); t0 = t0 || performance.now(); leave(); }
+  sp.addEventListener('film', function () { go(true); });
+  sp.addEventListener('nofilm', function () { go(false); });
+  sp.addEventListener('filmend', leave);
+  // the film has two seconds and a half to get ready from when the dashboard underneath is drawn
+  var up = 0;
+  (function arm() {
+    if (started) return;
+    var now = performance.now();
+    if (!up && ready()) up = now;
+    if (broken || (up && now - up > 2500) || now - boot > 5000) { go(false); return; }
+    setTimeout(arm, 50);
+  })();
+  function skip() { go(false); mark(true); leave(); }
   sp.addEventListener('click', skip);
   addEventListener('keydown', function k(e) {
     if (!sp.isConnected) { removeEventListener('keydown', k); return; }

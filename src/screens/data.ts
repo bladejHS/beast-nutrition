@@ -66,7 +66,8 @@ export function dataHtml(): string {
   <div class="folds data-f">${mfpHtml()}
     <details class="sub"><summary><b>Animația de pornire</b><small>${(OPENINGS.find(([v]) => v === openingMode()) ?? ['', 'Zilnic'])[1].toLowerCase()}</small></summary>
       <div class="seg">${OPENINGS.map(([v, l]) => `<button data-opening="${v}" class="${openingMode() === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <p class="hint">Zilnic înseamnă doar la prima deschidere din zi.</p></details>
+      <p class="hint">Zilnic înseamnă doar la prima deschidere din zi, iar Scurt arată doar imaginea de la final. O sari oricând cu o atingere.</p>
+      <button class="ghost wide" data-opening-play>Arată animația acum</button></details>
     <details class="sub"><summary><b>Versiunea</b><small>${esc(__BUILD__)}</small></summary>
       <p class="hint">Aplicația se actualizează singură când o deschizi cu internet. Dacă vezi totuși ceva vechi, apasă mai jos; datele tale rămân.</p>
       <button class="ghost wide" data-force-update>Actualizează acum</button></details>
@@ -98,6 +99,13 @@ export function dataAction(el: HTMLElement): boolean {
   if (d['mfpCopy'] != null) {
     const text = mfpWeek().map((x) => x.line).join('\n');
     navigator.clipboard?.writeText(text).then(() => ctx.toast('Țintele săptămânii sunt copiate.'), () => ctx.toast('Copierea nu a mers; le găsești pe ecran.'));
+    return true;
+  }
+  if (d['openingPlay'] != null) {
+    try { sessionStorage.setItem('beast-nutrition:replay', '1'); } catch { /* storage blocked: the page opens without it */ }
+    // a reload comes back to where the page was scrolled, and the name of the opening lands at the top of Acasă
+    scrollTo(0, 0);
+    location.reload();
     return true;
   }
   if (d['opening']) {

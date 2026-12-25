@@ -2,7 +2,7 @@
    Acasă while a round runs, with the two answers for today. Logic in logic/challenge.ts. */
 import { ctx, dayLong, de, esc } from '../app.ts';
 import { activeChal, CHAL_INFO, CHAL_KINDS, CHAL_LENGTHS, chalBest, chalView, markChal, startChal, unmarkChal, type Chal, type ChalKind } from '../logic/challenge.ts';
-import { back, leadIn, orb, sect } from './parts.ts';
+import { back, leadIn, ring, sect } from './parts.ts';
 import { doseCal } from './pepviz.ts';
 import { ic, type IconName } from './icons.ts';
 
@@ -74,7 +74,7 @@ export function chalTodayCard(): string {
   return `<header class="pm-sec"><h2>Provocări</h2><button class="lnk" data-tab="chal">Deschide</button></header>
   <ul class="list runs">${runs.map((c) => {
     const v = chalView(c, today); const d = v.open[0] ?? (v.todayMark ? null : today);
-    return `<li>${orb(`cht-${c.id}`, v.clean / c.days, false, `<b>${v.clean}</b>`)}<span><b>${esc(CHAL_INFO[c.kind].name)}</b><small>${v.clean} din ${days(c.days)} curate${d ? '' : ', azi e bifată'}</small></span>${d
+    return `<li>${ring(`cht-${c.id}`, v.clean / c.days, false, `<b>${v.clean}</b>`)}<span><b>${esc(CHAL_INFO[c.kind].name)}</b><small>${v.clean} din ${days(c.days)} curate${d ? '' : ', azi e bifată'}</small></span>${d
       ? `<div class="btns"><button class="ghost" data-ch="clean" data-v="${c.id}" data-d="${d}" aria-label="Zi curată${d !== today ? `, ${esc(dayLong(d))}` : ''}">Curat ${d === today ? 'azi' : esc(dayLong(d).split(',')[0] ?? '')}</button><button class="ghost" data-ch="slip" data-v="${c.id}" data-d="${d}">Am cedat</button></div>`
       : ''}</li>`;
   }).join('')}</ul>`;

@@ -15,10 +15,10 @@ export const BOOK = {
   before: [14, 19, '522-524'], during: [14, 20, '524-525'], after: [14, 21, '525-526'],
 } satisfies Record<string, Source>;
 
-/** What a line's glass holds (protein, carbs, fat or water; '' for anything else) and how full it is: 1 is the book's
- *  amount, the mark on the glass. */
-export interface Glass { of: 'p' | 'c' | 'f' | 'w' | ''; level: number }
-export interface Say { id: string; fact: string; rule: string; from: Source; glass: Glass }
+/** How far an amount got: protein, carbs, fat or water, '' for anything else; 1 is the amount the book asks for. */
+export interface Meter { of: 'p' | 'c' | 'f' | 'w' | ''; level: number }
+/** `meter`: null on a line with no amount in it, or with nothing of it. */
+export interface Say { id: string; fact: string; rule: string; from: Source; meter: Meter | null }
 /** Something to do, with its number; '' when it has none. */
 export interface Aim { id: string; fact: string; value: string; rule: string; from: Source }
 /** `clean`: nothing went wrong and nothing is left to eat today either. */
@@ -46,7 +46,7 @@ export interface DayFacts {
   /** Portions of fruit and vegetables; null until the food base is in. */
   portions: number | null;
   fish: { today: boolean; week: number };
-  /** Glasses of alcohol. */
+  /** Alcoholic drinks, counted as the book does: 14 g of alcohol each. */
   drinks: number;
   water: { ml: number; target: number };
   /** Eaten in the hours before a hard session and at the first meal after it; null when the day has nothing to say there. */
@@ -64,18 +64,18 @@ export interface DayFacts {
 
 const MOST = 3;
 const PORTION = 'De culori diferite. O porție are 80 g: o roșie mică, jumătate de măr, o mână de fructe de pădure.';
-/** Grams of alcohol in a glass, and its calories per gram. */
-const GLASS_G = 14, ALCOHOL_KCAL = 7;
+/** Grams of alcohol in a drink, and its calories per gram. */
+const DRINK_G = 14, ALCOHOL_KCAL = 7;
 const SPIRITS = /\balcoholic\b|\bbere\b|\bvin\b|\bbeer\b|\bwine\b|palinca|tuica|rachiu|vodca|vodka|whisk|\brom\b|\brum\b|\bgin\b|lichior|liqueur|tequila|coniac|cognac|brandy|sampanie|prosecco|aperol|cidru|\bcider\b|martini|mojito/;
 const DRY = /fara alcool|non-?alcoholic|0[.,]0/;
 
-/** Glasses of alcohol in a day's food: the calories of a drink that its protein, carbs and fat do not explain. */
+/** Alcoholic drinks in a day's food: the calories of a drink that its protein, carbs and fat do not explain. */
 export function drinksIn(food: (Macros & { name: string })[]): number {
   const grams = food.reduce((sum, e) => {
     const name = fold(e.name);
     return SPIRITS.test(name) && !DRY.test(name) ? sum + Math.max(0, e.kcal - e.p * 4 - e.c * 4 - e.f * 9) / ALCOHOL_KCAL : sum;
   }, 0);
-  return Math.round(grams / GLASS_G);
+  return Math.round(grams / DRINK_G);
 }
 
 const num = (v: number) => Math.round(v).toLocaleString('ro-RO');
@@ -95,7 +95,7 @@ export const dosesFor = (kg: number) => ({ carbs: [Math.max(15, five(kg * 0.5)),
 
 export function reviewDay(f: DayFacts): DayReview {
   const held: Say[] = [], gave: Say[] = [], next: Aim[] = [];
-  const say = (to: Say[], id: string, fact: string, rule: string, from: Source, of: Glass['of'] = '', level = 1) => { to.push({ id, fact, rule, from, glass: { of, level: Number.isFinite(level) ? Math.max(0, level) : 0 } }); };
+  const say = (to: Say[], id: string, fact: string, rule: string, from: Source, of: Meter['of'] = '', level = 0) => { to.push({ id, fact, rule, from, meter: level > 0 && Number.isFinite(level) ? { of, level } : null }); };
   const aim = (id: string, fact: string, value: string, rule: string, from: Source) => { next.push({ id, fact, value, rule, from }); };
 
   const { sum, target: t, week, before, post } = f, ate = sum.kcal > 0, counted = f.track !== 'none' && ate;
@@ -134,16 +134,16 @@ export function reviewDay(f: DayFacts): DayReview {
   if (week.logged >= LOG_GOAL) say(held, 'log', `Mâncarea notată ${week.logged} zile din 7`, 'Cartea cere șase din șapte. E partea care ține doar de tine.', BOOK.process, '', week.logged / LOG_GOAL);
   else if (week.gone > 2 && week.logged === week.gone && ate) say(held, 'log', `Toate cele ${week.gone} zile ale săptămânii, notate`, 'Cartea cere șase din șapte. E partea care ține doar de tine.', BOOK.process);
   if (f.water.ml >= f.water.target * 0.9 && f.water.target > 0) say(held, 'water', `${litres(f.water.ml)} de apă`, 'Destulă cât forța să nu scadă la antrenament.', BOOK.water, 'w', f.water.ml / f.water.target);
-  if (f.weighed > 2) say(held, 'weighed', `${f.weighed} cântăriri în 7 zile`, 'Destule ca media săptămânii să spună adevărul.', BOOK.scale, '', 1);
+  if (f.weighed > 2) say(held, 'weighed', `${f.weighed} cântăriri în 7 zile`, 'Destule ca media săptămânii să spună adevărul.', BOOK.scale);
   if (!held.length && ate) say(held, 'some', 'Ziua e în jurnal', 'Mâncarea notată e un obiectiv care ține doar de tine, oricum a ieșit ziua.', BOOK.process);
 
   // ---- what did not
   if (half) say(gave, 'half', `Doar ${kcal(sum.kcal)} în jurnal`, 'Dacă ai mâncat mai mult, completează ziua. Dacă atât a fost, e prea puțin ca să te refaci.', BOOK.recover, '', sum.kcal / t.kcal);
   if (judged && off > BAND.kcal) say(gave, 'over', `${kcal(off)} peste țintă`, week.logged > 1 && mean - plan > BAND.kcal ? `Media săptămânii a urcat la ${kcal(mean)} pe zi, cu planul la ${num(plan)}.` : 'O zi nu strică nimic: contează linia pe săptămâni.', BOOK.trend, '', sum.kcal / t.kcal);
-  if (judged && f.closed && sip) say(gave, 'drink', 'Băutura de la antrenament, nenotată', `Mesele i-au lăsat loc: ${kcal(f.drink)}. Cartea o pune la antrenamentele de peste 60–90 de minute.`, BOOK.during, 'c', 0);
+  if (judged && f.closed && sip) say(gave, 'drink', 'Băutura de la antrenament, nenotată', `Mesele i-au lăsat loc: ${kcal(f.drink)}. Cartea o pune la antrenamentele de peste 60–90 de minute.`, BOOK.during);
   if (judged && f.closed && gap < -BAND.kcal) say(gave, 'under', `${kcal(-gap)} sub țintă${sip ? ', și cu ea' : ''}`, f.cut ? 'Deficitul e deja scos din țintă. Unul mai mare îți ia din refacere.' : 'Antrenamentul consumă, iar refacerea are nevoie de ele.', BOOK.recover, '', sum.kcal / t.kcal);
   if (judged && f.closed && !proteinOk) say(gave, 'protein', `Au lipsit ${g(lack)} de proteine`, `${f.cut ? 'Pe slăbire cartea cere 1,8–2,7' : 'Cartea cere 1,6–2,2'} g pe kg. Mijlocul intervalului ajunge.`, BOOK.protein, 'p', sum.p / t.p);
-  if (f.drinks > 2) say(gave, 'drinks', `Cam ${many(f.drinks, 'un pahar', 'pahare')} de alcool`, '7 kcal pe gram, somn mai prost și mai puțină reținere la mâncare.', BOOK.alcohol, '', f.drinks / 2);
+  if (f.drinks > 2) say(gave, 'drinks', `Cam ${many(f.drinks, 'o băutură alcoolică', 'băuturi alcoolice')}`, '7 kcal pe gram, somn mai prost și mai puțină reținere la mâncare.', BOOK.alcohol, '', f.drinks / 2);
   if (judged && before && !carbsOk) say(gave, 'before', before.c + before.p + before.f < 1 ? 'Masa dinainte de antrenament, nenotată' : `Doar ${g(before.c)} de carbohidrați înainte de antrenament`, `Cartea pune ${dose.carbs[0]}–${g(dose.carbs[1])} de carbohidrați, cu 1–3 ore înainte. Fără ei ți se face foame.`, BOOK.before, 'c', before.c / dose.carbs[0]);
   else if (judged && before && !beforeOk) say(gave, 'heavy', `${g(before.f)} de grăsimi înainte de antrenament`, `Cartea le ține sub 20–${g(dose.fat)} la masa aceea.`, BOOK.before, 'f', before.f / dose.fat);
   // while there is still room, the share of what was eaten so far says nothing: the grams of the whole day do
@@ -154,7 +154,7 @@ export function reviewDay(f: DayFacts): DayReview {
   if (judged && fibreHigh) say(gave, 'bloat', `${g(sum.fiber)} de fibre, cu ținta ${g(t.fiberMax)}`, 'Prea multe înseamnă balonare.', BOOK.fibre, '', sum.fiber / t.fiberMax);
   if (judged && f.closed && post && !postOk) say(gave, 'after', post.p < 1 ? 'Masa de după antrenament, nenotată' : `Doar ${g(post.p)} de proteine după antrenament`, `Cartea pune ${dose.protein}–${g(dose.after)} de proteine la masa de după.`, BOOK.after, 'p', post.p / dose.protein);
   if (f.closed && f.water.ml > 0 && f.water.ml < f.water.target * 0.6) say(gave, 'water', `${litres(f.water.ml)} de apă din ${litres(f.water.target)}`, 'Cu 3% mai puțină apă în corp, forța scade.', BOOK.water, 'w', f.water.ml / f.water.target);
-  if (f.closed && !ate && f.track !== 'none') say(gave, 'empty', 'Nimic în jurnal', 'Mâncarea notată e un obiectiv care ține doar de tine.', BOOK.process, '', 0);
+  if (f.closed && !ate && f.track !== 'none') say(gave, 'empty', 'Nimic în jurnal', 'Mâncarea notată e un obiectiv care ține doar de tine.', BOOK.process);
   else if (f.track !== 'none' && week.gone - week.logged > 1) say(gave, 'log', `${many(week.gone - week.logged, 'O zi nenotată', 'zile nenotate')} săptămâna asta`, 'Cartea cere șase din șapte. Restul rămâne pe ghicite.', BOOK.process, '', week.logged / LOG_GOAL);
 
   // ---- what to do next: first the ways out of what was just said
@@ -175,7 +175,7 @@ export function reviewDay(f: DayFacts): DayReview {
   }
   if (told.has('under')) aim('eat', `${day} mănânci tot ce e în plan`, kcal(f.coming.kcal), f.cut ? 'Nu mai puțin, ca să grăbești: tăierile mari duc la epuizare.' : 'Toate mesele, nu doar cele mari: refacerea are nevoie de ele.', BOOK.recover);
   if (told.has('protein')) aim('protein', 'Proteine la fiecare masă', g(share), `Împărțite la ${many(f.meals, 'o masă', 'mese')}, ies singure ${g(f.coming.p)} pe zi.`, BOOK.meals);
-  if (told.has('drinks')) aim('drinks', 'În zilele în care bei', '1–2 pahare', 'Cel mult atât. Iar dacă nu bei, nu începe.', BOOK.alcohol);
+  if (told.has('drinks')) aim('drinks', 'În zilele în care bei', '1–2 băuturi', 'Cel mult atât. Iar dacă nu bei, nu începe.', BOOK.alcohol);
   if (told.has('before')) aim('before', `Înainte de antrenamentul ${f.training || 'următor'}`, `${dose.carbs[0]}–${g(dose.carbs[1])}`, `Carbohidrați, cu 1–3 ore înainte: orez, cartofi sau fructe. Lângă ei, ${g(dose.protein)} de proteine.`, BOOK.before);
   if (told.has('heavy')) aim('heavy', 'Grăsimi înainte de antrenament', `sub ${g(dose.fat)}`, 'Restul le muți la masa de după, unde nu mai contează.', BOOK.after);
   if (told.has('fat')) {

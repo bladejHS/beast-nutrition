@@ -9,7 +9,7 @@ import { bandCount } from '../logic/today.ts';
 import { CARB_LABEL, nextSession, picks, sessionStatus, type DayPlan, type Demand } from '../logic/training.ts';
 import { cv, flow } from './carbs.ts';
 import { ic } from './icons.ts';
-import { back, comma, cup, LEVELS, longDay, lvl, pager, SHORT, sessionRow, shortDate } from './parts.ts';
+import { back, colBars, comma, LEVELS, longDay, lvl, pager, SHORT, sessionRow, shortDate } from './parts.ts';
 import { dayFuel, fuelWeek, latestKg, mealSlots, rules, timingFor, training } from './state.ts';
 
 export function weekCheck(days: FuelDay[]) {
@@ -112,8 +112,8 @@ function feedbackCard(date: string) {
 function mealStrip(date: string) {
   const sl = mealSlots(date);
   const f = dayFuel(date);
-  const top = Math.max(...sl.shares, 0.01);
-  return `<details class="card"><summary><b>Carbohidrați pe mese</b></summary><div class="mdist">${sl.times.map((t, i) => `<div><b>${Math.round(f.c * (sl.shares[i] ?? 0))}<small> g</small></b>${cup(`md-${i}`, (sl.shares[i] ?? 0) / top, 'c')}<span>${t}</span></div>`).join('')}</div>
+  const grams = sl.times.map((_, i) => Math.round(f.c * (sl.shares[i] ?? 0)));
+  return `<details class="card"><summary><b>Carbohidrați pe mese</b></summary>${colBars('md', sl.times.map((t, i) => ({ label: t, v: grams[i] ?? 0, text: `${grams[i] ?? 0} g` })), { max: Math.max(...grams, 1) * 1.3, name: 'Carbohidrați pe mese', cls: 'low carb' })}
     <p class="hint">Proteina se împarte egal. Mesele din jurul antrenamentului primesc mai mulți carbohidrați.</p></details>`;
 }
 

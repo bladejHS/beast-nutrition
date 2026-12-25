@@ -13,7 +13,7 @@ import { back, dish, listRow, switchRow } from './parts.ts';
 import { ic, type IconName } from './icons.ts';
 import { lineChart } from './chart.ts';
 import { DRUGS, glp1WaterL } from '../logic/evidence.ts';
-import { doseSteps, dueOrb, paceScale, siteMap } from './pepviz.ts';
+import { doseSteps, dueRing, paceScale, siteMap } from './pepviz.ts';
 
 const DAYS = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'];
 const NAUSEA = ['Deloc', 'Ușoară', 'Deranjantă', 'Puternică'];
@@ -365,7 +365,7 @@ export function glp1Html(): string {
   const weeks = weeksAtDose(g);
   const last = g.shots.at(-1);
   return `${top}${seg}
-  <section class="card"><div class="due-h">${dueOrb('glp', daysLeft(g, today), 7, undefined, 'xl')}<div><h2>${t.title}</h2><p>${t.text}</p></div></div>
+  <section class="card"><div class="due-h">${dueRing('glp', daysLeft(g, today), 7, { large: true })}<div><h2>${t.title}</h2><p>${t.text}</p></div></div>
     ${t.act ? '<button class="primary wide" data-g="shot">Am făcut injecția</button>' : ''}
     ${last ? `<p class="hint">Ultima: ${esc(dayLong(last.date))}, ${mg(last.mg)}, ${low(SITES[last.site] ?? '')}.${last.nausea != null ? ` Greața: ${low(NAUSEA[last.nausea] ?? '')}.` : ''}</p>` : ''}
     ${siteMap(SITES, nextSite(g), g.shots.map((x) => x.site))}</section>

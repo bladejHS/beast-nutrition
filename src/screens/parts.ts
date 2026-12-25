@@ -37,10 +37,11 @@ export const miniBars = (key: string, days: (number | null)[]) => `<i class="min
 /** The previous and the next, with the name of what is on screen between them. */
 export const pager = (title: string, sub: string, prev: string, next: string) => `<div class="pager"><button class="ib" ${prev}>${ic('back')}</button><p><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</p><button class="ib" ${next}>${ic('next')}</button></div>`;
 
-/** A few values as bars, each with its number on top; the dashed line is what to reach. */
-export function colBars(key: string, cols: { label: string; v: number | null; text: string }[], o: { max: number; name: string; ref?: { v: number; text: string } }): string {
+/** A few values as bars, each with its number on top; the dashed line is what to reach. `on`: a bar that stands out;
+ *  `cls`: another height or another colour; `say`: the whole chart in words, when the bars carry no numbers. */
+export function colBars(key: string, cols: { label: string; v: number | null; text: string; on?: boolean }[], o: { max: number; name: string; ref?: { v: number; text: string }; cls?: string; say?: string }): string {
   const h = (v: number) => `${Math.max(1.5, Math.min(100, (v / o.max) * 100)).toFixed(1)}%`;
-  return `<figure class="cols chart-box" role="img" aria-label="${esc(o.name)}: ${esc(cols.filter((c) => c.v != null).map((c) => `${c.label} ${c.text}`).join(', '))}"><div class="cols-p">${o.ref ? `<i class="ref" style="bottom:${h(o.ref.v)}"><small>${esc(o.ref.text)}</small></i>` : ''}${cols.map((c, i) => `<div>${c.v == null ? '<b class="no">–</b>' : `<b>${esc(c.text)}</b><u style="height:${h(c.v)}" data-bar="${key}-${i}" data-axis="y" data-to="1"></u>`}</div>`).join('')}</div><div class="cols-x">${cols.map((c) => `<small>${esc(c.label)}</small>`).join('')}</div></figure>`;
+  return `<figure class="cols chart-box${o.cls ? ` ${o.cls}` : ''}" role="img" aria-label="${esc(o.name)}: ${esc(o.say ?? cols.filter((c) => c.v != null).map((c) => `${c.label} ${c.text}`).join(', '))}"><div class="cols-p">${o.ref ? `<i class="ref" style="bottom:${h(o.ref.v)}"><small>${esc(o.ref.text)}</small></i>` : ''}${cols.map((c, i) => `<div${c.on ? ' class="on"' : ''}>${c.v == null ? '<b class="no">–</b>' : `${c.text ? `<b>${esc(c.text)}</b>` : ''}<u style="height:${h(c.v)}" data-bar="${key}-${i}" data-axis="y" data-to="1"></u>`}</div>`).join('')}</div><div class="cols-x">${cols.map((c) => `<small>${esc(c.label)}</small>`).join('')}</div></figure>`;
 }
 
 /** A dish of the menu: the name and its small print, the dots, the number. */
@@ -63,21 +64,32 @@ export const brings = (key: string, e: Macros & { kcal: number }, t: Macros, not
 /** − the amount + : the number can also be typed, and its unit stands under it. */
 export const amountBox = (o: { less: string; more: string; input: string; label: string; unit: string }) => `<div class="amount pill"><button type="button" class="step" ${o.less} aria-label="Mai puțin">${ic('minus')}</button><label>${o.label}<input type="text" inputmode="decimal" autocomplete="off" ${o.input}>${o.unit}</label><button type="button" class="step" ${o.more} aria-label="Mai mult">${ic('plus')}</button></div>`;
 
-/** Something that takes a while: a glass that fills slowly, once. */
-export const brew = (text: string) => `<div class="brew"><span class="orb"><u></u></span><p class="hint" role="status">${text}</p></div>`;
+const share = (v: number) => Math.max(0, Math.min(1, v || 0));
 
-/** A small glass filled to `f`; its level moves from where it was (app.ts, data-bar). */
-export const cup = (key: string, f: number, cls = '') => `<i class="cup ${cls}"><u data-bar="${key}" data-axis="y" data-to="${Math.max(0, Math.min(1, f)).toFixed(3)}"></u></i>`;
+/** A thin bar in the colour of what it counts. `mark` (0–1): a line across it, where the amount to reach stands. */
+export const meter = (key: string, f: number, tone = '', mark = 0) => `<span class="meter${tone ? ` ${tone}` : ''}"${mark ? ` style="--m:${mark * 100}%"` : ''} aria-hidden="true"><i class="track"><u data-bar="${key}" data-to="${share(f).toFixed(3)}"></u></i></span>`;
 
-/** A round glass seen from the front: it fills up to the goal, and a reached goal gets its tick. */
-export const orb = (key: string, f: number, done: boolean, inner = '') => `<span class="orb${done ? ' done' : ''}"><u data-bar="${key}" data-axis="y" data-to="${done ? 1 : Math.max(0, Math.min(0.94, f)).toFixed(3)}"></u>${inner || (done ? ic('check') : '')}</span>`;
+const circle = (cls: string, more = '') => `<circle class="${cls}" cx="22" cy="22" r="20"${more}/>`;
+const FROM_TOP = ' pathLength="100" transform="rotate(-90 22 22)"';
+
+/** A ring that closes as its goal is reached; closed, it is a full disc with a tick, or with what stands inside it. Every
+ *  part moves from where it was (app.ts afterRender), and a part with nothing to show hides its round end (`nil`). */
+export const ring = (key: string, f: number, done: boolean, inner = '', cls = '') => {
+  const to = done ? 1 : share(f), on = done ? 1 : 0, tick = done && !inner ? 1 : 0;
+  return `<span class="ring${done ? ' done' : ''}${cls ? ` ${cls}` : ''}"><svg viewBox="0 0 44 44" aria-hidden="true">${circle('r0')}${circle('rd', ` data-bar="${key}-d" data-axis="xy" data-to="${on}"`)}${circle(`r1${to ? '' : ' nil'}`, `${FROM_TOP} data-ring="${key}" data-to="${to.toFixed(3)}"`)}<path class="rt${tick ? '' : ' nil'}" pathLength="100" d="m13.6 22.8 5.7 5.7 11.2-12.2" data-ring="${key}-t" data-to="${tick}"/></svg>${inner}</span>`;
+};
+
+/** Something that takes a while: a ring that closes slowly, once, or by how far it says it is (`known`, --f). */
+export const brew = (text: string) => `<div class="brew"><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true">${circle('r0')}${circle('r1', FROM_TOP)}</svg></span><p class="hint" role="status">${text}</p></div>`;
 
 export const LEVELS: Demand[] = ['high', 'moderate', 'low', 'rest'];
 export const SHORT: Record<Demand, string> = { high: 'High', moderate: 'Mod', low: 'Low', rest: 'Rest' };
 const LEVEL: Record<Demand, number> = { high: 4, moderate: 3, low: 2, rest: 1 };
 
-/** Four rising bars: the same class reads the same without colour. */
-export const lvl = (d: Demand) => `<span class="lvl ${d}" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i class="${i <= LEVEL[d] ? 'on' : ''}"></i>`).join('')}</span>`;
+/** Four rising bars, lit up to `n`. */
+export const bars4 = (n: number, cls = '') => `<span class="lvl${cls ? ` ${cls}` : ''}" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+/** The class of a day on them: the same class reads the same without colour. */
+export const lvl = (d: Demand) => bars4(LEVEL[d], d);
 export const demandTag = (d: Demand) => `<span class="dm ${d}">${lvl(d)}${CARB_LABEL[d]}</span>`;
 
 export const longDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });

@@ -1,12 +1,12 @@
-/* The circumference chart (weekly or monthly, with its record) and the achievements on Rapoarte: the weeks as glasses
-   filled by the days on target, and the personal records. Everything is read from what the user wrote down; a record is
+/* The circumference chart (weekly or monthly, with its record) and the achievements on Rapoarte: the last weeks day by
+   day, the ones on target lit, and the personal records. Everything is read from what the user wrote down; a record is
    called new only in its first 7 days. */
 import { ctx, n1 } from '../app.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { dayMeals, totals } from '../logic/store.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { dayFuel } from './state.ts';
-import { cup, dish, shortDate } from './parts.ts';
+import { dish, shortDate } from './parts.ts';
 import { bestStreak, logStreak } from './streak.ts';
 import { isPerfect } from './show.ts';
 import { lineChart } from './chart.ts';
@@ -61,13 +61,14 @@ export function measureAction(el: HTMLElement): boolean {
 
 /* ---- achievements ---- */
 const onTarget = (d: string) => { if (ctx.get().track === 'none') return isPerfect(d); const sum = totals(dayMeals(ctx.get(), d)), t = dayFuel(d); return sum.kcal > 0 && Math.abs(sum.kcal - t.kcal) <= t.kcal * 0.1 && sum.p >= t.p * 0.9; };
-function weekHits(mon: string) { let n = 0; for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (d > ctx.today()) break; if (onTarget(d)) n++; } return n; }
+/** Monday to Sunday: on target, not, or still ahead. */
+const weekDays = (mon: string) => Array.from({ length: 7 }, (_, i) => { const d = addDays(mon, i); return d > ctx.today() ? 'to' : onTarget(d) ? 'hit' : ''; });
 
 export function winsCard() {
   const s = ctx.get();
   const today = ctx.today();
   const mon = mondayOf(today);
-  const weeks = Array.from({ length: 6 }, (_, i) => addDays(mon, (i - 5) * 7)).map((w) => ({ w, n: weekHits(w) }));
+  const weeks = Array.from({ length: 6 }, (_, i) => addDays(mon, (i - 5) * 7)).map((w) => { const days = weekDays(w); return { w, days, n: days.filter((x) => x === 'hit').length }; });
   const streak = logStreak(), best = bestStreak();
   const pts = weightTrend(s.weights, trendAlpha(s.plan?.phase ?? 'cut'));
   const low = pts.length ? pts.reduce((a, b) => (b.trend < a.trend ? b : a)) : null;
@@ -76,8 +77,8 @@ export function winsCard() {
   const waist = series('waist'), slim = waist.length > 1 ? waist.reduce((a, b) => (b[1] < a[1] ? b : a)) : null;
   const fresh = (on: boolean, text: string) => (on ? `Nou, ${text}` : `${text.charAt(0).toUpperCase()}${text.slice(1)}`);
   return `<section class="card"><h2>Zile pe țintă</h2>
-    <div class="weeks6 chart-box">${weeks.map((x, i) => `<div class="${i === 5 ? 'now' : ''}">${cup(`wk-${i}`, x.n / 7)}<b>${x.n}</b><small>${i === 5 ? 'acum' : shortDate(x.w)}</small></div>`).join('')}</div>
-    <p class="hint">Un pahar e o săptămână: plin înseamnă toate cele 7 zile ${s.track === 'none' ? 'bifate ca ținute' : 'cu caloriile la ±10% și proteinele peste 90% din țintă'}.</p></section>
+    <div class="weeks6 chart-box">${weeks.map((x, i) => `<div style="--k:${i}"><p aria-hidden="true">${x.days.map((c, k) => `<i class="${c}" style="--j:${k}"></i>`).join('')}</p><b>${x.n}</b><small>${i === 5 ? 'acum' : shortDate(x.w)}</small></div>`).join('')}</div>
+    <p class="hint">Fiecare coloană e o săptămână, de luni până duminică. Aprinse sunt zilele ${s.track === 'none' ? 'bifate ca ținute' : 'cu caloriile la ±10% și proteinele peste 90% din țintă'}.</p></section>
   <section class="card"><h2>Recorduri</h2><div class="recs">
     ${dish('Zile notate la rând', best > streak ? `Cea mai lungă serie: ${best}` : streak > 1 ? 'Cea mai lungă de până acum' : 'Pornește cu prima masă notată', String(streak), 'data-stk="open"')}
     ${low ? dish('Cea mai mică greutate', fresh(recent(low.date) && pts.length > 7, `tendința din ${shortDate(low.date)}`), `${n1(low.trend)} kg`) : ''}

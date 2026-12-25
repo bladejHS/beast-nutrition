@@ -7,7 +7,7 @@
 import { ctx, de, esc, n1, parseNum } from '../app.ts';
 import { addDays } from '../logic/review.ts';
 import { pepValid, RX_SITES, rxDueIn, rxNextSite, rxSince, type Rx } from '../logic/rx.ts';
-import { doseCal, dueOrb, dueLine, liquid, siteMap } from './pepviz.ts';
+import { doseCal, dueLine, dueRing, siteMap, tint } from './pepviz.ts';
 import { photoHero } from './hero.ts';
 import { ic, type IconName } from './icons.ts';
 import { back, colBars, shortDate } from './parts.ts';
@@ -27,11 +27,11 @@ export const rhythm = (every?: number) => (!every ? 'fără ritm setat' : every 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const current = (): Rx | undefined => (ctx.get().rx ?? []).find((r) => r.id === openId);
 
-/** The next dose: its glass, when it is and what it is, and the button that notes it. */
+/** The next dose: its ring, when it is and what it is, and the button that notes it. */
 function next(r: Rx, today: string): string {
   const due = rxDueIn(r, today);
   const what = [`${num(r.amount)} ${r.unit}`, rhythm(r.every), r.at ? `la ${r.at}` : ''].filter(Boolean).join(', ');
-  return `<section class="card"><div class="due-h">${dueOrb(`rv-${r.id}`, r.on ? due : null, r.every ?? 1, r.color, 'xl')}<div><h2>${!r.on ? 'Pe pauză' : due == null ? 'Fără ritm setat' : due < 0 ? dueLine(due) : due === 0 ? 'Doza de azi' : `Doza următoare: ${dueLine(due).toLowerCase()}`}</h2><p>${esc(cap(what))}.${r.how ? ` ${esc(cap(r.how))}.` : ''}</p></div></div>
+  return `<section class="card"><div class="due-h">${dueRing(`rv-${r.id}`, r.on ? due : null, r.every ?? 1, { color: r.color, large: true })}<div><h2>${!r.on ? 'Pe pauză' : due == null ? 'Fără ritm setat' : due < 0 ? dueLine(due) : due === 0 ? 'Doza de azi' : `Doza următoare: ${dueLine(due).toLowerCase()}`}</h2><p>${esc(cap(what))}.${r.how ? ` ${esc(cap(r.how))}.` : ''}</p></div></div>
     ${r.on ? `<button class="${due != null && due > 0 ? 'ghost' : 'primary'} wide" data-rx="dose" data-v="${r.id}">Am făcut-o acum</button>` : ''}</section>`;
 }
 
@@ -46,7 +46,7 @@ function calendar(r: Rx, today: string): string {
   }));
   const n = r.log.filter((x) => x.date >= start && x.date <= today).length;
   return `<section class="card"><h2>Ultimele 4 săptămâni</h2>${doseCal(weeks, { name: `${n} ${n === 1 ? 'doză' : 'doze'} în ultimele 4 săptămâni`, color: r.color })}
-    <p class="key" style="${liquid(r.color)}"><span><i class="k-on"></i>${n} ${n === 1 ? 'doză' : 'doze'}</span><span><i class="k-fx"></i>efecte notate</span><span><i class="k-now"></i>azi</span></p></section>`;
+    <p class="key" style="${tint(r.color)}"><span><i class="k-on"></i>${n} ${n === 1 ? 'doză' : 'doze'}</span><span><i class="k-fx"></i>efecte notate</span><span><i class="k-now"></i>azi</span></p></section>`;
 }
 
 /** The last doses as bars, each as high as the amount noted; only once they differ, or there is nothing to compare. */
@@ -54,7 +54,7 @@ function doseBars(r: Rx): string {
   const last = r.log.slice(-7);
   if (last.length < 2 || last.every((x) => x.amount === last[0]?.amount)) return '';
   return `<section class="card"><h2>Dozele notate</h2><p class="hint">Ultimele ${last.length}, în ${esc(r.unit)}.</p>
-    ${colBars(`rb-${r.id}`, last.map((x) => ({ label: `${x.date.slice(8)}.${x.date.slice(5, 7)}`, v: x.amount, text: num(x.amount) })), { max: Math.max(...last.map((x) => x.amount)) * 1.12, name: 'Dozele notate' })}</section>`;
+    ${colBars(`rb-${r.id}`, last.map((x) => ({ label: `${x.date.slice(8)}.${x.date.slice(5, 7)}`, v: x.amount, text: num(x.amount) })), { max: Math.max(...last.map((x) => x.amount)) * 1.2, name: 'Dozele notate' })}</section>`;
 }
 
 /** The mornings of the last two weeks: the effects with how often they came, and the resting pulse when typed. */
@@ -126,7 +126,7 @@ export function pepForm(r: Rx | null): string {
     <div class="grid2"><label class="field">Sau la câte zile<input id="pp-every" type="text" inputmode="numeric" value="${every ?? ''}" autocomplete="off"></label>
       <label class="field">Ora<input id="pp-at" type="time" value="${esc(r?.at ?? '')}"></label></div>
     <label class="field">Notă<input id="pp-how" value="${esc(r?.how ?? '')}" placeholder="opțional" maxlength="60" autocomplete="off"></label>
-    <p class="field">Culoarea lichidului ei</p><div class="tints">${PEP_COLORS.map(([c, n]) => `<button type="button" data-ppc="${c}" aria-label="${n}" aria-pressed="${c === col}" class="${c === col ? 'on' : ''}" style="${liquid(c)}"><i class="orb"><u></u></i><small>${n}</small></button>`).join('')}</div>
+    <p class="field">Culoarea ei</p><div class="tints">${PEP_COLORS.map(([c, n]) => `<button type="button" data-ppc="${c}" aria-label="${n}" aria-pressed="${c === col}" class="${c === col ? 'on' : ''}" style="${tint(c)}"><i class="tint"></i><small>${n}</small></button>`).join('')}</div>
     <button class="primary wide" data-rxv="save" data-v="${r?.id ?? ''}">${r ? 'Salvează' : 'Creează ecranul peptidei'}</button>`;
 }
 
@@ -192,7 +192,7 @@ export function rxvAction(el: HTMLElement): boolean {
 }
 
 /** A peptide of the user's own, as a row on Peptide; `row` draws it like the others there. */
-export function pepRow(r: Rx, row: (attr: string, glass: string, name: string, what: string, next: string) => string): string {
+export function pepRow(r: Rx, row: (attr: string, art: string, name: string, what: string, next: string) => string): string {
   const due = r.on ? rxDueIn(r, ctx.today()) : null;
-  return row(`data-tab="rxv" data-rxo="${r.id}"`, dueOrb(r.id, due, r.every ?? 1, r.color, '', false), r.name, `${num(r.amount)} ${r.unit}, ${rhythm(r.every)}${r.at ? `, la ${r.at}` : ''}`, r.on ? dueLine(due) : 'Pe pauză');
+  return row(`data-tab="rxv" data-rxo="${r.id}"`, dueRing(r.id, due, r.every ?? 1, { color: r.color }), r.name, `${num(r.amount)} ${r.unit}, ${rhythm(r.every)}${r.at ? `, la ${r.at}` : ''}`, r.on ? dueLine(due) : 'Pe pauză');
 }

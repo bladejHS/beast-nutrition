@@ -1,11 +1,11 @@
-/* Water and weight, side by side on Acasă (2026-12-24). The water tile is itself the glass: a tap pours 250 ml in it and
-   the level rises where the finger was. The weight tile carries the line of the last month; its end is where you are. */
+/* Water and weight, side by side on Acasă (2026-12-24). The water tile holds the day's water: a tap adds 250 ml
+   and the level rises where the finger was. The weight tile carries the line of the last month; its end is where you are. */
 import { ctx, dayLong, n1 } from '../app.ts';
 import { addDays } from '../logic/review.ts';
 import { chartRange, trendAlpha, trendChange, weightTrend, type TrendPoint } from '../logic/trend.ts';
 import { waterTarget } from '../logic/wellness.ts';
 import { waterOn } from './fuel.ts';
-import { glassHtml } from './glass.ts';
+import { liquidHtml } from './liquid.ts';
 import { ic } from './icons.ts';
 import { latestKg } from './state.ts';
 
@@ -28,7 +28,7 @@ function weightLine(points: TrendPoint[], d: string): string {
 
 function waterTile(d: string): string {
   const w = waterOn(d), target = waterTarget(latestKg(), ctx.get().waterMlKg), live = d === ctx.today();
-  const body = `${glassHtml('water', w / (target || 1), 'wa')}<span class="tl-h">Apă</span><b><span data-count="nk-w" data-fmt="1" data-to="${(w / 1000).toFixed(1)}">${n1(w / 1000)}</span><small> l</small></b><small class="tl-s">din ${n1(target / 1000)} l</small>`;
+  const body = `${liquidHtml('water', w / (target || 1), 'wa')}<span class="tl-h">Apă</span><b><span data-count="nk-w" data-fmt="1" data-to="${(w / 1000).toFixed(1)}">${n1(w / 1000)}</span><small> l</small></b><small class="tl-s">din ${n1(target / 1000)} l</small>`;
   return live
     ? `<button class="tl water-t" data-f="drink" data-v="250" aria-label="Apă: ${n1(w / 1000)} din ${n1(target / 1000)} litri. Atinge pentru încă 250 ml">${body}<em>${ic('plus')}250 ml</em></button>`
     : `<div class="tl water-t">${body}</div>`;

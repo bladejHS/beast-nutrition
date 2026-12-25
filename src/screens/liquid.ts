@@ -1,6 +1,6 @@
 /* The liquid (2026-12-23): on Acasă the calories left are a level that goes down as you eat. It swings once when the
-   screen opens or when something is logged, the way a glass does when it is set down, and then it stands still. With
-   "Lichidul urmează telefonul" on (Setări) it stays level while the phone leans. A finger on it sends out one ring, and
+   screen opens or when something is logged, the way water does when it is set down, and then it stands still. With
+   "Apa se înclină" on (Setări) it stays level while the phone leans. A finger on it sends out one ring, and
    what floats on it (`data-ride`) moves with it. */
 import { still, whenSeen } from './motion.ts';
 
@@ -21,7 +21,7 @@ const pools = new Map<string, Pool>();
 let leanTo = 0, frame = 0, last = 0;
 
 const STEPS = 44;
-/** The full level stops under the bar, the empty one leaves a trace: there is always a glass to look at. */
+/** The full level stops under the bar, the empty one leaves a trace: there is always something to look at. */
 const LOW = 0.02, HIGH = 0.86;
 /** On Acasă the level moves only inside `data-sea`, an empty stretch of the page: this much stays free over it for the
  *  sun and under it for the hours. */
@@ -30,12 +30,12 @@ const RING = { life: 2, speed: 190 };
 
 interface Scene { behind?: string; over?: string }
 /** `behind` is drawn before the liquid and `over` on it; the liquid's four colours, top to bottom, are --s0 … --s3. */
-export const glassHtml = (key: string, level: number, cls = '', scene: Scene = {}): string => `<div class="liq ${cls}" data-liq="${key}" data-level="${Math.max(0, Math.min(1, level)).toFixed(4)}" aria-hidden="true">${scene.behind ?? ''}<svg preserveAspectRatio="none">
+export const liquidHtml = (key: string, level: number, cls = '', scene: Scene = {}): string => `<div class="liq ${cls}" data-liq="${key}" data-level="${Math.max(0, Math.min(1, level)).toFixed(4)}" aria-hidden="true">${scene.behind ?? ''}<svg preserveAspectRatio="none">
   <defs><linearGradient id="lq-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s0,#6e41ab)"/><stop offset=".3" style="stop-color:var(--s1,#4f307b)"/><stop offset=".68" style="stop-color:var(--s2,#221635)"/><stop offset="1" style="stop-color:var(--s3,#120a1c)"/></linearGradient></defs>
   <path class="lq-b"/><path class="lq-f" fill="url(#lq-${key})"/><path class="lq-r" fill="none"/></svg>${scene.over ?? ''}</div>`;
 
 /** Height of the surface over its level at x (0–1), in px, on a surface `w` px wide. The two waves are the two slowest
- *  a glass has; a small glass has smaller ones. */
+ *  it has; a small surface has smaller ones. */
 function wave(p: Pool, x: number, shift: number, w: number): number {
   const size = Math.min(1, 0.3 + (w / 390) * 0.7), a = p.swing * size * Math.exp(-2.5 * p.t);
   const ring = p.rings.reduce((sum, r) => {
@@ -126,7 +126,7 @@ function tick(now: number) {
 function start() { if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); } }
 
 /** After a render: the liquid goes on from where it was. `fresh`: the screen has just been opened. */
-export function glassBind(root: ParentNode, fresh: boolean) {
+export function liquidBind(root: ParentNode, fresh: boolean) {
   root.querySelectorAll<HTMLElement>('[data-liq]').forEach((el) => {
     const key = el.dataset['liq'] ?? '', level = Number(el.dataset['level']), to = rest(el);
     const had = pools.get(key);
@@ -159,12 +159,12 @@ function touch(key: string, x: number) {
 }
 
 /** The opening hands its own liquid over: Acasă starts at the height the splash left it. */
-export function glassFrom(key: string, at: number) {
+export function liquidFrom(key: string, at: number) {
   pools.set(key, { level: at, at, speed: 0, to: at, swing: 0, t: 0, lean: 0, rings: [], held: false });
 }
 
 /** The phone leans: `gamma` in degrees, null when the option is off. */
-export function glassLean(gamma: number | null) {
+export function liquidLean(gamma: number | null) {
   leanTo = gamma == null ? 0 : Math.max(-26, Math.min(26, -Math.tan((Math.max(-50, Math.min(50, gamma)) * Math.PI) / 180) * 34));
   if (!still() && document.querySelector('[data-liq]')) start();
 }

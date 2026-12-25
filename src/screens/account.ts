@@ -8,6 +8,7 @@ import { linkCode, normalizeCode, pull, push, setLinkCode, setSyncInfo, syncInfo
 import { FEED_KEY, parseFeed, readFeed } from '../logic/hybridfeed.ts';
 import { trainingApp } from '../logic/source.ts';
 import { parseBackup, type State } from '../logic/store.ts';
+import { ic } from './icons.ts';
 import { sect } from './parts.ts';
 import { freshFuel } from './state.ts';
 
@@ -133,20 +134,17 @@ function form() {
     <p class="hint">Îl găsești la „Legătura cu NUTRIX”: în RUNG la Setări, în HYBRID la Operator. Îl lipești o singură dată.</p>${ui.err ? `<p class="warn">${esc(ui.err)}</p>` : ''}`;
 }
 
-/** The two apps as vessels that share one level: joined, what one holds reaches the other; apart, the tap between them is
- *  closed. */
-const vessels = (on: boolean, app: string) => `<figure class="vessels chart-box${on ? ' on' : ''}" role="img" aria-label="${on ? `${esc(app)} și NUTRIX sunt legate` : `${esc(app)} și NUTRIX nu sunt legate`}">
-    <svg viewBox="0 0 240 118" aria-hidden="true"><defs><clipPath id="vsl"><path d="M14 4V84a20 20 0 0 0 20 20H206a20 20 0 0 0 20-20V4H154V74H86V4Z"/></clipPath><linearGradient id="vslg" gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="0" y2="106"><stop offset="0" stop-color="#824bc9"/><stop offset="1" stop-color="#432869"/></linearGradient></defs>
-    <g clip-path="url(#vsl)"><rect class="gl" width="240" height="118"/><rect class="lq" x="14" y="${on ? 34 : 18}" width="72" height="88"/><rect class="lq t" x="85" y="74" width="${on ? 70 : 35}" height="32"/>${on ? '<rect class="lq b" x="154" y="34" width="72" height="72"/>' : ''}</g>
-    <path class="valve" d="M120 68v42"/></svg><figcaption><span>${esc(app)}</span><span>NUTRIX</span></figcaption></figure>`;
+/** The two apps with the line between them: whole once they are linked, broken off half-way until then. */
+const pair = (on: boolean, app: string) => `<figure class="pair chart-box${on ? ' on' : ''}" role="img" aria-label="${on ? `${esc(app)} și NUTRIX sunt legate` : `${esc(app)} și NUTRIX nu sunt legate`}">
+    <div><i>${ic('dumbbell')}</i><u></u><i>${ic('dish')}</i></div><figcaption><span>${esc(app)}</span><span>NUTRIX</span></figcaption></figure>`;
 
 /** The link, in Date și legături. */
 export function accountHtml() {
   const code = linkCode();
-  if (!code) return `${sect('Antrenamentele')}${vessels(false, 'RUNG')}<p>Legată cu RUNG sau cu HYBRID, aplicația primește singură antrenamentele: ziua reală și ce ai făcut. Carbohidrații, orele meselor și apa se potrivesc după ele, iar datele NUTRIX se salvează și în cloud.</p>${form()}`;
+  if (!code) return `${sect('Antrenamentele')}${pair(false, 'RUNG')}<p>Legată cu RUNG sau cu HYBRID, aplicația primește singură antrenamentele: ziua reală și ce ai făcut. Carbohidrații, orele meselor și apa se potrivesc după ele, iar datele NUTRIX se salvează și în cloud.</p>${form()}`;
   const info = syncInfo();
   const feed = readFeed(localStorage), ready = feed?.readiness;
-  return `${sect('Antrenamentele')}${vessels(!!feed, feed ? appName() : 'Antrenamente')}
+  return `${sect('Antrenamentele')}${pair(!!feed, feed ? appName() : 'Antrenamente')}
     ${feed ? `<div class="line"><span>Primit din ${appName()}</span><b>${esc(when(feed.savedAt))}</b></div>${ready ? `<div class="line"><span>Pregătire, ${esc(new Date(`${ready.date}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }))}</span><b>${ready.overall}%, ${esc(ready.state)}</b></div>` : ''}` : '<p class="warn">Încă niciun antrenament. Deschide aplicația de antrenament o dată cu internet.</p>'}
     <div class="line"><span>Salvat în cloud</span><b>${info.at ? esc(when(info.at)) : 'încă nu'}</b></div>
     <div class="line"><span>Codul</span><b class="code">${esc(code)}</b></div>

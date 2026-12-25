@@ -9,7 +9,7 @@ import { bookCard } from './book.ts';
 import { fishDaysOf } from './goals.ts';
 import { ic, type IconName } from './icons.ts';
 import { haptic } from './motion.ts';
-import { orb, sect } from './parts.ts';
+import { ring, sect } from './parts.ts';
 
 type View = 'stack' | 'tiers' | 'studies' | 'rules';
 const VIEWS: Array<[View, string]> = [['stack', 'Azi'], ['tiers', 'Niveluri'], ['studies', 'Studii'], ['rules', 'Cum alegi']];
@@ -30,7 +30,7 @@ function saveTicks(today: string, ids: Set<string>) {
 }
 
 const STACK_IDS = ['creatine', 'caffeine', 'whey'];
-/** Ticked by the last tap: only its glass plays the tick, not every one at every redraw. */
+/** Ticked by the last tap: only its tick lands, not every one at every redraw. */
 let justTaken = '';
 /** Ticked today, and how many there are. */
 export function suplCount(): [number, number] { const d = ticks(ctx.today()); return [STACK_IDS.filter((x) => d.has(x)).length, STACK_IDS.length]; }
@@ -46,8 +46,8 @@ function stackHtml(): string {
     { id: 'caffeine', art: 'coffee', time: 'Cu o oră înainte de antrenament', what: 'Cafeină', how: `${mg} mg (3 mg pe kg); nu după-amiaza târziu, ca să nu-ți strice somnul` },
     { id: 'whey', art: 'shaker', time: 'Când îți lipsește proteina', what: 'Pudră proteică', how: '20–30 g; contează doar totalul zilei' },
   ];
-  const glass = (id: string, art: IconName) => { const on = done.has(id); return `<span class="pl${on && id === justTaken ? ' just' : ''}">${orb(`sp-${id}`, 0, on, ic(art))}${on ? `<i class="ok">${ic('check')}</i>` : ''}</span>`; };
-  return `<div class="takes">${rows.map((r) => `<button data-sp-tick="${r.id}" aria-pressed="${done.has(r.id)}">${glass(r.id, r.art)}<span><b>${r.what}</b><small>${esc(r.how)}</small><small>${r.time}</small></span></button>`).join('')}</div>
+  const mark = (id: string, art: IconName) => { const on = done.has(id); return `<span class="pl${on && id === justTaken ? ' just' : ''}">${ring(`sp-${id}`, 0, on, ic(art))}${on ? `<i class="ok">${ic('check')}</i>` : ''}</span>`; };
+  return `<div class="takes">${rows.map((r) => `<button data-sp-tick="${r.id}" aria-pressed="${done.has(r.id)}">${mark(r.id, r.art)}<span><b>${r.what}</b><small>${esc(r.how)}</small><small>${r.time}</small></span></button>`).join('')}</div>
     <p class="hint">Atinge ce ai luat. Lista se golește la miezul nopții.</p>
     <section class="card"><h2>De ce acestea</h2><p>Creatina și cafeina au cele mai multe dovezi pentru antrenament, iar pudra proteică te ajută să atingi proteina cu calorii puține. Niciuna nu arde grăsime; ce face slăbitul e deficitul.</p><p class="hint">Cafeina: 3–6 mg pe kg. Aici e partea de jos, pentru ${Math.round(kg)} kg, cel mult ${CAFFEINE_DAY_MAX} mg pe zi în total, cu tot cu cafea. Pornește cu mai puțin dacă ești sensibil.</p></section>`;
 }

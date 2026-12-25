@@ -1,5 +1,5 @@
-/* The day as a round clock of 24 hours (2026-12-23): midnight on top, the hours to eat filled with the app's liquid, the
-   rest of the glass empty, and a dot for now. The small one is only the ring. */
+/* The day as a round clock of 24 hours (2026-12-23): midnight on top, the hours to eat drawn in violet, the
+   rest of the round pale, and a dot for now. The small one is only the ring. */
 
 const DAY = 1440;
 /** The ends of the line are round and stick out by half its width: that many minutes at each end. */

@@ -5,9 +5,9 @@
 import { ctx, de, esc } from '../app.ts';
 import { addDays, avgSleep, CJC_AUTO_MAX, CJC_FX, CJC_SCHEMA, cjcAdherence, cjcCycle, cjcDoseValid, cjcNextIn, cjcNextSite, cjcRaise, cjcTonight, cycleGrid, isCjc, recentFx, RX_SITES, type Rx } from '../logic/rx.ts';
 import { bestWater, daysOfVial, dosesIn, mcgPerUnit, mlFor, U_PER_ML, unit, unitsFor, VIAL_MG, vialWarning, WATER_ML, type Vial } from '../logic/vial.ts';
-import { back, dish, shortDate } from './parts.ts';
+import { back, dish, ring, shortDate } from './parts.ts';
 import { ic } from './icons.ts';
-import { doseCal, dueLine, dueOrb, siteMap, syringeArt } from './pepviz.ts';
+import { doseCal, dueLine, dueRing, siteMap, syringeArt } from './pepviz.ts';
 
 type View = 'now' | 'cycle' | 'dose' | 'labs';
 const VIEWS: [View, string][] = [['now', 'Diseară'], ['cycle', 'Ciclul'], ['dose', 'Doza'], ['labs', 'Analize']];
@@ -111,10 +111,10 @@ const schema = () => `<dl class="defs">${CJC_SCHEMA.map(([k, v]) => `<div><dt>${
 /** Tonight, decided by the rules. */
 function tonight(r: Rx): string {
   const t = cjcTonight(r, ctx.today());
-  const top = (h: string, p: string, left: number | null) => `<div class="due-h">${dueOrb('cjc-xl', left, 3, undefined, 'xl')}<div><h2>${h}</h2><p>${p}</p></div></div>`;
+  const top = (h: string, p: string, left: number | null) => `<div class="due-h">${dueRing('cjc-xl', left, 3, { large: true })}<div><h2>${h}</h2><p>${p}</p></div></div>`;
   const d = r.log.find((x) => x.date === ctx.today());
   if (t.state === 'done' && d) {
-    return `<section class="card"><div class="due-h"><span class="orb due xl done" aria-hidden="true"><u data-bar="due-cjc-xl" data-axis="y" data-to="1"></u>${ic('check')}</span><div><h2>Făcută, la ${d.time}</h2><p>${num(d.amount)} mcg din fiecare, ${(RX_SITES[d.site] ?? '').toLowerCase()}. Poți mânca de la ${plus30(d.time)}.</p></div></div></section>`;
+    return `<section class="card"><div class="due-h"><span class="due" aria-hidden="true">${ring('due-cjc-xl', 1, true, '', 'xl')}</span><div><h2>Făcută, la ${d.time}</h2><p>${num(d.amount)} mcg din fiecare, ${(RX_SITES[d.site] ?? '').toLowerCase()}. Poți mânca de la ${plus30(d.time)}.</p></div></div></section>`;
   }
   if (t.state !== 'on') {
     const left = cjcNextIn(r, ctx.today());

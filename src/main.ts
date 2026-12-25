@@ -41,7 +41,7 @@ import { homeAction } from './screens/home.ts';
 import { tabHero } from './screens/heroes.ts';
 import { ledSettle } from './screens/led.ts';
 import { rxOpen, rxvAction, rxvHtml } from './screens/rxview.ts';
-import { glassBind, glassLean } from './screens/glass.ts';
+import { liquidBind, liquidLean } from './screens/liquid.ts';
 import { ic } from './screens/icons.ts';
 
 function part(id: string): HTMLElement {
@@ -158,11 +158,11 @@ function nodFood() {
 // ---- the liquid follows the phone: off by default; turned on from Setări, where iOS asks for the permission
 let tiltOn = false;
 try { tiltOn = localStorage.getItem('bn:tilt') === '1'; } catch { /* storage blocked */ }
-const onTilt = (e: DeviceOrientationEvent) => glassLean(e.gamma ?? 0);
+const onTilt = (e: DeviceOrientationEvent) => liquidLean(e.gamma ?? 0);
 const keepTilt = (on: boolean) => { tiltOn = on; try { localStorage.setItem('bn:tilt', on ? '1' : '0'); } catch { /* storage blocked */ } };
 if (tiltOn) addEventListener('deviceorientation', onTilt);
 async function tiltToggle() {
-  if (tiltOn) { keepTilt(false); removeEventListener('deviceorientation', onTilt); glassLean(null); render(); return; }
+  if (tiltOn) { keepTilt(false); removeEventListener('deviceorientation', onTilt); liquidLean(null); render(); return; }
   try {
     const ask: unknown = Reflect.get(DeviceOrientationEvent, 'requestPermission');
     if (typeof ask === 'function' && (await ask.call(DeviceOrientationEvent)) !== 'granted') { toast('Fără acces la mișcare: Setări, Safari, Mișcare și orientare.'); return; }
@@ -170,7 +170,7 @@ async function tiltToggle() {
   keepTilt(true);
   addEventListener('deviceorientation', onTilt);
   render();
-  toast('Înclină telefonul pe Acasă: lichidul rămâne drept.');
+  toast('Înclină telefonul pe Acasă: apa rămâne dreaptă.');
 }
 
 // ---- the bar on top
@@ -270,7 +270,7 @@ function render() {
   nodFood();
   afterRender(app, fresh || (swap?.anew ? (el) => !el.closest('.hero, .hm') : drawUnread(main)));
   slideThumbs(app, fresh);
-  glassBind(app, fresh);
+  liquidBind(app, fresh);
   settle?.();
   if (swap) viewIn(main, swap.dir, swap.anew);
   if (chart) chartIn(main, chart);

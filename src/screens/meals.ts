@@ -14,7 +14,7 @@ import { rescale } from './entryedit.ts';
 import { foodArt } from './foodart.ts';
 import { waterOn } from './fuel.ts';
 import { ic } from './icons.ts';
-import { cup, dish, macroBar, pcg } from './parts.ts';
+import { dish, macroBar, pcg } from './parts.ts';
 import { latestKg } from './state.ts';
 
 type Sum = ReturnType<typeof totals>;
@@ -79,10 +79,10 @@ export function mealsMenu(d: string, slots: DaySlot[], next: number | null, gym:
     <section class="thread" id="nk-log">${rows}</section>`;
 }
 
-/** The day's water in eight glasses: together they are the target. */
-export function waterGlasses(w: number, target: number): string {
-  const GLASSES = 8, full = Math.min(GLASSES, (w / (target || 1)) * GLASSES);
-  return `<div class="cups" role="img" aria-label="${n0(w)} din ${n0(target)} ml">${Array.from({ length: GLASSES }, (_, i) => cup(`w${i}`, full - i, 'w')).join('')}</div>`;
+/** The day's water as one bar, a piece for each drink, out to the target. */
+export function waterBar(drinks: { id: string; ml: number }[], target: number): string {
+  const all = drinks.reduce((sum, x) => sum + x.ml, 0), left = Math.max(0, target - all);
+  return `<div class="sips" role="img" aria-label="${n0(all)} din ${n0(target)} ml">${drinks.map((x) => `<i style="flex-grow:${x.ml}"><u data-bar="sip-${esc(x.id)}" data-from="0" data-to="1"></u></i>`).join('')}${left ? `<i class="left" style="flex-grow:${left}"></i>` : ''}</div>`;
 }
 
 /** − amount + : half a serving when the food was added by servings, 25 g otherwise. */
@@ -123,6 +123,6 @@ export function dayAdvice(d: string, t: DayTarget, sum: Sum): string {
   if (sum.fiber < t.fiberMin * 0.6) return `Pune legume la masa următoare, cel puțin 400 g pe zi: ai ${n0(sum.fiber)} g fibre din ${n0(t.fiberMin)} g.`;
   if (t.p - sum.p > 30) return `Mai ai ${n0(t.p - sum.p)} g de proteine până la țintă. Pune o sursă slabă la masa următoare.`;
   const w = waterOn(d), wt = waterTarget(latestKg(), s.waterMlKg);
-  if (d === ctx.today() && w < wt * 0.6) return `Ai băut ${n1(w / 1000)} l din ${n1(wt / 1000)} l. Un pahar de apă acum te ajută și la foame.`;
+  if (d === ctx.today() && w < wt * 0.6) return `Ai băut ${n1(w / 1000)} l din ${n1(wt / 1000)} l. Încă 250 ml acum te ajută și la foame.`;
   return 'Ziua arată bine. Păstrează ritmul la mesele rămase.';
 }

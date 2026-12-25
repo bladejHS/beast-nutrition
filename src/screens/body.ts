@@ -23,7 +23,7 @@ import { lineChart } from './chart.ts';
 
 const FIELDS: ['hips' | 'chest' | 'arm' | 'thigh' | 'bf', string][] = [['hips', 'Șolduri, cm'], ['chest', 'Piept, cm'], ['arm', 'Braț, cm'], ['thigh', 'Coapsă, cm'], ['bf', 'Grăsime, %']];
 const FEEL: [ScoreKey, string][] = [['energy', 'Energie'], ['strength', 'Forță'], ['hunger', 'Foame (10 = deloc)'], ['mood', 'Dispoziție'], ['stress', 'Stres (10 = deloc)'], ['sleep', 'Somn']];
-/** How much of the plan was kept: the score that is saved, its words and how full its glass is. */
+/** How much of the plan was kept: the score that is saved, its words and how high its bar stands. */
 const FOLLOW: [number, string, number][] = [[5, 'Puțin', 0.2], [7, 'Pe jumătate', 0.45], [8, 'Majoritar', 0.7], [9, 'Aproape tot', 0.88], [10, 'Tot', 1]];
 const RANGES: [number, string][] = [[28, '4 săptămâni'], [84, '12 săptămâni'], [182, '6 luni']];
 
@@ -89,7 +89,7 @@ function checkinCard() {
   const nights = c.sleepH == null ? nightsOf(week) : null, sleepH = c.sleepH ?? nights;
   const feel = lifted() == null ? FEEL : FEEL.filter(([k]) => k !== 'strength');
   return `<section class="card"><h2>Săptămâna din ${shortDate(week)}</h2><p class="hint">Totul e opțional, ce lași gol nu contează.</p><form id="ci">
-    <fieldset class="follow"><legend>Cât din plan ai respectat?</legend><div>${FOLLOW.map(([v, l, f]) => `<label><input type="radio" name="adherence" value="${v}" ${c.adherence === v ? 'checked' : ''}><i class="cup"><u style="transform:scaleY(${f})"></u></i><span>${l}</span></label>`).join('')}</div></fieldset>
+    <fieldset class="follow"><legend>Cât din plan ai respectat?</legend><div>${FOLLOW.map(([v, l, f]) => `<label><input type="radio" name="adherence" value="${v}" ${c.adherence === v ? 'checked' : ''}><i class="bar5" style="--h:${f}"></i><span>${l}</span></label>`).join('')}</div></fieldset>
     <div class="grid2"><label class="field">Talie, cm<input name="waist" type="text" inputmode="decimal" value="${c.waist != null ? n1(c.waist) : ''}" autocomplete="off"></label>
     <label class="field">Șolduri, cm<input name="hips" type="text" inputmode="decimal" value="${c.hips != null ? n1(c.hips) : ''}" autocomplete="off"></label></div>
     <p class="hint">Talia la nivelul buricului, șoldurile în punctul cel mai lat. Măsoară de 3 ori și scrie media.</p>

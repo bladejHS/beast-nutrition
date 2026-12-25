@@ -10,7 +10,7 @@ import { fuelHome, fuelSub } from './fuel.ts';
 import { photo, photoHero } from './hero.ts';
 import { ic } from './icons.ts';
 import { ledHtml } from './led.ts';
-import { back, cup, sect } from './parts.ts';
+import { back, ring, sect } from './parts.ts';
 import { latestKg } from './state.ts';
 import { suplView } from './supl.ts';
 
@@ -199,14 +199,17 @@ function items(list: BookItem[]): string {
   return open ? `${out}</ul>` : out;
 }
 
+/** Read or not yet, at the start of a section. */
+const readMark = (id: string, on: boolean) => ring(`sec-${id}`, 0, on);
+
 function chapterHtml(p: BookPack, n: number, openAt: number | null): string {
   const list = inOrder(p), i = list.findIndex((c) => c.n === n), c = list[i];
   if (!c) return `${back('Cartea', 'data-bk="list"')}<p class="hint">Capitolul nu există.</p>`;
   const read = ctx.get().read, open = openAt ?? c.sections[0]?.i, others = [list[i + 1], list[i - 1]].filter((x) => x != null);
   const section = (s: BookSection) => {
     const mine = mineFor(c.n, s.i), id = sectionId(c.n, s.i), page = /\d/.test(s.page) ? `, <span class="nb">p. ${esc(printed(s.page))}</span>` : '';
-    // an open section is a read one, so its glass is on its way up already
-    return `<details class="sub bk-s" id="bk-s-${s.i}" data-sec="${id}" ${s.i === open ? 'open' : ''}><summary>${cup(`cup-${id}`, read.includes(id) || s.i === open ? 1 : 0)}<span><b>${esc(s.t)}</b><small>${esc(s.en)}${page}</small></span></summary>
+    // an open section is a read one, so its ring is on its way already
+    return `<details class="sub bk-s" id="bk-s-${s.i}" data-sec="${id}" ${s.i === open ? 'open' : ''}><summary>${readMark(id, read.includes(id) || s.i === open)}<span><b>${esc(s.t)}</b><small>${esc(s.en)}${page}</small></span></summary>
       <div class="bk-b">${mine.length ? `<div class="bk-mine"><h3>La tine</h3>${mine.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}${items(s.items)}</div></details>`;
   };
   return `${from ? back(ORIGIN[from][0], ORIGIN[from][1]) : back('Cartea', 'data-bk="list"')}
@@ -286,9 +289,9 @@ export function bookBind(): void {
   document.querySelectorAll<HTMLDetailsElement>('details.bk-s').forEach((d) => {
     d.addEventListener('toggle', () => {
       if (!d.open) return;
-      const glass = d.querySelector<HTMLElement>('[data-bar]');
-      if (glass && glass.dataset['to'] !== '1') { glass.dataset['to'] = '1'; afterRender(d, false); }
-      markRead([d.dataset['sec'] ?? '']);
+      const id = d.dataset['sec'] ?? '', mark = d.querySelector('summary > .ring:not(.done)');
+      if (mark) { mark.outerHTML = readMark(id, true); afterRender(d, false); }
+      markRead([id]);
     });
   });
 }

@@ -9,7 +9,7 @@ import {
 } from '../logic/calc.ts';
 import { AUTO_BREAKS, autoRate, estimateBf, leanEnough, REFEED_AFTER_WEEKS } from '../logic/auto.ts';
 import { freshFuel, latestKg } from './state.ts';
-import { back, cup, dish, head, leadIn, listRow, pcg, sect, shortDate } from './parts.ts';
+import { back, bars4, colBars, dish, head, leadIn, listRow, meter, pcg, ring, sect, shortDate } from './parts.ts';
 import { accountLoginHtml } from './account.ts';
 import { photoHero } from './hero.ts';
 import { ic } from './icons.ts';
@@ -60,8 +60,10 @@ function refeedCard(p: Profile, plan: Plan): string {
     ? `${n === 1 ? 'Duminica' : 'Sâmbăta și duminica'} ai ${nb(n0(r.on), 'kcal')}, în celelalte zile ${nb(n0(r.off), 'kcal')}. Media săptămânii rămâne ${nb(n0(plan.macros.kcal), 'kcal')}: în zilele de refeed cresc doar carbohidrații.`
     : plan.refeedPick === 0 ? 'Aceleași calorii în fiecare zi. Pentru unii merge mai bine așa.'
     : `Prima vine singură după ${REFEED_AFTER_WEEKS} săptămâni de deficit, sau mai devreme dacă în check-in foamea, energia sau dispoziția sunt la 3 din 10 sau mai jos. Când ești slab, vin două.`;
+  const days = WEEK.map((label, i) => ({ label, v: n ? (on(i) ? r.on : r.off) : plan.macros.kcal, text: n && on(i) ? n0(r.on) : '', on: n > 0 && on(i) }));
+  const say = n ? `luni–duminică, ${n === 1 ? 'duminica' : 'sâmbăta și duminica'} mai mult` : 'aceleași în fiecare zi';
   return `<h3>Zile de refeed</h3>
-    <div class="rweek" role="img" aria-label="${n ? `Luni–duminică, ${n === 1 ? 'duminica' : 'sâmbăta și duminica'} mai mult` : 'Aceleași calorii în fiecare zi'}">${WEEK.map((d, i) => `<div>${cup(`rf-${i}`, (n ? (on(i) ? r.on : r.off) : plan.macros.kcal) / Math.max(plan.maintenance, 1), on(i) && n ? 'c' : '')}<small>${d}</small></div>`).join('')}</div>
+    ${colBars('rf', days, { max: Math.max(plan.maintenance, ...days.map((x) => x.v)) * 1.3, name: 'Caloriile săptămânii', ref: { v: plan.maintenance, text: 'mențineri' }, cls: 'low', say })}
     ${pick}<p class="hint">${text}</p>`;
 }
 
@@ -70,8 +72,10 @@ const DIRECTIONS: [string, string][] = [['auto', 'Automat'], ...(['recomp', 'lea
 /** Body fat from which a surplus is questioned: there is still fat to lose first. */
 const MUCH_FAT: Record<Sex, number> = { m: 20, f: 30 };
 
-/** How full each choice is against the maintenance, for its picture. */
-const LEVEL: Record<string, number> = { auto: 0.44, recomp: 0.6, lean: 0.74, bulk: 0.9 };
+/** Where the maintenance stands on the bar of a choice, and how far each choice goes on it: which side of it counts, not
+ *  the scale. */
+const AT_MAINTENANCE = 0.6;
+const LEVEL: Record<string, number> = { auto: 0.42, recomp: AT_MAINTENANCE, lean: 0.76, bulk: 0.94 };
 const SHORTLY: Record<string, string> = { auto: 'Aplicația alege', recomp: 'La mențineri', lean: 'Cu 5–10% peste', bulk: 'Cu 10–20% peste' };
 
 /** Cut, recomp or bulk (ch. 3 and Table 14.2). The app runs the cut and the maintenance; the others are the user's choice. */
@@ -85,8 +89,8 @@ function directionCard(p: Profile, plan: Plan): string {
     : `Surplus de ${plan.gain === 'lean' ? `5–10%, adică ${range(0.05, 0.1)}` : `10–20%, adică ${range(0.1, 0.2)}`}. Greutatea ar trebui să urce cu ${pct1(g.month[0])}–${pct1(g.month[1])}% pe lună, adică ${pct1((kg * g.month[0]) / 100)}–${nb(pct1((kg * g.month[1]) / 100), 'kg')}.`;
   const warn = g?.month && bf >= MUCH_FAT[p.sex] ? `<p class="warn">Ai în jur de ${pct1(bf)}% grăsime. Un surplus acum pune și grăsime peste cea pe care o vei da jos după; slăbirea sau recompoziția sunt drumul mai scurt.</p>` : '';
   const now = plan.gain ?? 'auto';
-  return `${sect('Direcția')}<div class="dirs">${DIRECTIONS.map(([k, l]) => `<button data-dir="${k}" class="${k === now ? 'on' : ''}" aria-pressed="${k === now}">${cup(`dir-${k}`, LEVEL[k] ?? 0.6)}<span><b>${l}</b><small>${SHORTLY[k] ?? ''}</small></span></button>`).join('')}</div>
-    <p class="hint">${text} Linia de pe pahar e menținerea.</p>${warn}`;
+  return `${sect('Direcția')}<div class="dirs">${DIRECTIONS.map(([k, l]) => `<button data-dir="${k}" class="${k === now ? 'on' : ''}" aria-pressed="${k === now}">${meter(`dir-${k}`, LEVEL[k] ?? AT_MAINTENANCE, '', AT_MAINTENANCE)}<span><b>${l}</b><small>${SHORTLY[k] ?? ''}</small></span></button>`).join('')}</div>
+    <p class="hint">${text} Liniuța de pe bară e menținerea.</p>${warn}`;
 }
 
 /** A new direction starts a new plan from today, on the maintenance the data shows. */
@@ -131,28 +135,16 @@ function setRefeeds(v: string): void {
   ctx.toast(pick == null ? 'Zilele de refeed le pune din nou aplicația.' : pick ? `${pick === 1 ? 'O zi' : 'Două zile'} de refeed pe săptămână, cu aceeași medie.` : 'Aceleași calorii în fiecare zi.', () => { s.plan = before; s.fuel.sig = ''; freshFuel(); ctx.commit(); ctx.render(); });
 }
 
-const TALL = 264, GAP = 70, EDGE = 26;
-/** Labels beside the glass, each at its level (px from the top, in order), moved apart when two are too close to read. */
-function spread(levels: number[]): number[] {
-  const out: number[] = [];
-  for (const y of levels) out.push(Math.max(y, EDGE, (out.at(-1) ?? -Infinity) + GAP));
-  return out.map((y, i) => Math.min(y, TALL - EDGE - (out.length - 1 - i) * GAP));
-}
-
-/** The day's calories against the maintenance and the resting metabolism, as one glass read at three heights. */
-function planGlass(p: Profile, plan: Plan, fromData: boolean): string {
+/** The day's calories against the maintenance and the resting metabolism: three bars on one scale. */
+function planScale(p: Profile, plan: Plan, fromData: boolean): string {
   const target = plan.macros.kcal, m = plan.maintenance, base = bmrMifflin(p), top = Math.max(target, m);
   const diff = target / m - 1, near = Math.abs(diff) < 0.015;
   const marks = [
-    { v: m, text: near ? 'ținta ta, la mențineri' : `mențineri, ${fromData ? 'din datele tale' : 'din formulă'}`, cls: near ? 'me' : '' },
-    ...(near ? [] : [{ v: target, text: `ținta ta, cu ${n0(Math.abs(diff) * 100)}% ${diff < 0 ? 'sub' : 'peste'}`, cls: 'me' }]),
-    { v: base, text: 'metabolismul bazal', cls: '' },
+    { v: m, text: near ? 'Ținta ta, la mențineri' : `Mențineri, ${fromData ? 'din datele tale' : 'din formulă'}`, cls: near ? 'me' : '' },
+    ...(near ? [] : [{ v: target, text: `Ținta ta, cu ${n0(Math.abs(diff) * 100)}% ${diff < 0 ? 'sub' : 'peste'}`, cls: 'me' }]),
+    { v: base, text: 'Metabolismul bazal', cls: '' },
   ].sort((a, b) => b.v - a.v);
-  const at = marks.map((x) => (1 - x.v / top) * TALL), put = spread(at);
-  const line = (y: number, to: number) => `<path pathLength="1" d="M0 ${(y + 0.5).toFixed(1)}H16L34 ${to.toFixed(1)}H46"/>`;
-  return `<figure class="pglass chart-box" role="img" aria-label="${esc(marks.map((x) => `${n0(x.v)} kcal ${x.text}`).join('; '))}">${cup('plan-g', target / top, 'big')}
-    <svg viewBox="0 0 46 ${TALL}" aria-hidden="true">${at.map((y, i) => line(Math.min(TALL - 1, y), put[i] ?? y)).join('')}</svg>
-    <ul>${marks.map((x, i) => `<li class="${x.cls}" style="top:${(put[i] ?? 0).toFixed(1)}px"><b>${n0(x.v)}</b> kcal<small>${x.text}</small></li>`).join('')}</ul></figure>`;
+  return `<ul class="rows3 chart-box">${marks.map((x, i) => `<li class="${x.cls}"><p><span>${x.text}</span><span><b>${n0(x.v)}</b> kcal</span></p>${meter(`plan-s${i}`, x.v / top)}</li>`).join('')}</ul>`;
 }
 
 /** What the day's calories are made of. */
@@ -185,7 +177,7 @@ export function planHtml() {
   return `${head('Planul meu', `${planName(plan)}. Aplicația îl ține la zi.`)}
   <p class="big"><b data-count="plan-k" data-to="${Math.round(m.kcal)}">${n0(m.kcal)}</b>kcal pe zi</p>
   ${splitBar(m)}
-  ${planGlass(p, plan, fromData != null || plan.measured != null)}
+  ${planScale(p, plan, fromData != null || plan.measured != null)}
   ${plan.phase === 'cut' && cutSetup(p, plan.maintenance, plan.ratePct).floored ? `<p class="warn">Ținta a ajuns la limita minimă a aplicației, de ${nb(n0(kcalFloor(p.sex)), 'kcal')}. Dacă platoul continuă, aplicația trece singură la mențineri 4 săptămâni.</p>` : ''}
   ${fatTooLow(m) ? `<p class="warn">Grăsimile dau ${fatPct}% din calorii, sub 20%.</p>` : ''}
   <div class="list"><details class="sub calc" data-keep="plan-calc"><summary>${leadIn(ic('table'))}<span><b>Toate calculele</b><small>De unde vine fiecare cifră</small></span></summary>${lines.map(([a, b]) => `<div class="line"><span>${a}</span><b>${b}</b></div>`).join('')}
@@ -238,7 +230,7 @@ export function setupHtml() {
       ${num('bf', 'Grăsime', '%', 'type="text" inputmode="decimal"', p?.bf != null ? pct1(p.bf) : '')}
     </div>
     <div class="list">${bodyFatRow(p?.sex ?? 'm', 'Pentru plan e de ajuns o estimare')}</div>
-    <fieldset class="acts"><legend>Cum arată o zi obișnuită</legend><div class="act-l">${ACTIVITY.map(([v, l], i) => { const [name, what] = splitName(l); return `<label><input type="radio" name="activity" value="${v}" ${v === now ? 'checked' : ''}>${cup(`act-${i}`, 0.24 + i * 0.22)}<span><b>${name}</b><small>${what}</small></span></label>`; }).join('')}</div></fieldset>
+    <fieldset class="acts"><legend>Cum arată o zi obișnuită</legend><div class="act-l">${ACTIVITY.map(([v, l], i) => { const [name, what] = splitName(l); return `<label><input type="radio" name="activity" value="${v}" ${v === now ? 'checked' : ''}>${bars4(i + 1)}<span><b>${name}</b><small>${what}</small></span></label>`; }).join('')}</div></fieldset>
     <label class="switch"><input type="checkbox" name="lifts" ${p?.lifts === false ? '' : 'checked'}><i aria-hidden="true"></i><span>Fac antrenament cu greutăți<small>Minimum 2 ore pe săptămână.</small></span></label>
     <label class="switch"><input type="checkbox" name="slow" ${p?.slow === false ? '' : 'checked'}><i aria-hidden="true"></i><span>Am metabolismul lent<small>Pornesc de la capătul de jos al multiplicatorului.</small></span></label>
     <label class="field">Calorii de menținere știute din experiență, opțional<input name="maint" type="text" inputmode="numeric" value="${pl?.maintenance ?? ''}" placeholder="gol = calculate"></label>
@@ -317,17 +309,17 @@ export function setupBind() {
   if (!form || !bar || !text) return;
   let ready = false;
   const paint = (first = false) => {
-    // until every number is in, the glass shows how many are
+    // until every number is in, the ring shows how many are
     if (!valid(form)) {
       const d = new FormData(form), done = ASKED.filter((k) => parseNum(d.get(k)) > 0).length;
-      bar.innerHTML = `${cup('pv-g', done / (ASKED.length + 1))}<p>${done === ASKED.length ? 'Verifică numerele: unul nu pare corect.' : 'Completează cele patru numere ca să-ți vezi planul.'}</p>`;
+      bar.innerHTML = `${ring('pv-g', done / ASKED.length, false)}<p>${done === ASKED.length ? 'Verifică numerele: unul nu pare corect.' : 'Planul apare după ce completezi cele patru numere.'}</p>`;
       text.innerHTML = '';
       ready = false;
       afterRender(bar, first);
       return;
     }
     const { profile, plan } = readSetup(form), m = plan.macros;
-    bar.innerHTML = `${cup('pv-g', 1)}<p><b data-count="pv-k" data-to="${Math.round(m.kcal)}">${n0(m.kcal)}</b> kcal pe zi${pcg({ p: m.p, c: exactCarbs(m), f: m.f })}</p>`;
+    bar.innerHTML = `${ring('pv-g', 1, true)}<p><b data-count="pv-k" data-to="${Math.round(m.kcal)}">${n0(m.kcal)}</b> kcal pe zi${pcg({ p: m.p, c: exactCarbs(m), f: m.f })}</p>`;
     const cut = plan.phase === 'cut' ? cutSetup(profile, plan.maintenance, plan.ratePct) : null;
     text.innerHTML = `<p class="coach">${planName(plan)}${cut ? `: cu ${nb(n0(cut.deficit), 'kcal')} pe zi sub menținerile de ${nb(n0(plan.maintenance), 'kcal')}, cam ${nb(pct1(cut.weeklyKg), 'kg')} mai puțin pe săptămână.` : `, la ${nb(n0(plan.maintenance), 'kcal')} mențineri.`}</p>
       ${plan.adjustments.length ? `<p class="hint">Cele ${plan.adjustments.length} ajustări făcute până acum rămân.</p>` : ''}

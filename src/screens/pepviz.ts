@@ -1,25 +1,26 @@
-/* The pictures of the peptide screens, in the app's own language (2026-12-23): a treatment is a round glass that fills
-   from one dose to the next, its steps are glasses that grow, its days are a calendar, and the sites stand on a drawn
-   body. Pictures only: every number comes from the logic the screens already use, and none of them proposes a dose. */
+/* The pictures of the peptide screens, in the app's own language (2026-12-23): a treatment is a ring that closes from
+   one dose to the next, the doses in turn are a staircase, its days are a calendar, and the sites stand on a drawn body.
+   Pictures only: every number comes from the logic the screens already use, and none of them proposes a dose. */
 import { de, esc, n1 } from '../app.ts';
 import { ic } from './icons.ts';
 import { outline } from './outline.ts';
+import { ring } from './parts.ts';
 
-/** The colour the user gave a peptide, as a liquid: light where it meets the air, dark at the bottom. */
-const LIQUIDS: Record<string, [string, string]> = {
-  '#ff3b5c': ['#b72744', '#5c1428'], '#ff8a3d': ['#c08432', '#5f3a12'], '#b06bff': ['#8762ad', '#372150'], '#3da9ff': ['#4a87bb', '#1b3b59'], '#ff5fa8': ['#bd5f86', '#58213a'],
+/** The colour the user gave a peptide: for what is drawn with it, and deeper for a disc that carries ivory words. */
+const TINTS: Record<string, [string, string]> = {
+  '#ff3b5c': ['#d0405c', '#8a1e36'], '#ff8a3d': ['#c98c39', '#8a5a20'], '#b06bff': ['#a27ccb', '#5f427f'], '#3da9ff': ['#5293c8', '#33618a'], '#ff5fa8': ['#cc6d95', '#8b4060'],
 };
-export const liquid = (color?: string) => { const l = LIQUIDS[color ?? '']; return l ? `--l1:${l[0]};--l2:${l[1]}` : ''; };
+export const tint = (color?: string) => { const t = TINTS[color ?? '']; return t ? `--l1:${t[0]};--l2:${t[1]}` : ''; };
 
 /** In words, when the next dose is. `left`: days (0 = today, negative = late), null when nothing says. */
 export const dueWord = (left: number | null) => (left == null ? '–' : left <= 0 ? 'Azi' : left === 1 ? 'Mâine' : String(left));
 export const dueLine = (left: number | null) => (left == null ? '' : left < 0 ? `Întârziată ${left === -1 ? 'cu o zi' : `cu ${-left} ${de(left)}zile`}` : left === 0 ? 'Azi' : left === 1 ? 'Mâine' : `Peste ${left} ${de(left)}zile`);
 
-/** The glass of a treatment: full on the day of the dose, with the days left inside it; not started, only its vial. */
-export function dueOrb(key: string, left: number | null, every: number, color?: string, cls = '', words = true): string {
+/** The ring of a treatment: it closes on the day of the dose. Large, it holds the days left; in a list, its vial. */
+export function dueRing(key: string, left: number | null, every: number, o: { color?: string | undefined; large?: boolean } = {}): string {
   const f = left == null ? 0 : Math.max(0.06, Math.min(1, 1 - Math.max(0, left) / Math.max(1, every)));
   const word = dueWord(left);
-  return `<span class="orb due ${cls}" style="${liquid(color)}" aria-hidden="true"><u data-bar="due-${esc(key)}" data-axis="y" data-to="${f.toFixed(3)}"></u>${words ? `<b class="${/^\d/.test(word) ? '' : 'w'}">${word}</b>` : left == null ? ic('vial') : ''}</span>`;
+  return `<span class="due" style="${tint(o.color)}" aria-hidden="true">${ring(`due-${esc(key)}`, f, false, o.large ? `<b class="${/^\d/.test(word) ? '' : 'w'}">${word}</b>` : ic('vial'), o.large ? 'xl' : '')}</span>`;
 }
 
 /** Where the six sites are on the outline seen from the front: the person's left is on the right of the picture. */
@@ -29,16 +30,16 @@ const SITE_XY: [number, number][] = [[23.2, 33], [16.8, 33], [24.7, 46], [15.3, 
 export function siteMap(names: readonly string[], next: number, history: number[], count = names.length, color?: string): string {
   const last = history.at(-1);
   const dots = SITE_XY.slice(0, count).map(([x, y], i) => `<circle class="${i === next ? 'next' : i === last ? 'last' : ''}" cx="${x}" cy="${y}" r="${i === next ? 2.6 : 1.9}" style="--k:${i}"/>`).join('');
-  return `<div class="sites" style="${liquid(color)}">${outline('front', dots)}
+  return `<div class="sites" style="${tint(color)}">${outline('front', dots)}
     <div><small>Locul următor</small><b>${esc(names[next] ?? '')}</b><p>${last == null ? 'Se schimbă singur, pe rând.' : `Ultima dată: ${esc((names[last] ?? '').toLowerCase())}.`}</p></div></div>`;
 }
 
-/** The steps of a dose as glasses that grow: the ones behind are full, the one now fills over its four weeks. */
+/** The doses as a staircase, four weeks on each step: the ones behind are drawn, the one now as far as its weeks went. */
 export function doseSteps(ladder: readonly number[], now: number, weeks: number): string {
-  const at = ladder.indexOf(now);
-  return `<ol class="gsteps chart-box">${ladder.map((x, k) => {
+  const at = ladder.indexOf(now), last = Math.max(1, ladder.length - 1);
+  return `<ol class="stair chart-box" style="--last:${last}">${ladder.map((x, k) => {
     const f = k < at ? 1 : k === at ? Math.max(0.05, Math.min(1, weeks / 4)) : 0;
-    return `<li class="${k === at ? 'now' : ''}"${k === at ? ' aria-current="step"' : ''}><i class="cup" style="--g:${(k / Math.max(1, ladder.length - 1)).toFixed(2)}"><u data-bar="step-${k}" data-axis="y" data-to="${f.toFixed(2)}"></u></i><b>${String(x).replace('.', ',')}</b><small>${k === ladder.length - 1 ? '<i>apoi</i> rămâi' : `<i>săpt.</i> ${k * 4 + 1}–${k * 4 + 4}`}</small></li>`;
+    return `<li class="${k === at ? 'now' : k < at ? 'past' : ''}" style="--k:${k}"${k === at ? ' aria-current="step"' : ''}><p><b>${String(x).replace('.', ',')}</b><i class="track"><u data-bar="step-${k}" data-to="${f.toFixed(2)}"></u></i></p><small>${k === ladder.length - 1 ? '<i>apoi</i> rămâi' : `<i>săpt.</i> ${k * 4 + 1}–${k * 4 + 4}`}</small></li>`;
   }).join('')}</ol>`;
 }
 
@@ -69,7 +70,7 @@ export interface CalDay { label: string; cls: string; title?: string }
 const WEEK = ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'];
 /** Weeks one under the other, a round cell for each day; `side` names each row. */
 export function doseCal(weeks: CalDay[][], o: { name: string; side?: string[]; head?: boolean; color?: string }): string {
-  return `<div class="cal${o.side ? ' sided' : ''}" role="img" aria-label="${esc(o.name)}" style="${liquid(o.color)}">
+  return `<div class="cal${o.side ? ' sided' : ''}" role="img" aria-label="${esc(o.name)}" style="${tint(o.color)}">
     ${o.head === false ? '' : `<p>${o.side ? '<small></small>' : ''}${WEEK.map((d) => `<small>${d}</small>`).join('')}</p>`}
     ${weeks.map((w, i) => `<div style="--k:${i}">${o.side ? `<small>${esc(o.side[i] ?? '')}</small>` : ''}${w.map((d) => `<i class="${d.cls}"${d.title ? ` title="${esc(d.title)}"` : ''}>${esc(d.label)}</i>`).join('')}</div>`).join('')}</div>`;
 }

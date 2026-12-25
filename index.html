@@ -106,18 +106,18 @@ html,body{margin:0;background:#120a1c;color:#efedf4}
     // Acasă plays its own entrance now, not under the splash (main.ts); then the liquid goes down to the level of the
     // day and the name goes to its place there
     if (!calm) dispatchEvent(new Event('nx:opened'));
-    var glass = document.querySelector('.liq'), name = document.querySelector('.wm');
+    var level = document.querySelector('.liq'), name = document.querySelector('.wm');
     word.removeAttribute('clip-path');
     sp.classList.add('sp-fade');
-    if (!calm && glass && name && scrollY < 4) {
-      var g = glass.getBoundingClientRect(), n = name.getBoundingClientRect(), o = word.getBoundingClientRect(), k = n.width / o.width;
-      to = 1 - (g.top + Number(glass.dataset.y)) / H; drain = performance.now();
+    if (!calm && level && name && scrollY < 4) {
+      var g = level.getBoundingClientRect(), n = name.getBoundingClientRect(), o = word.getBoundingClientRect(), k = n.width / o.width;
+      to = 1 - (g.top + Number(level.dataset.y)) / H; drain = performance.now();
       name.style.visibility = 'hidden';
       sp.querySelector('.sp-n').animate([{ transform: 'none' }, { transform: 'translate(' + (n.left + n.width / 2 - W / 2 * k) + 'px,' + (n.top + n.height / 2 - (o.top + o.height / 2) * k) + 'px) scale(' + k + ')' }], { duration: 620, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
       setTimeout(function () { name.style.visibility = ''; drop(); }, 640);
     } else { sp.classList.add('sp-lost'); setTimeout(drop, 420); }
   }
-  // ---- the liquid: the same two waves as screens/glass.ts, which takes over once the splash is gone
+  // ---- the liquid: the same two waves as screens/liquid.ts, which takes over once the splash is gone
   var svg = sp.querySelector('svg'), W = 0, H = 0, at = -0.06, to = 0.64, from = -0.06, drain = 0;
   var back = sp.querySelector('.sp-b'), front = sp.querySelector('.sp-f'), rim = sp.querySelector('.sp-r'), clip = sp.querySelector('#sp-k path'), word = sp.querySelector('.sp-w');
   function size() {

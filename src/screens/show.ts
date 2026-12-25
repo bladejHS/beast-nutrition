@@ -12,9 +12,9 @@ import { runOf } from '../logic/habits.ts';
 import { onTarget } from '../logic/target.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { bodyFigure } from './bodyshape.ts';
-import { glassBind, glassFrom, glassHtml } from './glass.ts';
+import { liquidBind, liquidFrom, liquidHtml } from './liquid.ts';
 import { photo } from './hero.ts';
-import { orb, sect } from './parts.ts';
+import { ring, sect } from './parts.ts';
 import { savePoster, type PosterData } from './poster.ts';
 import { dayFuel } from './state.ts';
 
@@ -55,12 +55,12 @@ function moment(o: { cls: string; html: string; ms: number; level?: number; from
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.tabIndex = -1;
-  el.innerHTML = `${o.level == null ? '' : glassHtml('moment', o.level)}${o.html}<p class="mo-tap" data-dry>Atinge ca să închizi</p>`;
+  el.innerHTML = `${o.level == null ? '' : liquidHtml('moment', o.level)}${o.html}<p class="mo-tap" data-dry>Atinge ca să închizi</p>`;
   document.body.append(el);
   const back = document.activeElement;
   el.focus({ preventScroll: true });
   afterRender(el, true);
-  if (o.level != null) { glassFrom('moment', o.from ?? 0); glassBind(el, true); }
+  if (o.level != null) { liquidFrom('moment', o.from ?? 0); liquidBind(el, true); }
   const close = () => {
     if (el.classList.contains('out')) return;
     el.classList.add('out');
@@ -139,9 +139,9 @@ export function lostKg(): number {
   return a != null && b != null ? Math.max(0, a - b) : 0;
 }
 
-const medal = (k: number, f: number, won: boolean) => orb(`md-${k}`, won ? 1 : f, false, `<b>−${k}</b>`);
+const medal = (k: number, f: number, won: boolean) => ring(`md-${k}`, f, won, `<b>−${k}</b>`, 'medal');
 
-/** The medals won and the next one filling up, up to the goal; they close the chapter of the road. */
+/** The medals won and the next one on its way, up to the goal; they close the chapter of the road. */
 export function trophyShelf(): string {
   const s = ctx.get();
   const start = startKg();

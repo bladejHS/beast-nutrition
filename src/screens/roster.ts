@@ -85,15 +85,15 @@ export function openRoster(apply: (dates: string[]) => void, err = '') {
   });
 }
 
-/** While the phone reads: a glass that fills until it finds the row, then the month itself, a day at a time. */
+/** While the phone reads: a ring that closes until it finds the row, then the month itself, a day at a time. */
 async function go(file: File, name: string, chosen: string) {
   const n = daysIn(chosen), blank = rosterDays(chosen, Array.from({ length: n }, () => '?'));
   ctx.open(`<h2>Citesc planificarea</h2><div id="ro-live">${brew('')}</div>`, 'Citesc planificarea');
   const live = document.querySelector<HTMLElement>('#ro-live');
   const say = (text: string, part?: number) => {
-    const p = live?.querySelector('[role="status"]'), glass = live?.querySelector<HTMLElement>('.brew');
+    const p = live?.querySelector('[role="status"]'), wait = live?.querySelector<HTMLElement>('.brew');
     if (p) p.textContent = text;
-    if (part != null) { glass?.classList.add('known'); glass?.style.setProperty('--f', part.toFixed(3)); }
+    if (part != null) { wait?.classList.add('known'); wait?.style.setProperty('--f', part.toFixed(3)); }
   };
   const day = (i: number, code: string) => {
     if (!live) return;

@@ -41,7 +41,7 @@ export function whenSeen(el: Element, play: () => void) {
 }
 
 /** The blocks whose content draws itself: dots, bars, charts, rows (style.css and screens.css, under `.wait`). */
-const BLOCKS = '.card, .list, .thread, .plate, .stats, .facts, .water, .tiles, .shots, .chart-box, .lc, .road, .four, .medals, .drs, .tline, .flow, .glasses, .takes, .notes, .hub, .pics, .mx, .told-p';
+const BLOCKS = '.card, .list, .thread, .plate, .stats, .facts, .water, .tiles, .shots, .chart-box, .lc, .road, .four, .medals, .drs, .tline, .flow, .takes, .notes, .hub, .pics, .mx, .told-p';
 /** Blocks that set their own pieces down one by one: they do not also rise as a whole. */
 const APART = '.hub, .pics, .told';
 /** A screen has just been opened: its first blocks rise in order, and each block draws itself when it is reached. */

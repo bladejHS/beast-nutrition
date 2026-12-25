@@ -168,8 +168,17 @@ test('alcohol is what the macros of a drink do not explain', () => {
   const beer = { name: 'Bere', kcal: 215, p: 2.5, c: 18, f: 0 };
   assert.equal(drinksIn([beer, beer]), 3);
   assert.equal(drinksIn([{ name: 'Bere fără alcool', kcal: 130, p: 1, c: 25, f: 0 }, { name: 'Oțet de vin roșu', kcal: 3, p: 0, c: 0, f: 0 }, { name: 'Piept de pui', kcal: 330, p: 62, c: 0, f: 7 }]), 0);
-  assert.deepEqual(ids(reviewDay(day({ drinks: 2 })).gave), [], 'one or two glasses are inside the rule');
-  assert.match(reviewDay(day({ drinks: 5 })).gave[0]?.fact ?? '', /Cam 5 pahare/);
+  assert.deepEqual(ids(reviewDay(day({ drinks: 2 })).gave), [], 'one or two drinks are inside the rule');
+  assert.match(reviewDay(day({ drinks: 5 })).gave[0]?.fact ?? '', /Cam 5 băuturi alcoolice/);
+});
+
+test('a line has a bar only when it has an amount to show', () => {
+  const r = reviewDay(day({ portions: null, before: null, post: null, water: { ml: 0, target: 2800 }, week: { gone: 1, logged: 1, eaten: 2380, planned: 2400 } }));
+  assert.deepEqual(r.held.map((x) => [x.id, x.meter?.of ?? null]), [['target', ''], ['fibre', ''], ['weighed', null]]);
+  assert.ok(Math.abs((r.held[0]?.meter?.level ?? 0) - 2380 / 2400) < 1e-9);
+  const few = reviewDay(day({ before: { p: 20, c: 12, f: 5 } })), none = reviewDay(day({ before: { p: 0, c: 0, f: 0 } }));
+  assert.deepEqual(few.gave[0]?.meter, { of: 'c', level: 0.3 });
+  assert.equal(none.gave[0]?.meter, null, 'nothing noted is said in words');
 });
 
 test('three lines at most in each part, and every line knows its page', () => {

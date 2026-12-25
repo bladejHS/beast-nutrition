@@ -2,7 +2,8 @@
 import { ctx, dayShort, esc, n0 } from '../app.ts';
 import { addDays } from '../logic/review.ts';
 import { dayMeals, totals } from '../logic/store.ts';
-import { cup } from './parts.ts';
+import { ring } from './parts.ts';
+import { isPerfect } from './show.ts';
 import { dayFuel } from './state.ts';
 
 export interface DaySlot { key: string; i: number; time: string; title: string; tag: string; goal: { kcal: number; p: number; c: number; f: number } | null; mealDone: boolean; mi: number; planned: { name: string; g: number }[];
@@ -27,14 +28,14 @@ export function daysAction(el: HTMLElement): boolean {
   return false;
 }
 
-/** The last seven days, each a glass filled with what was eaten that day. */
+/** The last seven days, each a ring closed as far as what was eaten that day; a perfect one is a full disc. */
 export function daysSheet(current: string) {
   const s = ctx.get();
   const today = ctx.today();
   const rows = Array.from({ length: 7 }, (_, i) => addDays(today, -i)).map((d, i) => {
     const kcal = totals(dayMeals(s, d)).kcal, target = dayFuel(d).kcal;
     const name = i === 0 ? 'Azi' : i === 1 ? 'Ieri' : dayShort(d);
-    return `<button class="row pick-day${d === current ? ' on' : ''}" data-fzday="${d}" aria-pressed="${d === current}">${cup(`pk-${d}`, kcal / (target || 1))}<span><b class="cap">${esc(name)}</b><small>${Number(d.slice(8))}.${d.slice(5, 7)}</small></span><em>${kcal ? `${n0(kcal)} kcal` : '<small>nimic notat</small>'}</em></button>`;
+    return `<button class="row pick-day${d === current ? ' on' : ''}" data-fzday="${d}" aria-pressed="${d === current}">${ring(`pk-${d}`, kcal / (target || 1), isPerfect(d), `<b>${Number(d.slice(8))}</b>`)}<span><b class="cap">${esc(name)}</b><small>${kcal ? `din ${n0(target)} kcal` : 'nimic notat'}</small></span>${kcal ? `<em>${n0(kcal)} kcal</em>` : ''}</button>`;
   }).join('');
   ctx.open(`<h2>Alege ziua</h2><div class="list">${rows}</div>`, 'Alege ziua');
 }

@@ -1,4 +1,4 @@
-/* Acasă opens on the horizon of the day (2026-12-24, over the glass of 2026-12-23): the calories left are the big number
+/* Acasă opens on the horizon of the day (2026-12-24): the calories left are the big number
    in the sky and the level of the sea under it, with the day's meals floating at their hours (screens/horizon.ts). A
    tap on the number shows what was eaten instead. Then the macros and four things done in one tap. */
 import { ctx, dayLong, esc, n0, n1 } from '../app.ts';

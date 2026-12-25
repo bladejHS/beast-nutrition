@@ -22,21 +22,26 @@ button.dish:active { opacity: .55; }
 .pcg i:first-child { margin-left: 0; }
 i.p { background: var(--p); } i.c { background: var(--c); } i.f { background: var(--f); }
 
-/* a small glass */
-.cup { position: relative; flex: none; display: block; width: 26px; height: 32px; background: var(--film-2); overflow: hidden; clip-path: polygon(0 0, 100% 0, 84% 93%, 78% 100%, 22% 100%, 16% 93%); }
-.cup > u { position: absolute; inset: 0; background: linear-gradient(#7749b6, var(--plum)); transform-origin: bottom; transition: transform .7s var(--out); }
-.cup.p > u { background: linear-gradient(#f190a0, var(--p) 45%, #a63e50); }
-.cup.c > u { background: linear-gradient(#dfae4b, var(--c) 45%, #94681a); }
-.cup.f > u { background: linear-gradient(#7fb072, var(--f) 45%, #3b6532); }
-.cup.w > u { background: linear-gradient(#7fb7e4, var(--w) 40%, #3f7db0); }
-/* the colour of `i.p`, `i.c` and `i.f` is for the dots: a glass stays pale above what it holds */
-.cup:is(.p, .c, .f) { background: var(--film-2); }
-/* a round glass: a goal that fills */
-.orb { position: relative; isolation: isolate; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--film-2); overflow: hidden; color: var(--ivory); }
-.orb > u { position: absolute; z-index: -1; inset: 0; background: linear-gradient(#7749b6, var(--plum)); transform-origin: bottom; transition: transform .8s var(--out); }
-.orb > svg { width: 24px; height: 24px; stroke-width: 2; }
-.orb.done > svg path { stroke-dasharray: 26; animation: tick .5s .35s var(--out) both; }
-@keyframes tick { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+/* a ring that closes as its goal is reached; closed, it is a full disc with a tick, or with what stands in it
+   (parts.ts, ring). Its line stays about 3px at any size: --sw is measured on a ring of 44 */
+.ring { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--ivory); }
+:is(.row, details > summary) > :is(.ring, .due) { flex: none; }
+.ring > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: var(--sw, 3px); stroke-linecap: round; stroke-linejoin: round; }
+.ring > svg + svg { position: relative; width: 22px; height: 22px; }
+.ring > b { position: relative; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.r0 { stroke: var(--film-2); }
+.r1, .rt { stroke-dasharray: 100; }
+.r1 { stroke: var(--l1, var(--violet-2)); transition: stroke-dashoffset .8s var(--out); }
+.rd { fill: var(--l2, var(--violet)); stroke: var(--l2, var(--violet)); transform-box: fill-box; transform-origin: center; transition: transform .5s .3s var(--out); }
+.rt { stroke: var(--ivory); stroke-width: calc(var(--sw, 3px) * .8); transition: stroke-dashoffset .35s .6s var(--out); }
+.nil { opacity: 0; }
+.ring.w { --l1: var(--w); --l2: #3f7db0; }
+/* a thin bar; the line across it is the amount to reach */
+.meter { position: relative; display: block; }
+.meter > .track { margin: 0; }
+.meter.p u { background: var(--p); } .meter.c u { background: var(--c); } .meter.f u { background: var(--f); } .meter.w u { background: var(--w); }
+.meter[style]::after { content: ''; position: absolute; inset: -4px auto -4px var(--m); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ivory); box-shadow: 0 0 0 2px var(--under, var(--bg)); }
+.sh .meter { --under: var(--plate); }
 
 /* the food drawings */
 .fa { display: block; width: 56px; height: 56px; }
@@ -44,7 +49,7 @@ i.p { background: var(--p); } i.c { background: var(--c); } i.f { background: va
 
 .lvl i:nth-child(2) { --n: 1; } .lvl i:nth-child(3) { --n: 2; } .lvl i:nth-child(4) { --n: 3; }
 
-/* ---- the liquid (screens/glass.ts) ---- */
+/* ---- the liquid (screens/liquid.ts) ---- */
 .liq { position: absolute; z-index: -1; inset: 0; background: var(--bg); view-transition-name: photo; }
 .liq > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lq-b { fill: #663c9e; opacity: .42; }
@@ -187,15 +192,14 @@ button.hm-n:active { opacity: .7; }
 .kn-c .course { margin-top: -2px; font: 600 25px/1.14 var(--serif); letter-spacing: -.01em; }
 .lnk.copy { margin-top: 6px; }
 
-/* ---- the day told back (screens/dayreview.ts): each line is a glass with the book's amount marked on it ---- */
+/* ---- the day told back (screens/dayreview.ts): under an amount, a bar with the book's amount marked on it ---- */
 .told { scroll-margin-top: calc(var(--top) + 80px); }
 .told-p.told-p { margin-top: 28px; }
 .told-p > ul { margin-top: 4px; }
-.told-p li { display: flex; gap: 16px; padding: 12px 0; }
+.told-p li { padding: 12px 0; }
 .told-p li b { display: block; font-weight: 500; line-height: 1.35; }
 .told-p li p { margin: 3px 0 0; color: var(--dust); font-size: 15px; line-height: 1.45; }
-.told-p .cup { width: 34px; height: 43px; margin-top: 3px; }
-.told-p .cup::after { content: ''; position: absolute; inset: auto 0 72%; border-top: 1.5px dashed var(--ivory); opacity: .8; }
+.told-p .meter { margin: 12px 0 11px; }
 .told-p.recs .dish b { font-weight: 500; }
 .told-p.recs .dish em { white-space: nowrap; }
 .told-p.recs .dish small { font-size: 15px; line-height: 1.45; }
@@ -209,7 +213,7 @@ button.hm-n:active { opacity: .7; }
 button.pg { text-decoration: underline; text-decoration-color: var(--line-2); text-decoration-thickness: 1px; text-underline-offset: 4px; }
 button.pg::after { content: ''; position: absolute; inset: -11px -10px; }
 button.pg:active { opacity: .6; }
-/* reached, a part sets its lines down one after the other, and each glass is poured as its line lands */
+/* reached, a part sets its lines down one after the other, and each bar runs as its line lands */
 .wait.told-p:not(.seen) > :is(h3, .hint, .dish), .wait.told-p:not(.seen) li { opacity: 0; }
 .told.in > .pm-sec, .seen.told-p > :is(h3, .hint) { animation: rise .6s var(--out) both; }
 .seen.told-p > .dish, .seen.told-p li { animation: rise .6s calc(.06s + var(--k) * 90ms) var(--out) both; }
@@ -238,17 +242,17 @@ button.tl:active { scale: .975; transition-duration: .12s; }
 .seen.tiles .tl-g svg { animation: chart 1s var(--io) both; }
 .seen.tiles .tl-g > i { animation: land .5s .85s var(--spring) both; }
 
-/* what depends on you: four round glasses and the line of the one that is open */
+/* what depends on you: four rings and the line of the one that is open, its plate pointing at it */
 .fr-r { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 20px; }
 .fr-r > button { display: grid; justify-items: center; align-content: start; text-align: center; transition: scale .35s var(--out); }
 .fr-r > button:active { scale: .95; }
-.fr-r .orb { width: 62px; height: 62px; transition: box-shadow .3s var(--out); }
-.fr-r .orb > svg { stroke-width: 1.6; }
-.fr-r .done .orb > svg { stroke-width: 2; }
-.fr-r .on .orb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--ivory); }
+.fr-r .ring { width: 62px; height: 62px; --sw: 2.2px; }
+.fr-r .ring > svg + svg { width: 25px; height: 25px; }
+.fr-r .on .ring::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--film-2); }
 .fr-r b { margin-top: 13px; font-size: 14px; font-weight: 500; line-height: 1.3; }
 .fr-r small { color: var(--dust); font-size: 13px; font-variant-numeric: tabular-nums; }
-.fr-l { display: flex; align-items: center; gap: 12px; min-height: 74px; margin-top: 20px; padding: 13px 14px 13px 18px; border-radius: 24px; background: var(--plate); }
+.fr-l { position: relative; display: flex; align-items: center; gap: 12px; min-height: 74px; margin-top: 20px; padding: 13px 14px 13px 18px; border-radius: 24px; background: var(--plate); }
+.fr-l::before { content: ''; position: absolute; top: -6px; left: calc((100% - (var(--of) - 1) * 6px) / var(--of) * (var(--at) + .5) + var(--at) * 6px - 7px); width: 14px; height: 14px; border-top-left-radius: 4px; background: var(--plate); rotate: 45deg; }
 .fr-l > p { flex: 1; min-width: 0; margin: 0; }
 .fr-l b { display: block; font-weight: 500; line-height: 1.35; }
 .fr-l small { color: var(--dust); }
@@ -259,7 +263,8 @@ button.tl:active { scale: .975; transition-duration: .12s; }
 .runs li { position: relative; display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 0 14px; padding: 14px 18px 16px; }
 .runs li + li::before { content: ''; position: absolute; inset: 0 0 auto 76px; height: 1px; background: var(--line); }
 .runs li > span > :is(b, small) { display: block; }
-.runs li > span:not(.orb) > b { font-weight: 500; line-height: 1.35; }
+.runs li > span:not(.ring) > b { font-weight: 500; line-height: 1.35; }
+.runs .ring > b { font: 600 23px/1 var(--serif); font-variant-numeric: lining-nums; }
 .runs small { margin-top: 2px; color: var(--dust); }
 .runs .btns { grid-column: 2; gap: 8px; margin-top: 12px; }
 .runs .ghost { min-height: 44px; padding: 8px 14px; font-size: 15px; }
@@ -268,10 +273,12 @@ button.tl:active { scale: .975; transition-duration: .12s; }
 .rules li + li::after { content: ''; position: absolute; inset: 0 0 auto 36px; height: 1px; background: var(--line); }
 .rules li::before { content: counter(r); flex: none; width: 22px; font: 600 23px/1.1 var(--serif); font-variant-numeric: lining-nums; color: var(--dust); }
 
-/* the water */
-.cups { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; margin-top: 20px; }
-.cups .cup { width: 100%; height: auto; aspect-ratio: 26 / 34; }
-.cups .cup:nth-child(n) > u { transition-delay: 0s; }
+/* the water: one bar out to the target, a piece for each drink */
+.sips { display: flex; gap: 2px; height: 14px; margin-top: 22px; }
+.sips > i { flex: 1 1 0; min-width: 3px; border-radius: 3px; background: var(--film-2); overflow: hidden; }
+.sips > i:first-child { border-start-start-radius: 7px; border-end-start-radius: 7px; }
+.sips > i:last-child { border-start-end-radius: 7px; border-end-end-radius: 7px; }
+.sips u { display: block; height: 100%; background: var(--w); transform-origin: left; transition: transform .6s var(--out); }
 
 /* ideas: the photo in its frame, the words under it */
 .shots { display: flex; gap: 14px; margin: 20px calc(-1 * var(--gut)) 0; padding: 0 var(--gut); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gut); scrollbar-width: none; touch-action: pan-x pan-y; }
@@ -328,10 +335,10 @@ button.tl:active { scale: .975; transition-duration: .12s; }
 .medals li > button { display: grid; justify-items: center; gap: 10px; width: 100%; text-align: center; color: inherit; transition: scale .35s var(--out); }
 .medals li > button:active { scale: .94; }
 .medals .won, .medals .next { color: var(--dust); }
-.medals .orb, .mo-m .orb { width: 84px; height: 84px; }
-.orb > b { font: 600 32px/1 var(--serif); letter-spacing: -.02em; }
-.medals li:not(.won) .orb > b { color: var(--dust); }
-.medals .won .orb, .mo-m .orb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--ivory); }
+.medal { width: 84px; height: 84px; --sw: 1.6px; }
+.medal > b { font: 600 32px/1 var(--serif); font-variant-numeric: lining-nums; letter-spacing: -.02em; }
+.medals li:not(.won) .medal > b { color: var(--dust); }
+.medal.done .r1 { stroke: var(--ivory); }
 
 /* the body on its way */
 .trans .figs { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; margin-top: 18px; text-align: center; }
@@ -340,7 +347,8 @@ button.tl:active { scale: .975; transition-duration: .12s; }
 .trans .figs b { display: block; font: 600 27px/1 var(--serif); }
 .trans .figs span { color: var(--dust); font-size: 14px; }
 /* the picker of the last days */
-.list > .pick-day + .pick-day::before { left: 58px; }
+.pick-day .ring { width: 40px; height: 40px; --sw: 3.3px; }
+.list > .pick-day + .pick-day::before { left: 72px; }
 .pick-day.on b { font-weight: 600; }
 .pick-day.on::after { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--violet-2); }
 
@@ -450,21 +458,16 @@ button.tl:active { scale: .975; transition-duration: .12s; }
 .range { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; margin-top: 14px; }
 .range > span { grid-column: 1 / -1; color: var(--dust); }
 .range output { min-width: 28px; font: 500 28px/1 var(--serif); text-align: right; }
-.mdist { display: flex; justify-content: space-between; margin: 14px 0; text-align: center; }
-.mdist > div { display: grid; justify-items: center; gap: 8px; }
-.mdist b { font: 500 25px/1 var(--serif); }
-.mdist b small { font: 400 13px/1 var(--sans); color: var(--dust); }
-.mdist .cup { width: 44px; height: 54px; }
-.mdist span { color: var(--dust); font-size: 14px; }
-/* the three kinds of day, as three glasses */
-.glasses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 26px 0 18px; text-align: center; }
-.glasses > div { display: grid; justify-items: center; }
-.glasses .cup { width: 74px; height: 94px; }
-.glasses b { margin-top: 14px; font: 500 34px/1 var(--serif); }
-.glasses b small { font: 400 15px/1 var(--sans); color: var(--dust); }
-.glasses h3 { margin-top: 6px; font-weight: 500; }
-.glasses > div > small { color: var(--dust); }
-.glasses .off { opacity: .45; }
+/* the three kinds of day, side by side on one line */
+.kinds { display: grid; grid-template-columns: repeat(3, 1fr); margin: 26px 0 18px; text-align: center; }
+.kinds p { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; height: 148px; margin: 0 0 12px; border-bottom: 1px solid var(--line-2); }
+.kinds u { display: block; width: 44px; border-radius: 5px 5px 0 0; background: var(--c); transform-origin: bottom; transition: transform .8s var(--out); }
+.kinds > :nth-child(2) u { transition-delay: 90ms; } .kinds > :nth-child(3) u { transition-delay: 180ms; }
+.kinds b { font: 500 34px/1 var(--serif); }
+.kinds b small { font: 400 15px/1 var(--sans); color: var(--dust); }
+.kinds h3 { font-weight: 500; }
+.kinds > div > small { color: var(--dust); }
+.kinds .off :is(b, u, h3), .kinds .off > small { opacity: .45; }
 .pick-rows { margin-top: 14px; }
 .pick-rows > div { display: grid; grid-template-columns: 82px 1fr; align-items: center; padding: 6px 0; }
 .pick-rows .seg { margin: 0; }
@@ -578,11 +581,10 @@ details.card h3 { margin-top: 22px; }
 .hb > b small { margin-left: 4px; font: 400 14px/1 var(--sans); letter-spacing: 0; color: var(--dust); }
 .hb > small { grid-column: 1 / -1; margin-top: 5px; color: var(--dust); font-size: 13.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb-a { align-self: end; display: grid; place-items: end; height: 42px; }
-.hb-a > .cup { width: 31px; height: 38px; }
 .hb-a > .lvl { gap: 4px; height: 34px; }
 .hb-a > .lvl i { width: 6px; border-radius: 3px; }
-.hb-a > .orb { width: 40px; height: 40px; }
-.hb-a > .orb > svg { width: 21px; height: 21px; stroke-width: 1.7; }
+.hb-a > .ring { width: 40px; height: 40px; --sw: 3.3px; }
+.hb-a > .ring > svg + svg { width: 19px; height: 19px; }
 .hb-a > .dial.mini { width: 40px; height: 40px; }
 .mini { display: flex; align-items: flex-end; gap: 3px; height: 36px; }
 .mini > i { position: relative; width: 5px; height: 100%; border-radius: 3px; background: var(--film-2); overflow: hidden; }
@@ -620,16 +622,15 @@ details.card h3 { margin-top: 22px; }
 .takes > button { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; min-height: 104px; padding: 16px 18px; text-align: left; transition: background-color .2s; }
 .takes > button + button::before { left: 90px; }
 .takes .pl { flex: none; align-self: center; width: 56px; height: 56px; }
-.takes .orb { width: 56px; height: 56px; transition: scale .4s var(--spring); }
-.takes .orb > svg { width: 27px; height: 27px; stroke-width: 1.5; color: var(--dust); transition: color .5s; }
-.takes .orb.done > svg { color: var(--ivory); }
-.takes .orb.done > svg path { stroke-dasharray: none; animation: none; }
+.takes .ring { width: 56px; height: 56px; --sw: 2.4px; transition: scale .4s var(--spring); }
+.takes .ring > svg + svg { width: 27px; height: 27px; stroke-width: 1.5; }
+.takes .ring:not(.done) { color: var(--dust); }
 .takes .pl > .ok { box-shadow: 0 0 0 2.5px var(--plate); }
-.takes > button:active .orb { scale: .9; transition-duration: .12s; }
-/* ticked now: the glass fills, then the tick lands on its rim */
+.takes > button:active .ring { scale: .9; transition-duration: .12s; }
+/* ticked now: the disc grows, then the tick lands on its rim */
 .takes .just .ok { animation: land .5s .5s var(--spring) backwards; }
-.wait.takes:not(.seen) .orb { opacity: 0; }
-.seen.takes .orb { animation: land .55s calc(var(--n, 0) * 80ms) var(--spring) both; }
+.wait.takes:not(.seen) .ring { opacity: 0; }
+.seen.takes .ring { animation: land .55s calc(var(--n, 0) * 80ms) var(--spring) both; }
 .takes > :nth-child(2) { --n: 1; } .takes > :nth-child(3) { --n: 2; } .takes > :nth-child(4) { --n: 3; }
 .takes > button > span:last-child { flex: 1; }
 .takes b { display: block; font: 600 23px/1.15 var(--serif); }
@@ -677,8 +678,8 @@ details.card h3 { margin-top: 22px; }
 .mo-c > p:last-of-type { font-size: 17px; }
 .mo-c .ghost { margin-top: 18px; background: var(--line-2); }
 .mo-m { display: grid; place-items: center; margin-bottom: 22px; }
-.mo-m .orb { width: 132px; height: 132px; }
-.mo-m .orb > b { font-size: 54px; }
+.mo-m .medal { width: 132px; height: 132px; --sw: 1.3px; }
+.mo-m .medal > b { font-size: 54px; }
 .mo-plate { width: 150px; height: 150px; }
 .mo-plate path { fill: none; stroke: var(--violet); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: draw .7s .5s var(--out) both; }
 .mo-tap { position: absolute; bottom: calc(var(--safe) + 22px); left: 0; right: 0; margin: 0; color: var(--dust); font-size: 15px; animation: fade .5s 1s backwards; }
@@ -775,27 +776,29 @@ html[data-way] .bar::before, html[data-way] .backbtn { -webkit-backdrop-filter: 
 .split .bmr, .sw.bmr { background: var(--ivory); } .split .move, .sw.move { background: #938da0; } .split .tef, .sw.tef { background: #575064; }
 .sw { flex: none; align-self: center; width: 12px; height: 12px; border-radius: 4px; }
 
-/* the weeks as glasses */
+/* the last weeks, seven days each from Monday down; lit are the days on target */
 .weeks6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 22px; text-align: center; }
 .weeks6 > div { display: grid; justify-items: center; gap: 9px; }
-.weeks6 .cup { width: 42px; height: 53px; }
+.weeks6 p { display: grid; gap: 4px; width: 100%; max-width: 38px; margin: 0; }
+.weeks6 i { height: 11px; border-radius: 3.5px; background: var(--film-2); }
+.weeks6 .hit { background: var(--violet-2); }
+.weeks6 .to { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .weeks6 b { font: 500 26px/1 var(--serif); font-variant-numeric: lining-nums; }
 .weeks6 small { color: var(--dust); font-size: 13px; white-space: nowrap; }
-.weeks6 > div:nth-child(n) u { transition-delay: calc(var(--k, 0) * 70ms); }
-.weeks6 > :nth-child(2) { --k: 1; } .weeks6 > :nth-child(3) { --k: 2; } .weeks6 > :nth-child(4) { --k: 3; } .weeks6 > :nth-child(5) { --k: 4; } .weeks6 > :nth-child(6) { --k: 5; }
+.wait.weeks6:not(.seen) .hit { opacity: 0; }
+.seen.weeks6 .hit { animation: land .45s calc(var(--k) * 80ms + var(--j) * 35ms) var(--spring) both; }
 
-/* the check-in: how much of the plan was kept, as a glass to pick */
-.follow > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 12px; }
-.follow label { position: relative; display: grid; justify-items: center; align-content: start; gap: 10px; padding: 12px 2px 11px; border-radius: 18px; text-align: center; cursor: pointer; transition: background-color .25s, color .25s, scale .35s var(--out); }
+/* the check-in: how much of the plan was kept, as five steps; the one picked lights the ones under it too */
+.follow > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 14px; }
+.follow label { position: relative; display: grid; grid-template-rows: 60px auto; justify-items: center; align-items: end; gap: 10px; padding: 4px 2px 8px; border-radius: 12px; text-align: center; cursor: pointer; transition: scale .35s var(--out); }
 .follow label:active { scale: .95; }
 .follow input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.follow .cup { width: 38px; height: 48px; }
-.follow label span { color: var(--dust); font-size: 13px; line-height: 1.25; }
-.follow label:has(:checked) { background: var(--paper); }
-.follow label:has(:checked) span { color: var(--ink); font-weight: 500; }
-.follow label:has(:checked) .cup { background: rgba(29, 20, 43, .14); }
+.bar5 { width: 100%; max-width: 42px; height: calc(var(--h) * 60px); border-radius: 6px 6px 2px 2px; background: var(--film-2); transform-origin: bottom; transition: background-color .25s; }
+.follow label:has(:checked) .bar5, .follow label:has(~ label :checked) .bar5 { background: var(--violet-2); }
+.follow label span { align-self: start; color: var(--dust); font-size: 13px; line-height: 1.25; transition: color .25s; }
+.follow label:has(:checked) span { color: var(--ivory); font-weight: 500; }
 .follow label:has(:focus-visible) { outline: 2px solid var(--ivory); outline-offset: 2px; }
-.seen .follow .cup u { animation: grow .7s var(--out) backwards; }
+.seen .follow .bar5 { animation: grow .7s var(--out) backwards; }
 
 /* where a number stands, and the line to stay under */
 .scale { position: relative; height: 8px; margin: 26px 0 40px; border-radius: 4px; background: var(--film-2); }
@@ -860,23 +863,18 @@ html[data-way] .bar::before, html[data-way] .backbtn { -webkit-backdrop-filter: 
 #pp h3 { margin-top: 26px; }
 
 /* ---- Peptide ---- */
-/* a treatment is a glass that fills until the day of the dose; --l1 and --l2 are the colour the user gave it */
-.due > u { background: linear-gradient(var(--l1, #7749b6), var(--l2, var(--plum))); }
-.due > b { font: 600 25px/1 var(--serif); font-variant-numeric: lining-nums; letter-spacing: -.02em; }
-.due > b.w { font: 500 13px/1 var(--sans); letter-spacing: -.01em; }
-.due.xl { width: 104px; height: 104px; box-shadow: inset 0 0 0 1px var(--line); }
-.due.xl > b { font-size: 50px; }
-.due.xl > b.w { font: 600 29px/1 var(--serif); }
-.due.xl > svg { width: 44px; height: 44px; stroke-width: 1.6; }
+/* a treatment is a ring that closes on the day of the dose; --l1 and --l2 are the colour the user gave it */
+.due .xl { width: 104px; height: 104px; --sw: 1.5px; }
+.due .xl > b { font: 600 50px/1 var(--serif); font-variant-numeric: lining-nums; letter-spacing: -.02em; }
+.due .xl > b.w { font-size: 29px; }
 .due-h { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 20px; }
 .due-h h2 { font-size: 27px; }
 .due-h p { margin: 6px 0 0; color: var(--dust); }
 .due-h + .hint { margin-top: 18px; }
 .row.pep { min-height: 84px; }
 .list > .row.pep + .row.pep::before { left: 82px; }
-.row.pep > .orb { flex: none; width: 50px; height: 50px; }
+.row.pep .ring { width: 50px; height: 50px; --sw: 2.7px; color: var(--dust); }
 .row.pep .when { margin: 5px 0 0; color: var(--ivory); }
-.row.pep > .orb { color: var(--dust); }
 
 /* where the injection goes: the next place is filled, the last one is a ring */
 .sites { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 22px; margin-top: 20px; }
@@ -890,16 +888,18 @@ html[data-way] .bar::before, html[data-way] .backbtn { -webkit-backdrop-filter: 
 .seen .sites path, .seen .sites ellipse { stroke-dasharray: 1; animation: draw 1.1s var(--io) both; }
 .seen .sites circle { animation: land .5s calc(.5s + var(--k, 0) * 60ms) var(--spring) both; transform-box: fill-box; transform-origin: center; }
 
-/* the steps of a dose, as glasses that grow */
-.gsteps { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; gap: 4px; margin-top: 22px; }
-.gsteps li { display: grid; justify-items: center; text-align: center; }
-.gsteps .cup { width: calc(27px + var(--g) * 19px); height: calc(33px + var(--g) * 27px); }
-.gsteps b { margin-top: 10px; font: 500 25px/1 var(--serif); font-variant-numeric: lining-nums; color: var(--dust); }
-.gsteps small { margin-top: 5px; color: var(--ash); font-size: 12px; white-space: nowrap; letter-spacing: -.01em; }
-.gsteps .now b { color: var(--ivory); font-weight: 600; }
-.gsteps .now small { color: var(--dust); }
-.gsteps li:nth-child(n) u { transition-delay: calc(var(--k, 0) * 130ms); }
-.gsteps > :nth-child(2) { --k: 1; } .gsteps > :nth-child(3) { --k: 2; } .gsteps > :nth-child(4) { --k: 3; } .gsteps > :nth-child(5) { --k: 4; }
+/* the doses in turn as a staircase, four weeks on each step; what is behind is drawn in violet */
+.stair { --rise: 74px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 20px; text-align: center; }
+.stair p { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 9px; height: 118px; margin: 0; padding-bottom: calc(var(--rise) * var(--k) / var(--last)); }
+.stair .track { height: 3px; margin: 0; border-radius: 0; background: var(--line-2); }
+.stair .track > u { background: var(--violet-2); }
+.stair li + li > p::before { content: ''; position: absolute; left: 0; bottom: calc(var(--rise) * (var(--k) - 1) / var(--last)); width: 3px; height: calc(var(--rise) / var(--last) + 3px); background: var(--line-2); }
+.stair li:is(.past, .now) > p::before { background: var(--violet-2); }
+.stair b { font: 500 23px/1 var(--serif); font-variant-numeric: lining-nums; color: var(--dust); }
+.stair small { display: block; margin-top: 11px; color: var(--ash); font-size: 12px; white-space: nowrap; letter-spacing: -.01em; }
+.stair .now b { color: var(--ivory); font-size: 30px; font-weight: 600; }
+.stair .now small { color: var(--dust); }
+.stair u { transition: transform .5s calc(var(--k) * 180ms) var(--out); }
 .scale .ok.mid { border-radius: 0; }
 
 /* the days with a dose */
@@ -909,7 +909,7 @@ html[data-way] .bar::before, html[data-way] .backbtn { -webkit-backdrop-filter: 
 .cal small { color: var(--ash); font-size: 13px; }
 .cal.sided small { text-align: left; }
 .cal i { position: relative; justify-self: center; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--dust); font-size: 14px; }
-.cal .on { background: linear-gradient(var(--l1, #7749b6), var(--l2, var(--plum))); color: var(--ivory); font-weight: 500; }
+.cal .on { background: var(--l2, var(--violet)); color: var(--ivory); font-weight: 500; }
 .cal .now { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ivory); color: var(--ivory); }
 .cal .fut { color: var(--ash); opacity: .6; }
 .cal .rest { background: var(--film); }
@@ -920,7 +920,7 @@ html[data-way] .bar::before, html[data-way] .backbtn { -webkit-backdrop-filter: 
 @keyframes pour { from { scale: .4; opacity: 0; } to { scale: 1; opacity: 1; } }
 .key [class^='k-'] { flex: none; }
 .k-on, .k-now, .k-rest, .k-miss { width: 14px; height: 14px; border-radius: 50%; }
-.k-on { background: linear-gradient(var(--l1, #7749b6), var(--l2, var(--plum))); }
+.k-on { background: var(--l2, var(--violet)); }
 .k-now { box-shadow: inset 0 0 0 1.5px var(--ivory); }
 .k-rest { background: var(--film-2); }
 .k-miss { box-shadow: inset 0 0 0 1.5px var(--line-2); }
@@ -978,15 +978,14 @@ details.phase > summary small { flex-basis: 100%; }
 .seen .syr-a .stop { animation: push 1s var(--io) both; }
 @keyframes push { from { left: 0; } }
 
-/* the liquid's colour, to pick */
+/* the colour of a peptide, to pick */
 .tints { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 8px; }
 .tints button { display: grid; justify-items: center; gap: 7px; padding: 9px 0; text-align: center; }
-.tints .orb { transition: box-shadow .25s, scale .35s var(--out); }
-.tints .orb u { background: linear-gradient(var(--l1), var(--l2)); transform: scaleY(.72); }
+.tint { width: 44px; height: 44px; border-radius: 50%; background: var(--l1); transition: box-shadow .25s, scale .35s var(--out); }
 .tints small { color: var(--dust); font-size: 13px; }
-.tints .on .orb { box-shadow: 0 0 0 3px var(--plate), 0 0 0 5px var(--ivory); }
+.tints .on .tint { box-shadow: 0 0 0 3px var(--plate), 0 0 0 5px var(--ivory); }
 .tints .on small { color: var(--ivory); }
-.tints button:active .orb { scale: .92; }
+.tints button:active .tint { scale: .92; }
 .dish .none { color: var(--ash); }
 
 /* ---------- Post: the day as a clock, the hours to eat filled ---------- */
@@ -1102,13 +1101,13 @@ details.phase > summary small { flex-basis: 100%; }
 .s-row::after { top: 37px; width: 28%; background: var(--film); }
 .klog { margin-top: 32px; }
 .stick { position: sticky; z-index: 2; bottom: 0; box-shadow: 0 0 0 12px var(--plate); }
-/* something that takes a while: a glass that fills once */
-.brew { display: grid; justify-items: center; gap: 18px; padding: 30px 0 18px; text-align: center; }
-.brew .orb { width: 116px; height: 116px; }
+/* something that takes a while: a ring that closes once */
+.brew { clear: both; display: grid; justify-items: center; gap: 18px; padding: 30px 0 18px; text-align: center; }
+.brew .ring { width: 104px; height: 104px; --sw: 1.5px; }
 .brew .hint { max-width: 26ch; margin: 0; font-variant-numeric: tabular-nums; }
-.brew .orb > u { transform: scaleY(.92); animation: brew 18s cubic-bezier(.1, .55, .2, 1) both; transition: transform .5s var(--out); }
-.brew.known .orb > u { transform: scaleY(var(--f)); animation: none; }
-@keyframes brew { from { transform: scaleY(0); } }
+.brew .r1 { stroke-dashoffset: 8px; animation: brew 18s cubic-bezier(.1, .55, .2, 1) both; transition: stroke-dashoffset .5s var(--out); }
+.brew.known .r1 { stroke-dashoffset: calc((100 - var(--f) * 100) * 1px); animation: none; }
+@keyframes brew { from { stroke-dashoffset: 99px; } }
 /* the camera on a barcode */
 .scan { position: relative; margin-top: 16px; aspect-ratio: 4 / 3; border-radius: 22px; overflow: clip; background: var(--deep); }
 .scan video { width: 100%; height: 100%; object-fit: cover; transition: filter .25s; }
@@ -1142,11 +1141,11 @@ details.phase > summary small { flex-basis: 100%; }
 .pick5 span { display: grid; place-items: center; min-height: 44px; padding: 6px 10px; border-radius: 22px; color: var(--dust); font-size: 15px; font-weight: 500; text-align: center; transition: background-color .25s, color .25s; }
 .pick5 input:checked + span { background: var(--paper); color: var(--ink); }
 .pick5 input:focus-visible + span { outline: 2px solid var(--ivory); outline-offset: 2px; }
-/* the month, in glasses */
+/* the month of days */
 .stats.three { grid-template-columns: repeat(3, 1fr); }
-.cal .half, .k-half { background: linear-gradient(var(--film-2) 50%, #5c378e 50%); }
-.cal .half { color: var(--ivory); }
-.k-half { width: 14px; height: 14px; border-radius: 50%; }
+.cal .kept, .k-kept { background: rgba(130, 75, 201, .32); }
+.cal .kept { color: var(--ivory); }
+.k-kept { width: 14px; height: 14px; border-radius: 50%; }
 #cjc-syr { margin-top: 26px; }
 
 /* ---------- Cartea ---------- */
@@ -1186,6 +1185,7 @@ mark { padding: 1px 3px; margin: 0 -3px; border-radius: 5px; background: rgba(11
 .bk-secs > details.bk-s[open]:not(.closing) { padding-bottom: 6px; }
 details.bk-s > summary { flex-wrap: nowrap; gap: 16px; min-height: 68px; }
 details.bk-s > summary::before { inset: 2px -10px; border-radius: 16px; }
+details.bk-s > summary > .ring { width: 26px; height: 26px; --sw: 3.2px; }
 details.bk-s > summary b { display: block; font-size: 17px; line-height: 1.3; }
 details.bk-s > summary small { display: block; margin: 3px 0 0; font-size: 14px; line-height: 1.35; }
 .bk-b { padding: 14px 0 10px; }
@@ -1227,38 +1227,30 @@ details.bk-s > summary small { display: block; margin: 3px 0 0; font-size: 14px;
 .split-f b { font-size: 30px; }
 .split-f small { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 14px; white-space: nowrap; }
 .split-f i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
-/* the glass read at three heights: the maintenance, the target, the resting metabolism */
-.pglass { position: relative; height: 264px; margin: 44px 0 30px; }
-.pglass .cup { width: 120px; height: 264px; clip-path: polygon(0 0, 100% 0, 89% 96%, 88.4% 97.6%, 87% 98.8%, 84% 99.6%, 80% 100%, 20% 100%, 16% 99.6%, 13% 98.8%, 11.6% 97.6%, 11% 96%); }
-.pglass .cup > u { transition-duration: 1.1s; }
-.pglass .cup > u::after { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: rgba(239, 237, 244, .5); }
-.pglass svg { position: absolute; left: 112px; top: 0; width: 46px; height: 264px; overflow: visible; fill: none; stroke: var(--line-2); }
-.pglass li { position: absolute; left: 170px; right: 0; translate: 0 -50%; line-height: 1.2; color: var(--dust); font-size: 15px; }
-.pglass li b { margin-right: 2px; font: 500 27px/1 var(--serif); font-variant-numeric: lining-nums; letter-spacing: -.015em; }
-.pglass li.me b { color: var(--ivory); font-size: 38px; }
-.pglass li small { display: block; margin-top: 3px; font-size: 14px; }
-.pglass path { stroke-dasharray: 1; }
-.wait.pglass path { stroke-dashoffset: 1; }
-.wait.pglass li { opacity: 0; }
-.seen.pglass path { stroke-dashoffset: 0; transition: stroke-dashoffset .4s .7s var(--io); }
-.seen.pglass li { opacity: 1; transition: opacity .4s 1s; }
-.seen.pglass li:nth-child(2) { transition-delay: 1.12s; } .seen.pglass li:nth-child(3) { transition-delay: 1.24s; }
-.rweek { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 18px 0 4px; text-align: center; }
-.rweek .cup { width: 100%; max-width: 46px; height: auto; aspect-ratio: 26 / 34; margin: 0 auto; }
-.rweek small { display: block; margin-top: 7px; color: var(--dust); font-size: 13px; }
-/* four ways to eat, each as a glass against the line of the maintenance */
+/* the maintenance, the target and the resting metabolism on one scale */
+.rows3 { display: grid; gap: 20px; margin: 40px 0 32px; }
+.rows3 p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 8px; color: var(--dust); font-size: 15px; line-height: 1.3; }
+.rows3 p > :last-child { flex: none; }
+.rows3 b { font: 500 25px/1 var(--serif); font-variant-numeric: lining-nums; letter-spacing: -.015em; }
+.rows3 .track { height: 7px; border-radius: 4px; }
+.rows3 u { background: var(--ash); }
+.rows3 .me p > :first-child, .rows3 .me b { color: var(--ivory); }
+.rows3 .me b { font-size: 36px; }
+.rows3 .me u { background: var(--violet-2); }
+.rows3 li:nth-child(2) u { transition-delay: .14s; } .rows3 li:nth-child(3) u { transition-delay: .28s; }
+/* four ways to eat, each on a bar with the maintenance marked on it */
 .dirs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 14px; }
-.dirs button { display: grid; gap: 12px; padding: 16px; border-radius: 22px; background: var(--film); text-align: left; transition: scale .35s var(--out), background-color .25s, color .25s; }
+.dirs button { display: grid; align-content: start; gap: 16px; padding: 20px 16px 16px; border-radius: 22px; background: var(--film); text-align: left; transition: scale .35s var(--out), background-color .25s, color .25s; }
 .dirs button:active { scale: .96; transition-duration: .12s; }
-.dirs .cup { width: 34px; height: 44px; overflow: visible; }
-.dirs .cup::after { content: ''; position: absolute; left: 0; right: 0; bottom: 60%; border-top: 1.5px dashed var(--ivory); opacity: .75; }
+.dirs .meter u { background: var(--violet-2); }
+.dirs .meter::after { box-shadow: none; }
 .dirs b { display: block; font-weight: 500; line-height: 1.2; }
 .dirs small { display: block; margin-top: 4px; color: var(--dust); font-size: 13.5px; line-height: 1.3; }
 .dirs .on { background: var(--paper); color: var(--ink); }
 .dirs .on b { font-weight: 600; }
 .dirs .on small { color: rgba(29, 20, 43, .72); }
-.dirs .on .cup { background: rgba(29, 20, 43, .14); }
-.dirs .on .cup::after { border-color: var(--ink); }
+.dirs .on .track { background: rgba(29, 20, 43, .16); }
+.dirs .on .meter::after { background: var(--ink); }
 .adj li { display: grid; grid-template-columns: 54px 1fr auto; gap: 12px; align-items: baseline; padding: 12px 0; line-height: 1.4; }
 .adj li + li { border-top: 1px solid var(--line); }
 .adj time, .adj small { color: var(--ash); font-size: 14px; }
@@ -1284,12 +1276,12 @@ details.bk-s > summary small { display: block; margin: 3px 0 0; font-size: 14px;
 .acts small { display: block; margin-top: 1px; color: var(--dust); line-height: 1.35; }
 .acts label:has(:checked) { background: var(--paper); color: var(--ink); }
 .acts label:has(:checked) small { color: rgba(29, 20, 43, .72); }
-.acts label:has(:checked) .cup { background: rgba(29, 20, 43, .14); }
+.acts .lvl { flex: none; justify-content: center; gap: 4px; width: 38px; height: 30px; }
+.acts .lvl i { width: 6px; border-radius: 3px; }
 .acts label:has(:focus-visible) { outline: 2px solid var(--ivory); outline-offset: 2px; }
 /* what the answers come to, in reach the whole time */
 .pvbar { position: sticky; z-index: 3; bottom: 0; margin: 26px calc(-1 * var(--gut)) 0; padding: 16px var(--gut) calc(var(--safe) + 16px); border-radius: 28px 28px 0 0; background: var(--plate); box-shadow: 0 -18px 40px rgba(9, 6, 15, .5); }
 .pvbar #pv { display: flex; align-items: center; gap: 16px; min-height: 58px; }
-.pvbar #pv .cup { width: 38px; height: 48px; }
 .pvbar #pv p { flex: 1; margin: 0; color: var(--dust); line-height: 1.4; }
 .pvbar #pv b { font: 500 36px/1 var(--serif); font-variant-numeric: lining-nums; letter-spacing: -.02em; color: var(--ivory); }
 .pvbar #pv .pcg { display: flex; margin-top: 4px; }
@@ -1298,22 +1290,21 @@ details.bk-s > summary small { display: block; margin: 3px 0 0; font-size: 14px;
 main:has(> .setup) > .folds { margin-block: 12px calc(var(--safe) + 28px); }
 
 /* ---------- Date și legături ---------- */
-.vessels { width: 236px; margin: 24px auto 20px; }
-.vessels svg { width: 100%; }
-.vessels .gl { fill: var(--film-2); }
-.vessels .lq { fill: url(#vslg); transform-box: fill-box; transform-origin: bottom; }
-.vessels .lq.t { transform-origin: left; }
-.vessels .valve { fill: none; stroke: var(--ivory); stroke-width: 5; stroke-linecap: round; transform-box: fill-box; transform-origin: center; }
-.vessels.on .valve { opacity: .9; rotate: 90deg; scale: .55; }
-.vessels figcaption { display: flex; justify-content: space-between; margin-top: 8px; color: var(--dust); font-size: 14px; font-weight: 500; }
-.vessels figcaption span { width: 98px; text-align: center; }
-.wait.vessels:not(.seen) .lq { transform: scaleY(0); }
-.wait.vessels:not(.seen) .lq.t { transform: scaleX(0); }
-.wait.vessels.on:not(.seen) .valve { rotate: 0deg; scale: 1; }
-.seen.vessels .lq { transition: transform .6s var(--out); }
-.seen.vessels .valve { transition: rotate .4s .45s var(--spring), scale .4s .45s var(--out); }
-.seen.vessels .lq.t { transition: transform .3s .75s linear; }
-.seen.vessels .lq.b { transition: transform .8s 1s var(--out); }
+/* the two apps and the line between them: whole when they are linked */
+.pair { width: 236px; margin: 26px auto 20px; }
+.pair > div { display: grid; grid-template-columns: 68px 1fr 68px; align-items: center; padding: 0 15px; }
+.pair i { display: grid; place-items: center; height: 68px; border-radius: 50%; background: var(--film-2); color: var(--dust); }
+.pair i > svg { width: 30px; height: 30px; stroke-width: 1.4; }
+.pair u { height: 3px; background: linear-gradient(90deg, var(--line-2) 34%, transparent 34% 66%, var(--line-2) 66%); }
+.pair.on i { background: var(--violet); color: var(--ivory); }
+.pair.on u { background: var(--violet); transform-origin: left; }
+.pair figcaption { display: flex; justify-content: space-between; margin-top: 10px; color: var(--dust); font-size: 14px; font-weight: 500; }
+.pair figcaption span { width: 98px; text-align: center; }
+.wait.pair:not(.seen) i { opacity: 0; }
+.wait.pair.on:not(.seen) u { scale: 0 1; }
+.seen.pair i { animation: land .55s var(--spring) both; }
+.seen.pair u { transition: scale .5s .35s var(--io); }
+.seen.pair.on i:last-child { animation-delay: .7s; }
 .lnks { display: flex; justify-content: center; gap: 28px; margin-top: 10px; }
 .code { letter-spacing: .02em; white-space: nowrap; font-size: 15px; }
 .data-f { margin-top: 32px; }
@@ -1344,7 +1335,7 @@ main:has(> .setup) > .folds { margin-block: 12px calc(var(--safe) + 28px); }
 .gate .hero { margin-bottom: 0; }
 .gate-w .primary { margin-top: 22px; }
 .gate-ok { display: flex; align-items: center; gap: 16px; margin-top: 26px; }
-.gate-ok .orb { width: 60px; height: 60px; }
+.gate-ok .ring { width: 60px; height: 60px; --sw: 2.2px; }
 .gate-ok p { margin: 0; line-height: 1.3; }
 .gate-ok b { display: block; font: 500 38px/1 var(--serif); font-variant-numeric: lining-nums; letter-spacing: -.02em; }
 .gate-ok p > span { color: var(--dust); font-size: 15px; }
@@ -1435,7 +1426,7 @@ button.ro-d:active { scale: .92; }
   h2 { font-size: 27px; }
   .hm-do button { font-size: 12px; letter-spacing: -.01em; }
   .seg.fine { gap: 14px; }
-  .fr-r .orb { width: 56px; height: 56px; }
+  .fr-r .ring { width: 56px; height: 56px; --sw: 2.4px; }
   .fr-r small { font-size: 12px; }
   .tl { padding-inline: 15px; }
   .tl > b { font-size: 40px; }
@@ -1444,17 +1435,12 @@ button.ro-d:active { scale: .92; }
   .nav .plus { width: 50px; height: 50px; }
   .seg:has(> button:nth-of-type(4)) > button { padding-inline: 6px; font-size: 14px; white-space: nowrap; }
   .weeks6 { gap: 4px; }
-  .weeks6 .cup { width: 36px; height: 46px; }
   .trans .fig { max-width: 84px; }
   .bf-stage { grid-template-columns: 128px 1fr; }
   .bf-stage .bfig { width: 128px; height: 238px; }
   .bf-n b { font-size: 76px; }
-  .gsteps small i { display: block; }
+  .stair small i { display: block; }
   .fbk button { width: 36px; }
   .split-f b { font-size: 27px; }
   .split-f small { align-items: baseline; white-space: normal; }
-  .pglass .cup { width: 84px; }
-  .pglass svg { left: 78px; }
-  .pglass li { left: 130px; }
-  .pglass li small { font-size: 13px; letter-spacing: -.01em; white-space: nowrap; }
 }

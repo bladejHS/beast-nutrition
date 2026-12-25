@@ -1,6 +1,6 @@
 /* A trophy as a picture to keep (2026-11-16): 1080 × 1920, the phone's story size, drawn on a canvas, then shared (on the
    iPhone: "Salvează imaginea") or downloaded. The number stands in the app's own liquid, bent a little where the
-   surface crosses it, as anything standing in a glass is. */
+   surface crosses it, as anything standing in water is. */
 
 export interface PosterData {
   /** The number that was reached, its unit and what it is counted from. */

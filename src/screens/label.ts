@@ -60,13 +60,13 @@ export function openLabelScan(code: string, done: (vals: LabelVals | null) => vo
     <input id="lblcam" type="file" accept="image/*" capture="environment" hidden><input id="lblfile" type="file" accept="image/*" hidden>`, 'Scanează eticheta');
   const box = document.querySelector<HTMLElement>('#lblbox');
   const buttons = (on: boolean) => document.querySelectorAll<HTMLButtonElement>('#lblshot, #lblpick').forEach((b) => { b.hidden = !on; });
-  /** The glass fills by itself, or by what the reader has read, once it says how far it is. */
+  /** The ring closes by itself, or by what the reader has read, once it says how far it is. */
   const say = (text: string, part?: number) => {
     if (!box) return;
     if (!box.querySelector('.brew')) box.innerHTML = brew('');
-    const glass = box.querySelector<HTMLElement>('.brew'), p = box.querySelector('p');
+    const wait = box.querySelector<HTMLElement>('.brew'), p = box.querySelector('p');
     if (p) p.textContent = text;
-    if (part != null) { glass?.classList.add('known'); glass?.style.setProperty('--f', part.toFixed(3)); }
+    if (part != null) { wait?.classList.add('known'); wait?.style.setProperty('--f', part.toFixed(3)); }
   };
   const go = async (file: File | undefined) => {
     if (!file) return;

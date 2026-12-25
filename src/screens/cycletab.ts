@@ -7,7 +7,7 @@ import { CARB_LABEL, type Demand } from '../logic/training.ts';
 import { carbChart, dayRow } from './carbweek.ts';
 import { openDay } from './fuel.ts';
 import { photoHero } from './hero.ts';
-import { cup, sect } from './parts.ts';
+import { sect } from './parts.ts';
 import { fuelWeek } from './state.ts';
 
 /** What the user picks from (2026-11-21: "tu doar dă-mi macronutrienții pentru low, medium, high"). */
@@ -96,9 +96,9 @@ export function cycleTabHtml(): string {
   const at = days.findIndex((d) => d.demand === 'high'), big = days[at];
   const when = at === 0 ? 'Azi' : at === 1 ? 'Mâine' : `Poimâine, ${big ? dayLong(big.date).split(', ')[0] : ''},`;
   return `${carbChart(days, pick, 'data-cyc="pick"')}
-  ${big && at <= 2 ? `<p class="coach">${when} e zi High: ${n0(big.c)} g de carbohidrați. A doua zi cântarul urcă de obicei cu 1–2&nbsp;kg, doar apă.</p><p class="hint">Fiecare gram de glicogen ține 3–4 g de apă. Nu e grăsime: nu tăia nimic pentru ea și așteaptă 3–4 zile până judeci cântarul.</p>` : ''}
+  ${big && at <= 2 ? `<p class="coach">${when} e zi High: ${n0(big.c)} g de carbohidrați. A doua zi cântarul urcă de obicei cu 1–&NoBreak;2&nbsp;kg, doar apă.</p><p class="hint">Fiecare gram de glicogen ține 3–4 g de apă. Nu e grăsime: nu tăia nimic pentru ea și așteaptă 3–4 zile până judeci cântarul.</p>` : ''}
   ${sect('Trei feluri de zi')}
-  <div class="glasses">${lv.map((x) => `<div class="${x.used || !lv.some((y) => y.used) ? '' : 'off'}">${cup(`kind-${x.lv}`, x.c / max, 'c')}<b>${x.c}<small> g</small></b><h3>${x.name}</h3><small>${nb(n0(x.kcal), 'kcal')}</small></div>`).join('')}</div>
+  <div class="kinds chart-box">${lv.map((x) => `<div class="${x.used || !lv.some((y) => y.used) ? '' : 'off'}"><p><b>${x.c}<small> g</small></b><u style="height:${Math.max(2, Math.round((x.c / max) * 104))}px" data-bar="kind-${x.lv}" data-axis="y" data-to="1"></u></p><h3>${x.name}</h3><small>${nb(n0(x.kcal), 'kcal')}</small></div>`).join('')}</div>
   <p class="hint">Proteinele (${n0(lv[0]?.p ?? 0)} g) și grăsimile (${n0(lv[0]?.f ?? 0)} g) sunt la fel în fiecare zi. Se mută doar carbohidrații, iar săptămâna are exact caloriile planului: valorile se reechilibrează după câte zile din fiecare fel ai.</p>
   ${sect('Următoarele 7 zile')}
   <div class="drs">${days.map((d) => { const p = plans[d.date]; return p ? dayRow(d, p, today, 'data-cyc="open"') : ''; }).join('')}</div>

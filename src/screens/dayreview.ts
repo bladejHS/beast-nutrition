@@ -1,7 +1,7 @@
 /* The day told back in the evening (2026-12-24, the user: "la final de zi, pe baza cărții, să zică ce a fost bine, ce nu a
-   mers, ce recomandări are"). The judging is in logic/dayreview.ts. Each line is a small glass with the book's amount
-   marked on it, full up to where the day got; what to do next is set like a menu. On Acasă it comes by itself once the
-   day is eaten; a day behind has it in a sheet. */
+   mers, ce recomandări are"). The judging is in logic/dayreview.ts. Under a line that speaks of an amount runs a thin
+   bar, as far as the day got, with a mark where the book's amount stands; what to do next is set like a menu. On Acasă it
+   comes by itself once the day is eaten; a day behind has it in a sheet. */
 import { ctx, dayLong, de, esc, n0, nowMinutes } from '../app.ts';
 import { DEXTRIN } from '../logic/foods.ts';
 import { drinksIn, reviewDay, type Aim, type DayFacts, type DayReview, type Say, type Source } from '../logic/dayreview.ts';
@@ -14,8 +14,9 @@ import { waterTarget } from '../logic/wellness.ts';
 import { bookOpen } from './book.ts';
 import { waterOn } from './fuel.ts';
 import { fishDaysOf, portionsOn } from './goals.ts';
+import { ic } from './icons.ts';
 import { still, whenSeen } from './motion.ts';
-import { cup, listRow, lvl, sect } from './parts.ts';
+import { listRow, lvl, meter, sect } from './parts.ts';
 import { isPerfect } from './show.ts';
 import { dayFuel, dayRating, dextrinDay, fuelWeek, latestKg, mealSlots, pantry, sessionsOn, timingFor, training, trainingTime } from './state.ts';
 
@@ -108,7 +109,7 @@ function factsOf(d: string): DayFacts {
 const reviewOf = (d: string): DayReview => reviewDay(factsOf(d));
 
 // ---- how it is told
-/** Where the book's amount stands on a glass: above it there is still room, so that too much shows as well. */
+/** Where the book's amount stands on a bar: past it there is still room, so that too much shows as well. */
 const MARK = 0.72;
 
 /** The page of the book, and the way to it once the book is open on this phone. */
@@ -119,14 +120,14 @@ function page([chapter, section, pages]: Source): string {
 
 function parts(d: string, r: DayReview): string {
   const part = (name: string, inner: string, cls = '') => `<div class="told-p${cls}"><h3>${name}</h3>${inner}</div>`;
-  const lines = (list: Say[]) => `<ul>${list.map((x, k) => `<li style="--k:${k}">${cup(`told-${d}-${x.id}`, x.glass.level * MARK, x.glass.of)}<div><b>${esc(x.fact)}</b><p>${esc(x.rule)} ${page(x.from)}</p></div></li>`).join('')}</ul>`;
+  const lines = (list: Say[]) => `<ul>${list.map((x, k) => `<li style="--k:${k}"><b>${esc(x.fact)}</b>${x.meter ? meter(`told-${d}-${x.id}`, x.meter.level * MARK, x.meter.of, MARK) : ''}<p>${esc(x.rule)} ${page(x.from)}</p></li>`).join('')}</ul>`;
   // the only thing in the list that one tap can put right
   const sip = drinkLeft(d), take = (x: Aim) => (x.id === 'drink' && sip ? `<button class="lnk" data-dx="${sip.g}" data-d="${d}">Am băut-o</button>` : '');
   const aim = (x: Aim, k: number) => `<div class="dish" style="--k:${k}"><span><b>${esc(x.fact)}</b><small>${esc(x.rule)} ${page(x.from)}</small>${take(x)}</span>${x.value ? `<i class="dots" aria-hidden="true"></i><em>${esc(x.value)}</em>` : ''}</div>`;
   const gave = r.gave.length ? lines(r.gave) : r.clean ? '<p class="hint">Nimic de reparat.</p>' : '';
   return `${r.held.length ? part('Ce a fost bine', lines(r.held)) : ''}${gave ? part('Ce nu a mers', gave) : ''}${part('Recomandări', r.next.map(aim).join(''), ' recs')}`;
 }
-const SOURCE = '<p class="hint told-s">Din jurnalul tău, după regulile din The Muscle Ladder.</p>';
+const source = (r: DayReview) => `<p class="hint told-s">Din jurnalul tău, după regulile din The Muscle Ladder.${[...r.held, ...r.gave].some((x) => x.meter) ? ' Liniuța de pe bare e ținta.' : ''}</p>`;
 
 /** The last day whose review was on the screen: an evening missed is offered the next morning. */
 const TOLD = 'bn:told';
@@ -153,20 +154,19 @@ export function reviewToday(eaten: boolean): string {
   const r = reviewOf(d), run = isPerfect(d) ? runOf(d, isPerfect) : 0;
   // it has just come on a page already open: it draws itself as on a new one
   return `<section class="told${ctx.fresh || first ? ' in' : ''}" aria-label="Cum a fost ziua"${first && !ctx.fresh ? ' data-new' : ''}>${sect(esc(r.title), run > 1 ? `${run} ${de(run)}zile la rând` : '')}
-    ${parts(d, r)}${tomorrow(d)}${SOURCE}</section>`;
+    ${parts(d, r)}${tomorrow(d)}${source(r)}</section>`;
 }
 
 /** The way to the review of a day behind; on today, to yesterday's when nobody saw it. */
 export function reviewRow(d: string): string {
   const today = ctx.today(), of = d === today ? addDays(today, -1) : d;
   if (of >= today || (d === today ? lastTold() >= of : !keptOn(of)) || !due(of, false)) return '';
-  const t = dayFuel(of), level = ctx.get().track === 'none' ? 1 : totals(dayMeals(ctx.get(), of)).kcal / (t.kcal || 1);
-  return `<div class="list told-r">${listRow(`data-az="told" data-d="${of}"`, d === today ? 'Cum a fost ieri' : 'Cum a fost ziua', reviewOf(of).title, cup(`told-r-${of}`, level * MARK))}</div>`;
+  return `<div class="list told-r">${listRow(`data-az="told" data-d="${of}"`, d === today ? 'Cum a fost ieri' : 'Cum a fost ziua', reviewOf(of).title, ic('moon'))}</div>`;
 }
 
 export function openReview(d: string) {
   const r = reviewOf(d);
-  ctx.open(`<h2>${esc(r.title)}</h2><p class="hint"><span class="cap">${esc(dayLong(d))}</span></p>${parts(d, r)}${SOURCE}`, 'Cum a fost ziua');
+  ctx.open(`<h2>${esc(r.title)}</h2><p class="hint"><span class="cap">${esc(dayLong(d))}</span></p>${parts(d, r)}${source(r)}`, 'Cum a fost ziua');
   markTold(d);
 }
 

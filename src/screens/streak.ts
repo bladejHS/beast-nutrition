@@ -1,6 +1,6 @@
 /* The streak calendar (2026-11-28, the user: "un calendar cu zile streak sus în dreapta, dar vreau să apăs eu pe
-   iconiță ca să văd calendarul"). A month of glasses: full for a perfect day (on target by the ranges of
-   logic/target.ts), half for a day with food written down, a ring for one without. */
+   iconiță ca să văd calendarul"). A month of round days: full for a perfect one (on target by the ranges of
+   logic/target.ts), paler for one with food written down, only its outline for one without. */
 import { ctx, esc } from '../app.ts';
 import { addDays } from '../logic/review.ts';
 import { dayMeals } from '../logic/store.ts';
@@ -46,7 +46,7 @@ function sheet() {
   const title = new Date(`${first}T12:00:00`).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
   const n = logStreak();
   const SAYS: Record<Mark, string> = { perfect: ', zi perfectă', logged: ', notată', missed: ', nenotată', future: '', today: ', azi' };
-  const LOOK: Record<Mark, string> = { perfect: 'on', logged: 'half', missed: 'miss', future: 'fut', today: '' };
+  const LOOK: Record<Mark, string> = { perfect: 'on', logged: 'kept', missed: 'miss', future: 'fut', today: '' };
   const cells: CalDay[] = [
     ...Array.from({ length: lead }, () => ({ label: '', cls: '' })),
     ...marks.map(([d, m]) => ({ label: String(Number(d.slice(8))), cls: `${LOOK[m]}${d === today ? ' now' : ''}`, title: `${new Date(`${d}T12:00:00`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })}${SAYS[m]}` })),
@@ -56,7 +56,7 @@ function sheet() {
     <div class="stats three"><div><b>${n}</b><span>${n === 1 ? 'zi' : 'zile'} la rând</span></div><div><b>${bestStreak()}</b><span>cea mai lungă serie</span></div><div><b>${count('perfect')}</b><span>perfecte luna asta</span></div></div>
     ${pager(`<span class="cap">${esc(title)}</span>`, '', 'data-stk="prev" aria-label="Luna anterioară"', `data-stk="next" aria-label="Luna următoare" ${month >= monthOf(today) ? 'disabled' : ''}`)}
     ${doseCal(weeks, { name: `${title}: ${count('perfect')} zile perfecte și ${count('logged')} notate` })}
-    <p class="key"><span><i class="k-on"></i>perfectă</span><span><i class="k-half"></i>notată</span><span><i class="k-miss"></i>nenotată</span></p>
+    <p class="key"><span><i class="k-on"></i>perfectă</span><span><i class="k-kept"></i>notată</span><span><i class="k-miss"></i>nenotată</span></p>
     <p class="hint">Seria crește cu fiecare zi în care notezi ce mănânci. Perfectă înseamnă caloriile la ±${BAND.kcal} kcal de țintă și proteina cel mult ${BAND.p} g sub ea; fără numărat, ziua bifată de tine.</p>`, 'Calendarul zilelor');
 }
 

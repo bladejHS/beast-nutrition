@@ -4,7 +4,7 @@
 import { ctx, n1 } from '../app.ts';
 import { photoHero } from './hero.ts';
 import { glide } from './motion.ts';
-import { longDay, orb, sect } from './parts.ts';
+import { longDay, ring, sect } from './parts.ts';
 import { poseButtons, POSES, posesOn, savePhoto, type Pose } from './photos.ts';
 import { planAuto } from './weekly.ts';
 import { dialled, saveWeight, weighBox } from './weigh.ts';
@@ -46,7 +46,7 @@ export function gateHtml(): string {
   return `<main class="gate">${photoHero({ photo: 'scale', pos: '50% 100%', led: dialled(), kicker: longDay(today), title: photoDay ? 'Întâi cântarul și pozele' : 'Întâi cântarul', sub: 'Dimineața, după baie, pe același cântar.' })}
     ${kg == null
       ? `<section class="gate-w">${weighBox('gatekg')}<button class="primary wide" data-gate-weigh>Salvează greutatea</button></section>`
-      : `<section class="gate-ok">${orb('gate-kg', 1, true)}<p><b>${n1(kg)} kg</b><span>Cântărit azi</span></p></section>`}
+      : `<section class="gate-ok">${ring('gate-kg', 1, true)}<p><b>${n1(kg)} kg</b><span>Cântărit azi</span></p></section>`}
     ${photoDay ? `<section>${sect('Pozele de luni')}<p class="hint">Față, profil și spate, în aceeași lumină și în același loc ca data trecută, cu telefonul la nivelul pieptului, de la 2–3 m.</p>${ready ? poseButtons('data-gate-photo', (k) => taken.has(k)) : '<p class="hint" role="status">Se verifică pozele de azi…</p>'}</section>` : ''}
     <p class="gate-skip"><button class="lnk" data-gate-skip>Intră fără ${without} azi</button></p></main>`;
 }

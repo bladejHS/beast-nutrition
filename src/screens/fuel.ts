@@ -26,8 +26,8 @@ import { carbsHtml, cv, openCarbs, type View } from './carbs.ts';
 import { dextrinSwitch } from './carbmore.ts';
 import { miniDial } from './clock24.ts';
 import { ic } from './icons.ts';
-import { waterGlasses } from './meals.ts';
-import { back, colBars, cup, head, leadIn, LEVELS, listRow, liveTile, longDay, lvl, miniBars, orb, pcg, photoTile, sect, SHORT, shortDate, switchRow } from './parts.ts';
+import { waterBar } from './meals.ts';
+import { back, colBars, head, leadIn, LEVELS, listRow, liveTile, longDay, lvl, miniBars, pcg, photoTile, ring, sect, SHORT, shortDate, switchRow } from './parts.ts';
 import { labsHtml, stackCard } from './extra.ts';
 import { bookCard, bookShort } from './book.ts';
 import { dataHtml, dataLine } from './data.ts';
@@ -97,11 +97,11 @@ function home() {
   const nights = week.map((d) => { const h = t.sleep[d]; return h == null ? null : h / 9; });
   return `${sect('Azi')}
   <div class="hub">
-    ${liveTile(go('water'), 'Hidratare', tileNum('w', water / 1000, 'l', true), cup('set-w', water / waterT, 'w'), water >= waterT ? 'Ținta e atinsă' : `din ${litres(waterT)}`)}
+    ${liveTile(go('water'), 'Hidratare', tileNum('w', water / 1000, 'l', true), ring('set-w', water / waterT, water >= waterT, water >= waterT ? '' : ic('drop'), 'w'), water >= waterT ? 'Ținta e atinsă' : `din ${litres(waterT)}`)}
     ${liveTile(go('carbs'), 'Carb cycling', s.fuel.cycling ? tileNum('c', target.c, 'g') : 'Oprit', lvl(s.fuel.cycling ? demand : 'rest'), s.fuel.cycling ? CARB_LABEL[demand] : 'Carbo după antrenament')}
-    ${liveTile(go('supp'), 'Suplimentele mele', tileNum('s', taken, s.supps.length ? `din ${s.supps.length}` : ''), orb('set-s', s.supps.length ? taken / s.supps.length : 0, s.supps.length > 0 && taken >= s.supps.length, ic(s.supps.length > 0 && taken >= s.supps.length ? 'check' : 'pill')), !s.supps.length ? 'Lista ta e goală' : taken >= s.supps.length ? 'Toate luate azi' : 'luate azi')}
+    ${liveTile(go('supp'), 'Suplimentele mele', tileNum('s', taken, s.supps.length ? `din ${s.supps.length}` : ''), ring('set-s', s.supps.length ? taken / s.supps.length : 0, s.supps.length > 0 && taken >= s.supps.length, s.supps.length > 0 && taken >= s.supps.length ? '' : ic('pill')), !s.supps.length ? 'Lista ta e goală' : taken >= s.supps.length ? 'Toate luate azi' : 'luate azi')}
     ${liveTile('data-tab="post"', 'Post', w ? esc(w.ratio) : long ? '24 h' : 'Oprit', miniDial(w ? toMin(w.start) : 0, w ? w.eatMin : 0), w ? `${w.start}–${w.end}` : long ? esc(long) : '16:8, 14:10 sau 24 h')}
-    ${liveTile(go('recovery'), 'Recuperare', sleep == null ? '–' : tileNum('r', sleep, 'h', true), sleep == null ? `<span class="orb">${ic('moon')}</span>` : miniBars('set-r', nights), sleep == null ? `Somnul din ${sleepApp()}` : 'somn, media pe 7 nopți')}
+    ${liveTile(go('recovery'), 'Recuperare', sleep == null ? '–' : tileNum('r', sleep, 'h', true), sleep == null ? ring('set-m', 0, false, ic('moon')) : miniBars('set-r', nights), sleep == null ? `Somnul din ${sleepApp()}` : 'somn, media pe 7 nopți')}
     ${liveTile(go('report'), 'Raport săptămânal', tileNum('d', logged, 'din 7'), miniBars('set-d', eaten.map((x, i) => (x ? x / (dayFuel(week[i] ?? today).kcal || 1) : null))), 'zile notate')}
   </div>
   ${sect('Descoperă')}
@@ -121,7 +121,7 @@ function home() {
   ${trackCard()}
   ${sect('Aplicația')}
   <div class="list">${listRow(go('data'), 'Date și legături', dataLine(), ic('share'))}
-    ${switchRow('data-dock-tilt', tilt, 'Lichidul se înclină', 'Pe Acasă, odată cu telefonul', ic('tilt'))}</div>
+    ${switchRow('data-dock-tilt', tilt, 'Apa se înclină', 'Pe Acasă, odată cu telefonul', ic('tilt'))}</div>
   ${t.linked ? '' : '<p class="hint">Antrenamentele nu au ajuns încă aici (leagă RUNG sau HYBRID cu codul lor, din Date și legături), așa că folosesc o săptămână obișnuită din All Rounder.</p>'}`;
 }
 
@@ -456,7 +456,7 @@ function water() {
   const w = windowFor(s.fast, weekday(today));
   return `${back()}${head('Hidratare', 'Apa zilei, după greutatea ta și antrenament.')}
   <section class="card water"><p class="big"><b data-count="wtr" data-fmt="1" data-to="${(drank / 1000).toFixed(1)}">${n1(drank / 1000)}</b>din ${litres(target)}</p>
-    ${waterGlasses(drank, target)}
+    ${waterBar(s.drinks[today] ?? [], target)}
     <div class="chips four">${[200, 250, 330, 500].map((m) => `<button data-f="drink" data-v="${m}" aria-label="Adaugă ${m} ml">+${m}</button>`).join('')}</div>
     <div class="seg">${['Apă', 'Cafea/ceai', 'Altceva'].map((k) => `<button data-f="dk" data-v="${k}" class="${dk === k ? 'on' : ''}" aria-pressed="${dk === k}">${k.replace('/', ' sau ')}</button>`).join('')}</div>
     ${(s.drinks[today] ?? []).slice(-6).reverse().map((d) => `<div class="line" data-key="dr:${d.id}"><span>${esc([d.time, d.kind?.toLowerCase()].filter(Boolean).join(', '))}</span><b>${nb(d.ml, 'ml')}</b><button class="xs" data-f="undrink" data-v="${d.id}" aria-label="Șterge ${d.ml} ml de la ${esc(d.time)}">${ic('close')}</button></div>`).join('')}
@@ -837,7 +837,7 @@ let reminderEvery = 0;
 
 /** A page cannot call `new Notification` on a phone; the service worker can. Falls back to a toast. */
 function remind() {
-  const body = 'E momentul pentru un pahar de apă.';
+  const body = 'E momentul să bei 250 ml de apă.';
   if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
     void navigator.serviceWorker.ready.then((r) => r.showNotification('Hidratare', { body })).catch(() => ctx.toast(body));
   } else ctx.toast(body);

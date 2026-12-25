@@ -60,14 +60,18 @@ function countUp(el: HTMLElement, fresh: boolean, calm: boolean) {
   if (fresh) whenSeen(el, run); else run();
 }
 
+/** How a bar grows (`data-axis`): along its length when it says nothing, upwards, or from its centre. */
+const AXIS: Record<string, string> = { y: 'scaleY', xy: 'scale' };
+
 /** Bars, levels and rings move from their last value, so logging food shows what changed. `first`: what is seen for the
- *  first time starts empty and fills once it is on the screen. */
+ *  first time starts empty and fills once it is on the screen. A piece that has just been added says where it starts
+ *  (`data-from`); without it, a key never seen before stands at its value. */
 export function afterRender(root: HTMLElement, first: boolean | ((el: Element) => boolean) = ctx.fresh) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isNew = typeof first === 'function' ? first : () => first;
   root.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => countUp(el, isNew(el), calm));
   const moves: { el: HTMLElement | SVGElement; later: boolean; play: () => void }[] = [];
-  const from = (el: Element, key: string, to: number) => { const was = isNew(el) ? 0 : bars.get(key) ?? to; bars.set(key, to); return calm ? to : was; };
+  const from = (el: HTMLElement | SVGElement, key: string, to: number) => { const was = isNew(el) ? 0 : bars.get(key) ?? Number(el.dataset['from'] ?? to); bars.set(key, to); return calm ? to : was; };
   // the first value is put in place without a transition, also when it is the last one: the page may have been measured
   // with the bar still full, and it would run down from there at every redraw
   const start = (el: HTMLElement | SVGElement, was: number, to: number, put: (v: number) => void) => {
@@ -75,13 +79,13 @@ export function afterRender(root: HTMLElement, first: boolean | ((el: Element) =
     put(was);
     moves.push({ el, later: was !== to && isNew(el), play: () => { el.style.transition = ''; put(to); } });
   };
-  // rings: a circle with pathLength 100 (data-ring, data-to 0–1)
-  root.querySelectorAll<SVGCircleElement>('[data-ring]').forEach((el) => {
+  // rings and drawn lines: a shape with pathLength 100 (data-ring, data-to 0–1)
+  root.querySelectorAll<SVGElement>('[data-ring]').forEach((el) => {
     const to = Number(el.dataset['to']);
     start(el, from(el, `ring:${el.dataset['ring'] ?? ''}`, to), to, (v) => { el.style.strokeDashoffset = (100 - v * 100).toFixed(2); });
   });
   root.querySelectorAll<HTMLElement>('[data-bar]').forEach((el) => {
-    const to = Number(el.dataset['to']), scale = el.dataset['axis'] === 'y' ? 'scaleY' : 'scaleX';
+    const to = Number(el.dataset['to']), scale = AXIS[el.dataset['axis'] ?? ''] ?? 'scaleX';
     start(el, from(el, el.dataset['bar'] ?? '', to), to, (v) => { el.style.transform = `${scale}(${v})`; });
   });
   if (!moves.length) return;

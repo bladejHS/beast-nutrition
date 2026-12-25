@@ -3,7 +3,7 @@
    until that evening, when the user asked for purple. Cormorant Garamond writes the names and the big numbers, Geist everything that is read or tapped. Lists are dishes with a dotted leader up to their number;
    sections stand on space, not in boxes, and a plate holds only what opens, acts or is filled in. Violet is what you
    press. Rose, wheat and olive are protein, carbs and fat, blue is water, and no colour means two things.
-   The day's calories are a liquid: its level is what is left (screens/glass.ts). Screens are in screens.css. */
+   The day's calories are a liquid: its level is what is left (screens/liquid.ts). Screens are in screens.css. */
 
 @font-face { font-family: 'Cormorant'; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-500.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant'; font-weight: 600; font-display: swap; src: url('/fonts/cormorant-600.woff2') format('woff2'); }
@@ -108,7 +108,6 @@ button.row:active { background: var(--film); }
 .lead { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--film); color: var(--ivory); transition: scale .4s var(--spring); }
 .lead > svg { width: 22px; height: 22px; }
 .lead > .lvl { height: 17px; }
-.lead > .cup { width: 18px; height: 22px; }
 :is(button.row, summary):active > .lead { scale: .9; transition-duration: .12s; }
 /* reached, a plate sets its rounds down one after the other */
 .wait.list:not(.seen) .lead { opacity: 0; }
@@ -167,7 +166,7 @@ details.card + details.card::before { content: ''; position: absolute; z-index: 
 :is(details, .sh, .plate, .knot) details.sub { background: var(--film); box-shadow: none; }
 :is(details, .sh, .plate, .knot) .folds > details.sub { background: none; }
 :is(details, .sh, .plate) .folds, .sh .list, details .list { background: var(--film); box-shadow: none; }
-.sub > * + h3, .hint + h3, .line + h3 { margin-top: 28px; }
+.sub > * + h3, .hint + h3, .line + h3, .list + h3 { margin-top: 28px; }
 details.sub > p { color: var(--dust); }
 
 /* ---- buttons ---- */
@@ -269,10 +268,13 @@ input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .cols-p > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
 .cols-p b { font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; }
 .cols-p .no { color: var(--ash); }
-.cols-p u { display: block; width: min(24px, 70%); border-radius: 4px 4px 0 0; background: var(--ivory); transform-origin: bottom; transition: transform .8s var(--out); }
+.cols-p u { flex: none; width: min(24px, 70%); border-radius: 4px 4px 0 0; background: var(--ivory); transform-origin: bottom; transition: transform .8s var(--out); }
 .cols-p > div:nth-of-type(n) u { transition-delay: calc(var(--k, 0) * 45ms); }
 .cols-p > :nth-of-type(2) { --k: 1; } .cols-p > :nth-of-type(3) { --k: 2; } .cols-p > :nth-of-type(4) { --k: 3; } .cols-p > :nth-of-type(5) { --k: 4; } .cols-p > :nth-of-type(6) { --k: 5; } .cols-p > :nth-of-type(7) { --k: 6; }
 .cols .ref { position: absolute; z-index: 1; left: 0; right: 0; border-top: 1.5px dashed var(--violet-2); }
+.cols.low .cols-p { height: 124px; }
+.cols.low .ref small { right: auto; padding: 0 6px 0 0; }
+.cols.carb u, .cols-p > .on u { background: var(--c); }
 .cols .ref small { position: absolute; right: 0; bottom: 3px; padding-left: 6px; background: var(--bg); color: var(--dust); font-size: 13px; }
 .cols-x { margin-top: 8px; }
 .cols-x small { text-align: center; color: var(--dust); font-size: 13px; }

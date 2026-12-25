@@ -2,7 +2,7 @@
    the sea. The meals float on it at their hours, and the sun, or the moon, stands where the day has got to. */
 import { esc, nowMinutes } from '../app.ts';
 import { dayLine, depths, hoursShown, lightAt, nightAt, rgb, sunHeight, sunHours, type Rgb } from '../logic/horizon.ts';
-import { glassHtml } from './glass.ts';
+import { liquidHtml } from './liquid.ts';
 
 /** A meal on the line of the day; `i` is its place in the day's list. */
 export interface Bead { i: number; time: string; title: string; state: 'eaten' | 'next' | 'later' }
@@ -41,5 +41,5 @@ export function horizon(date: string, meals: Bead[], level: number, live: boolea
     const place = `class="bead ${m.state}" data-ride="${(at[k] ?? 0.5).toFixed(4)}"`;
     return live ? `<button ${place} data-az="mopen" data-m="${m.i}" aria-label="${esc(name)}">${inner}</button>` : `<span ${place}>${inner}</span>`;
   };
-  return { light, scene: glassHtml('home', level, 'sky', { behind: stars + disc, over: glints }), beads: meals.map(bead).join('') };
+  return { light, scene: liquidHtml('home', level, 'sky', { behind: stars + disc, over: glints }), beads: meals.map(bead).join('') };
 }

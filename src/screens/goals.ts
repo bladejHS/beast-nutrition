@@ -9,7 +9,7 @@ import { dayMeals, totals } from '../logic/store.ts';
 import { BAND, inBand, isTrack, rulesFor, type Track } from '../logic/target.ts';
 import { haptic, still } from './motion.ts';
 import { ic, type IconName } from './icons.ts';
-import { orb, sect } from './parts.ts';
+import { ring, sect } from './parts.ts';
 import { loadPantry, pantry } from './state.ts';
 
 /** The shelf of each food by its name; built once, when the food base is in. */
@@ -30,11 +30,11 @@ export const fishDaysOf = (d: string): number => week(d).filter((x) => x <= d &&
 export const okRun = (): number => runOf(ctx.today(), (d) => marks(d).ok === true);
 
 interface Goal { key: string; icon: IconName; f: number; done: boolean; name: string; now: string; title: string; sub: string; act?: string }
-/** The goal whose line is open under the four glasses; null: the first one still open, one that takes a tap if there is. */
+/** The goal whose line is open under the four rings; null: the first one still open, one that takes a tap if there is. */
 let goalSeen: string | null = null;
 
-/** The goals of the day as four round glasses, counted from the journal; portions and fish eaten without being written
- *  down take one tap, on the line under them. */
+/** The goals of the day as four rings, counted from the journal; portions and fish eaten without being written down take
+ *  one tap, on the line under them. */
 export function goalsCard(d: string, t: DayTarget): string {
   const s = ctx.get();
   const today = ctx.today();
@@ -57,19 +57,19 @@ export function goalsCard(d: string, t: DayTarget): string {
   const done = rows.filter((r) => r.done).length, open = rows.filter((r) => !r.done);
   const seen = rows.find((r) => r.key === goalSeen) ?? open.find((r) => r.act) ?? open[0] ?? rows[0];
   return `<section class="four">${sect('Ce depinde de tine', `${done} din ${rows.length}`)}
-    <div class="fr-r">${rows.map((r) => `<button class="${r === seen ? 'on' : ''}${r.done ? ' done' : ''}" aria-pressed="${r === seen}" data-pg="see" data-v="${r.key}" aria-label="${r.title}: ${esc(r.sub)}">${orb(`pg-${r.key}`, r.f, r.done, r.done ? '' : ic(r.icon))}<b>${r.name}</b><small>${r.now}</small></button>`).join('')}</div>
-    ${seen ? `<div class="fr-l"><p><b>${seen.title}</b><small>${seen.sub}</small></p>${seen.act ? `<span class="fr-a">${seen.act}</span>` : ''}</div>` : ''}</section>`;
+    <div class="fr-r">${rows.map((r) => `<button class="${r === seen ? 'on' : ''}${r.done ? ' done' : ''}" aria-pressed="${r === seen}" data-pg="see" data-v="${r.key}" aria-label="${r.title}: ${esc(r.sub)}">${ring(`pg-${r.key}`, r.f, r.done, r.done ? '' : ic(r.icon))}<b>${r.name}</b><small>${r.now}</small></button>`).join('')}</div>
+    ${seen ? `<div class="fr-l" style="--at:${rows.indexOf(seen)};--of:${rows.length}"><p><b>${seen.title}</b><small>${seen.sub}</small></p>${seen.act ? `<span class="fr-a">${seen.act}</span>` : ''}</div>` : ''}</section>`;
 }
 
-/** Another glass is open: its ring closes in around it and its line comes from its side. */
+/** Another goal is open: the point of the plate slides under its ring and its line comes from its side. */
 function openGoal(key: string) {
-  const at = (sel: string) => [...document.querySelectorAll('.fr-r > button')].findIndex((x) => x.matches(sel));
-  const was = at('.on');
+  const at = () => { const el = document.querySelector<HTMLElement>('.fr-r > .on'); return el ? el.offsetLeft : 0; };
+  const was = at();
   goalSeen = key;
   ctx.render();
-  const now = at('.on');
+  const now = at();
   if (still() || was === now) return;
-  document.querySelector('.fr-r .on .orb')?.animate([{ boxShadow: '0 0 0 9px transparent, 0 0 0 10px transparent' }, {}], { duration: 320, easing: 'ease-out' });
+  document.querySelector('.fr-l')?.animate([{ translate: `${was - now}px 0` }, { translate: '0 0' }], { duration: 420, easing: 'cubic-bezier(.16, 1, .3, 1)', pseudoElement: '::before' });
   document.querySelectorAll('.fr-l > *').forEach((x) => x.animate([{ opacity: 0, transform: `translateX(${now > was ? 14 : -14}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.16, 1, .3, 1)' }));
 }
 

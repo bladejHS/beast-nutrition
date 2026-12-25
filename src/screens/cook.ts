@@ -1,13 +1,15 @@
 /* The Cookbook tab (2026-11-15, the user: "un tab care să se numească Cookbook", the recipes of the two books with
    their preparation and macros, each once, and a button that adds the meal to Azi so it counts in the macros). */
 import { foodArt } from './foodart.ts';
-import { afterRender, ctx, esc, n0, n1, nb } from '../app.ts';
+import { afterRender, ctx, de, esc, n0, n1, nb, nowTime, parseNum } from '../app.ts';
 import { COOK_CAT, RECIPES, type CookCat, type Recipe } from '../data/cookbook.ts';
 import { portionOf, shareLabel, suggest } from '../logic/cook.ts';
+import { dayBase, onClock } from '../logic/shift.ts';
 import { dayMeals, MEALS, totals } from '../logic/store.ts';
 import { amountBox, back, brings, dish, pcg, sect } from './parts.ts';
 import { ic } from './icons.ts';
 import { slideThumbs } from './motion.ts';
+import { slotName } from './fuel.ts';
 import { dayFuel, mealSlots } from './state.ts';
 
 type Cat = CookCat | 'all';
@@ -83,15 +85,13 @@ let slot = 0;
 /** The meal slots Azi shows today, so the recipe lands where the user expects it. */
 function slotsToday() {
   const n = Math.max(1, Math.min(MEALS.length, mealSlots(ctx.today()).times.length || 4));
-  return MEALS.slice(0, n);
+  return MEALS.slice(0, n).map((_, i) => slotName(ctx.today(), i));
 }
 
+/** The last meal whose time has come; on a night shift the clock of the day starts with its first meal. */
 function nowSlot() {
-  const times = mealSlots(ctx.today()).times;
-  const now = new Date(), hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  let at = 0;
-  times.forEach((t, i) => { if (t && t <= hm) at = i; });
-  return Math.min(at, slotsToday().length - 1);
+  const { times } = mealSlots(ctx.today()), base = dayBase(times[0] ?? '08:00'), now = onClock(nowTime(), base);
+  return Math.min(times.reduce((at, t, i) => (onClock(t, base) <= now ? i : at), 0), slotsToday().length - 1);
 }
 
 function preview(r: Recipe) {
@@ -105,7 +105,7 @@ function preview(r: Recipe) {
 function amountHtml(r: Recipe) {
   if (r.pieces > 1) {
     const n = Math.round(share * r.pieces * 100) / 100;
-    return amountBox({ less: 'data-cstep="-1"', more: 'data-cstep="1"', input: `id="cn" value="${String(n).replace('.', ',')}"`, label: '<span class="sr">Bucăți</span>', unit: `<span class="unit">din ${r.pieces} bucăți</span>` });
+    return amountBox({ less: 'data-cstep="-1"', more: 'data-cstep="1"', input: `id="cn" value="${String(n).replace('.', ',')}"`, label: '<span class="sr">Bucăți</span>', unit: `<span class="unit">din ${r.pieces} ${de(r.pieces)}bucăți</span>` });
   }
   const opts: [string, number][] = [['¼', 0.25], ['⅓', 1 / 3], ['½', 0.5], ['¾', 0.75], ['Toată', 1]];
   return `<div class="seg">${opts.map(([l, v]) => `<button data-cshare="${v}" class="${Math.abs(v - share) < 0.01 ? 'on' : ''}" aria-pressed="${Math.abs(v - share) < 0.01}">${l}</button>`).join('')}</div>`;
@@ -129,7 +129,7 @@ function paintBox(first = false) {
   slideThumbs(box, first);
   const input = box.querySelector<HTMLInputElement>('#cn'), out = box.querySelector<HTMLElement>('#cpv');
   input?.addEventListener('input', () => {
-    const v = Number(input.value.replace(',', '.'));
+    const v = parseNum(input.value);
     if (v > 0 && out) { share = Math.min(r.pieces * 4, v) / r.pieces; out.innerHTML = preview(r); afterRender(out, false); }
   });
 }
@@ -139,7 +139,7 @@ function recipeSheet(r: Recipe) {
   ctx.open(`<div class="rec-h">${foodArt(r.name, r.ing, 'big')}<h2>${esc(r.name)}</h2>
     <p class="hint">${COOK_CAT[r.cat]}, din Cookbook ${r.book} de Nicolas Aesthetics${r.est ? ', cu macronutrienți estimați' : ''}</p></div>
     <div class="mac4">${num(r.kcal, 'kcal')}${num(r.p, 'proteine')}${num(r.c, 'carbo')}${num(r.f, 'grăsimi')}</div>
-    <p class="hint">${r.pieces > 1 ? `Toată rețeta, ${r.pieces} bucăți. O bucată are ${nb(n0(r.kcal / r.pieces), 'kcal')} și ${nb(n1(r.p / r.pieces), 'g')} proteine.` : 'Pentru toată rețeta, în grame.'}</p>
+    <p class="hint">${r.pieces > 1 ? `Toată rețeta, ${r.pieces} ${de(r.pieces)}bucăți. O bucată are ${nb(n0(r.kcal / r.pieces), 'kcal')} și ${nb(n1(r.p / r.pieces), 'g')} proteine.` : 'Pentru toată rețeta, în grame.'} Fibrele nu sunt scrise în carte, așa că nu intră în totalul zilei.</p>
     <h3>Ingrediente</h3><ul class="plain">${r.ing.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
     <h3>Cum se face</h3><ol class="steps">${r.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
     <h3>Cât ai mâncat din ea</h3>
@@ -156,7 +156,7 @@ function addToday(r: Recipe) {
   days[slot]?.push(e);
   s.days[d] = days;
   ctx.commit(); ctx.close(); ctx.render();
-  ctx.toast(`${r.name} adăugat la ${MEALS[slot]}, ${n0(e.kcal)} kcal.`, () => { if (before) s.days[d] = before; else delete s.days[d]; ctx.commit(); ctx.render(); });
+  ctx.toast(`${r.name} adăugat la ${slotName(d, slot).toLowerCase()}, ${n0(e.kcal)} kcal.`, () => { if (before) s.days[d] = before; else delete s.days[d]; ctx.commit(); ctx.render(); });
 }
 
 function refreshList() {

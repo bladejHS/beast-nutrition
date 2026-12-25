@@ -3,7 +3,7 @@
    in the photo on top (heroes.ts), so the views start with what the photo does not say. */
 import { photosBind, photosCard } from './photos.ts';
 import { transformCard } from './show.ts';
-import { ctx, n0, n1, nb, parseNum } from '../app.ts';
+import { ctx, n0, n1, nb, parseAmount, parseNum, signed } from '../app.ts';
 import { addDays, finishedWeeks, mondayOf, type CheckIn, type ScoreKey } from '../logic/review.ts';
 import { trendAlpha, trendChange, weightTrend, type TrendPoint } from '../logic/trend.ts';
 import { fatMass, type Measure } from '../logic/wellness.ts';
@@ -39,7 +39,6 @@ export function bodyView(v: View): void { view = v; }
 /** A check-in describes the last days: from Monday to Wednesday it still belongs to the week that just ended. */
 export const checkinWeek = (today: string) => mondayOf(addDays(today, -3));
 
-const signed = (v: number, digits = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('ro-RO', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 const line = (label: string, value: string) => `<div class="line"><span>${label}</span><b>${value}</b></div>`;
 
 /** The goal's road as a function of the date, for the chart: from the day it was set to the deadline, then the goal. */
@@ -170,13 +169,16 @@ function overviewCard(points: TrendPoint[]) {
 
 function measuresCard(points: TrendPoint[]) {
   const s = ctx.get();
-  const last = [...s.measures].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
-  const now = points.at(-1);
-  const est = now && last?.bf != null ? fatMass(now.trend, last.bf) : null;
+  const all = [...s.measures].sort((a, b) => a.date.localeCompare(b.date)), mine = all.find((m) => m.date === ctx.today());
+  /** The newest value of one measure: each is taken on its own days. */
+  const last = (k: (typeof FIELDS)[number][0]) => all.filter((m) => m[k] != null).at(-1)?.[k];
+  const now = points.at(-1), bf = last('bf');
+  const est = now && bf != null ? fatMass(now.trend, bf) : null;
   return `${sect('Circumferințe')}<section class="measures">${measureChart()}</section>
   <details class="card"><summary><b>Notează măsurătorile</b></summary>
-    ${est && last?.bf != null ? `<p class="hint">Estimare, nu măsurătoare: ${nb(n1(est.fat), 'kg')} grăsime și ${nb(n1(est.lean), 'kg')} masă slabă, din grăsimea de ${n1(last.bf)}% notată.</p>` : ''}
-    <form id="mf2"><div class="grid2">${FIELDS.map(([k, l]) => { const v = last?.[k]; return `<label class="field">${l}<input name="${k}" type="text" inputmode="decimal" value="${v != null ? n1(v) : ''}" autocomplete="off"></label>`; }).join('')}</div>
+    ${est && bf != null ? `<p class="hint">Estimare, nu măsurătoare: ${nb(n1(est.fat), 'kg')} grăsime și ${nb(n1(est.lean), 'kg')} masă slabă, din grăsimea de ${n1(bf)}% notată.</p>` : ''}
+    <form id="mf2"><div class="grid2">${FIELDS.map(([k, l]) => { const v = mine?.[k], old = last(k); return `<label class="field">${l}<input name="${k}" type="text" inputmode="decimal" value="${v != null ? n1(v) : ''}"${old != null ? ` placeholder="ultima, ${n1(old)}"` : ''} autocomplete="off"></label>`; }).join('')}</div>
+    <p class="hint">Scrii doar ce ai măsurat azi. Grăsimea de aici e pentru grafic; planul o ia din ghidul din Planul meu.</p>
     <button class="primary wide">Salvează măsurătorile</button></form></details>`;
 }
 
@@ -218,10 +220,12 @@ export function bodyBind() {
     const d = new FormData(ci);
     const c: CheckIn = { ...s.checkins[week] };
     const adherence = parseNum(d.get('adherence')), waist = parseNum(d.get('waist')), hips = parseNum(d.get('hips'));
+    const typed = (v: number) => !Number.isNaN(v), girth = (v: number) => v >= 40 && v <= 250;
+    if ((typed(waist) && !girth(waist)) || (typed(hips) && !girth(hips))) { ctx.toast('Verifică talia și șoldurile: se scriu în centimetri.'); return; }
     if (adherence > 0) c.adherence = adherence;
     if (waist > 0) c.waist = waist; else delete c.waist;
     if (hips > 0) c.hips = hips; else delete c.hips;
-    const sleepH = parseNum(d.get('sleepH')), steps = Math.round(parseNum(d.get('steps')));
+    const sleepH = parseNum(d.get('sleepH')), steps = Math.round(parseAmount(d.get('steps')));
     if (sleepH > 0 && sleepH < 16) c.sleepH = sleepH; else delete c.sleepH;
     if (steps > 0 && steps < 100000) c.steps = steps; else delete c.steps;
     if (d.get('period') === 'on') c.period = true; else delete c.period;
@@ -229,15 +233,22 @@ export function bodyBind() {
     s.checkins[week] = c;
     ctx.commit();
     // the check-in can be what turns a stall into a decision, or a cut into a wait
-    if (!planAuto(true)) { ctx.render(); ctx.toast('Check-in salvat.'); }
+    if (!planAuto('data')) { ctx.render(); ctx.toast('Check-in salvat.'); }
   });
   const form = document.querySelector<HTMLFormElement>('#mf2');
   form?.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const d = new FormData(form);
     const today = ctx.today();
-    const m: Measure = { date: today };
-    for (const [k] of FIELDS) { const v = parseNum(d.get(k)); if (v > 0) m[k] = v; }
+    // what was measured earlier today and is not in this form stays
+    const m: Measure = { ...s.measures.find((x) => x.date === today), date: today };
+    for (const [k, label] of FIELDS) {
+      const text = String(d.get(k) ?? '').trim(), v = parseNum(text), [lo, hi] = k === 'bf' ? [3, 70] : [10, 250];
+      if (!text) { delete m[k]; continue; }
+      if (!(v >= lo && v <= hi)) { ctx.toast(`Verifică numărul de la „${label}”.`); return; }
+      m[k] = v;
+    }
+    if (!FIELDS.some(([k]) => m[k] != null)) { ctx.toast('Scrie cel puțin o măsură.'); return; }
     s.measures = [...s.measures.filter((x) => x.date !== today), m];
     s.checkins[week] = { ...s.checkins[week], ...(m.hips != null ? { hips: m.hips } : {}), ...(m.bf != null ? { bf: m.bf } : {}) };
     ctx.commit(); ctx.render(); ctx.toast('Măsurători salvate.');

@@ -1,6 +1,6 @@
 /* "La tine": the user's own numbers next to the section of the book they come from, by chapter and section. Plain
    text, one line each; nothing when a section has no number of its own. */
-import { ctx, de, n0, n1 } from '../app.ts';
+import { ctx, de, n0, n1, signed } from '../app.ts';
 import { estimateBf } from '../logic/auto.ts';
 import { ABS, burnSplit, weightAtBf } from '../logic/bodynumbers.ts';
 import { activityFactor, bmrMifflin, fiberFor, GAIN, kcalFloor, planName, predictedMaintenance, refeedKcal, type Plan, type Profile } from '../logic/calc.ts';
@@ -66,7 +66,7 @@ const LINES: Record<string, (x: Me) => string[]> = {
   ],
   '14.6': (x) => {
     const d = dataSeen();
-    return d.maintenance ? [`Din ce ai notat și din cântar, menținerea ta e ${kcal(d.maintenance)}. Planul folosește ${kcal(x.plan.maintenance)}.`] : [`Măsurarea pornește la 3 săptămâni încheiate cu cântăriri și 14 zile de mâncare notată. Ai ${d.weeks} și ${d.days}.`];
+    return d.odd != null ? [`Din ce ai notat ar ieși ${kcal(d.odd)}, ceea ce nu se poate: în jurnal lipsesc mese sau sunt cantități greșite. Planul folosește ${kcal(x.plan.maintenance)}.`] : d.maintenance ? [`Din ce ai notat și din cântar, menținerea ta e ${kcal(d.maintenance)}. Planul folosește ${kcal(x.plan.maintenance)}.`] : [`Măsurarea pornește la 3 săptămâni încheiate cu cântăriri și 14 zile de mâncare notată. Ai ${d.weeks} și ${d.days}.`];
   },
   '14.7': directions,
   '14.8': (x) => {
@@ -99,10 +99,10 @@ const LINES: Record<string, (x: Me) => string[]> = {
     const rate = weeklyChange(finishedWeeks(ctx.get().weights, x.today));
     const g = x.plan.gain ? GAIN[x.plan.gain].month : null;
     const want = x.plan.phase === 'cut' ? `La tine, 0,5–1% înseamnă ${num(x.kg * 0.005)}–${num(x.kg * 0.01)} kg pe săptămână.` : g ? `La tine, ${num(g[0])}–${num(g[1])}% înseamnă ${num((x.kg * g[0]) / 100)}–${num((x.kg * g[1]) / 100)} kg pe lună.` : 'Greutatea ar trebui să stea pe loc.';
-    return [want, ...(rate == null ? [] : [`Ultimele săptămâni încheiate: ${rate > 0 ? '+' : '−'}${num(Math.abs(rate), 2)}% pe săptămână.`])];
+    return [want, ...(rate == null ? [] : [`Ultimele săptămâni încheiate: ${signed(rate, 2)}% pe săptămână.`])];
   },
   '3.9': () => { const v = scenarioNow(); return v.scenario ? [`Scenariul tău acum: ${v.scenario.n}, ${v.scenario.title.toLowerCase()}.`] : ['Scenariul tău apare după două săptămâni de cântăriri și un check-in cu forța notată.']; },
-  '3.10': () => { const c = Object.entries(ctx.get().checkins).sort(([a], [b]) => a.localeCompare(b)).flatMap(([, v]) => (v.waist ? [v.waist] : [])); const now = c.at(-1), before = c.at(-2); return now == null ? [] : [`Talia ta: ${num(now)} cm${before == null ? '' : `, ${now <= before ? '−' : '+'}${num(Math.abs(now - before))} cm față de măsurarea dinainte`}.`]; },
+  '3.10': () => { const c = Object.entries(ctx.get().checkins).sort(([a], [b]) => a.localeCompare(b)).flatMap(([, v]) => (v.waist ? [v.waist] : [])); const now = c.at(-1), before = c.at(-2); return now == null ? [] : [`Talia ta: ${num(now)} cm${before == null ? '' : now === before ? ', la fel ca la măsurarea dinainte' : `, ${signed(now - before)} cm față de măsurarea dinainte`}.`]; },
   '3.11': (x) => { const t = trendNow(); return t == null ? [] : [`Cântarul zice ${num(x.kg)} kg, tendința ${num(t)} kg. Pe a doua se bazează aplicația.`]; },
   '3.17': range,
   '5.14': (x) => {

@@ -90,13 +90,13 @@ test('a meal made smaller goes back to exactly what was planned, unless the user
   const before = make(8), open = (m: Meal) => !m.done, small = lighten(before, 300, db, open);
   const light: Light = Object.fromEntries(small.map((m, i) => [m.id, { from: at(before, i).items, to: m.items }]));
   assert.ok(small.every((m) => isLight(m, light)));
-  assert.deepEqual(asPlanned(small, light, open), before);
-  assert.deepEqual(asPlanned(JSON.parse(JSON.stringify(small)), JSON.parse(JSON.stringify(light)), open), before, 'also after it was saved');
+  assert.deepEqual(asPlanned(small, light, open, db), before);
+  assert.deepEqual(asPlanned(JSON.parse(JSON.stringify(small)), JSON.parse(JSON.stringify(light)), open, db), before, 'also after it was saved');
   const mine = small.map((m, i) => (i === 1 ? { ...m, items: m.items.slice(1), keep: true } : m));
   assert.equal(isLight(at(mine, 1), light), false);
-  assert.deepEqual(at(asPlanned(mine, light, open), 1), at(mine, 1));
+  assert.deepEqual(at(asPlanned(mine, light, open, db), 1), at(mine, 1));
   const eaten = small.map((m, i) => (i === 0 ? { ...m, done: true } : m));
-  assert.deepEqual(at(asPlanned(eaten, light, open), 0), at(eaten, 0), 'a smaller meal that was eaten stays what it was');
+  assert.deepEqual(at(asPlanned(eaten, light, open, db), 0), at(eaten, 0), 'a smaller meal that was eaten stays what it was');
 });
 
 test('a started day follows its target as far as its dishes let it', () => {

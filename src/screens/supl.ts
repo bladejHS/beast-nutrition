@@ -17,16 +17,27 @@ let view: View = 'stack';
 /** The view the tab opens on, for the links that lead here from the book. */
 export function suplView(v: View): void { view = v; }
 
+/** Until 2026-12-26 the ticks lived here, for one day, out of the backup and of the weekly report. */
 const TICKS = 'nutrix:supl-ticks';
-function ticks(today: string): Set<string> {
+function oldTicks(today: string): string[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(TICKS) ?? 'null');
-    if (raw && typeof raw === 'object' && 'date' in raw && 'ids' in raw && raw.date === today && Array.isArray(raw.ids)) return new Set(raw.ids.filter((x): x is string => typeof x === 'string'));
+    if (raw && typeof raw === 'object' && 'date' in raw && 'ids' in raw && raw.date === today && Array.isArray(raw.ids)) return raw.ids.filter((x): x is string => typeof x === 'string');
   } catch { /* a broken entry is an empty day */ }
-  return new Set();
+  return [];
 }
-function saveTicks(today: string, ids: Set<string>) {
-  try { localStorage.setItem(TICKS, JSON.stringify({ date: today, ids: [...ids] })); } catch { /* storage full: the tick lives until reload */ }
+/** The same things on the user's own list (Setări): a tick on either counts on both. */
+const SAME: Record<string, RegExp> = { creatine: /creatin/i, caffeine: /cafein|caffein/i, whey: /\bzer\b|whey|pudr[ăa] prote|prote[a-zăîâ]* (din )?(pudr|zer)/i };
+const own = (id: string) => ctx.get().supps.filter((x) => SAME[id]?.test(`${x.ingredient} ${x.product}`)).map((x) => x.id);
+function ticks(today: string): Set<string> {
+  const log = [...(ctx.get().suppLog[today] ?? []), ...oldTicks(today)];
+  return new Set(STACK_IDS.filter((id) => log.includes(id) || own(id).some((x) => log.includes(x))));
+}
+function saveTick(today: string, id: string, on: boolean) {
+  const s = ctx.get(), both = [id, ...own(id)], log = [...(s.suppLog[today] ?? []), ...oldTicks(today)].filter((x) => !both.includes(x));
+  s.suppLog[today] = on ? [...log, ...both] : log;
+  try { localStorage.removeItem(TICKS); } catch { /* storage blocked */ }
+  ctx.commit();
 }
 
 const STACK_IDS = ['creatine', 'caffeine', 'whey'];
@@ -96,9 +107,10 @@ export function suplAction(el: HTMLElement): boolean {
   if (v) { view = v; ctx.render(); return true; }
   if (d['spTick']) {
     const today = ctx.today();
-    const t = ticks(today);
-    if (t.has(d['spTick'])) { t.delete(d['spTick']); haptic('light'); } else { t.add(d['spTick']); justTaken = d['spTick']; haptic('success'); }
-    saveTicks(today, t);
+    const id = d['spTick'], on = !ticks(today).has(id);
+    if (on) justTaken = id;
+    haptic(on ? 'success' : 'light');
+    saveTick(today, id, on);
     ctx.render();
     justTaken = '';
     return true;

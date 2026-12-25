@@ -18,8 +18,8 @@ function read(): Saved | null {
 export const savedPack = (): BookPack | null => read()?.pack ?? null;
 
 async function download(url: string): Promise<{ file: ArrayBuffer; hash: string }> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Pachetul cărții nu s-a descărcat. Încearcă din nou cu internet.');
+  const res = await fetch(url).catch(() => null);
+  if (!res?.ok) throw new Error('Pachetul cărții nu s-a descărcat. Încearcă din nou cu internet.');
   const file = await res.arrayBuffer();
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', file));
   return { file, hash: [...digest].map((b) => b.toString(16).padStart(2, '0')).join('') };

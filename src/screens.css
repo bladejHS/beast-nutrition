@@ -1023,7 +1023,7 @@ details.phase > summary small { flex-basis: 100%; }
 .phases li:not(.now) { color: var(--ash); }
 .phases li:not(.now) .d1 { stroke: var(--line-2); }
 .phases .past .d1 { stroke: var(--plum); }
-.wd { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; }
+.wd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
 .wd button { display: grid; place-items: center; justify-self: center; width: 44px; max-width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: var(--film-2); color: var(--dust); font: 400 15px var(--sans); transition: background-color .22s var(--out), color .22s var(--out), transform .15s var(--out); }
 .wd .on { background: var(--violet); color: var(--ivory); font-weight: 500; }
 .wd button:active { transform: scale(.94); }

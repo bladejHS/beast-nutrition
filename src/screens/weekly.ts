@@ -8,13 +8,13 @@
    - the phase: out of the deficit at the goal or before the selection, a 4-week stop at maintenance when the deficit
      reaches the floor, and back into it after. */
 import { ctx, dayLong, esc, n0 } from '../app.ts';
-import { buildPlan, isBreakWeek, kcalFloor, MAX_RATE, shiftCarbsFat, surplusOf, type Phase, type Plan } from '../logic/calc.ts';
-import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Review, type Week } from '../logic/review.ts';
+import { bmrMifflin, buildPlan, isBreakWeek, kcalFloor, MAX_RATE, shiftCarbsFat, stepped, surplusOf, weekday, type Phase, type Plan } from '../logic/calc.ts';
+import { addDays, believable, commas, finishedWeeks, maintenanceFromData, mondayOf, review, type Review, type Week } from '../logic/review.ts';
 import { AUTO_BREAKS, autoRate, autoRefeeds, estimateBf, HOLD_WEEKS, leanEnough, wornDown } from '../logic/auto.ts';
-import { goalView, paceCap } from '../logic/goal.ts';
+import { afterSelection, goalView, paceCap } from '../logic/goal.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { dayMeals, totals } from '../logic/store.ts';
-import { dayFuel, freshFuel, latestKg } from './state.ts';
+import { dayFuel, freshFuel, latestKg, syncFuel } from './state.ts';
 import { FREE_MEAL_KCAL } from '../logic/evidence.ts';
 import { checkinWeek } from './body.ts';
 import { currentPace } from './extra.ts';
@@ -23,20 +23,33 @@ import { foldRow } from './parts.ts';
 /** What the measuring needs: whole weeks with weigh-ins, and days with the food written down. */
 export const DATA_WEEKS = 3, DATA_DAYS = 14;
 
+/** What was eaten on a day, when the day was written down whole. Under half of its target it was not, unless it was a
+ *  fasting day: counted, it would read as a day of eating little, and the maintenance would come out too low. */
+function eatenOn(d: string): number | null {
+  const s = ctx.get(), kcal = totals(dayMeals(s, d)).kcal, f24 = s.fast.f24;
+  const fasting = !!f24 && f24.since <= d && f24.days.includes(weekday(d));
+  return kcal > 0 && (fasting || kcal >= dayFuel(d).kcal / 2) ? kcal : null;
+}
+
+/** `odd`: the number the data gives, when it cannot be right: food is missing from the journal. */
+export interface Seen { weeks: number; days: number; maintenance: number | null; odd: number | null }
+
 /** Maintenance from what was eaten and what the scale did, over the last finished weeks, and how much data there is. */
-export function dataSeen(): { weeks: number; days: number; maintenance: number | null } {
+export function dataSeen(): Seen {
   const s = ctx.get();
   const weeks = finishedWeeks(s.weights, ctx.today()).slice(-5);
   const first = weeks[0], last = weeks.at(-1);
-  if (!s.profile || !first || !last) return { weeks: 0, days: 0, maintenance: null };
+  if (!s.profile || !s.plan || !first || !last) return { weeks: 0, days: 0, maintenance: null, odd: null };
   const span = (Date.parse(last.start) - Date.parse(first.start)) / (7 * 864e5);
   let sum = 0, days = 0;
   for (let i = 0; i < span * 7 + 7; i++) {
-    const k = totals(dayMeals(s, addDays(first.start, i))).kcal;
-    if (k > 0) { sum += k; days++; }
+    const k = eatenOn(addDays(first.start, i));
+    if (k != null) { sum += k; days++; }
   }
-  const ready = weeks.length >= DATA_WEEKS && span > 0 && days >= DATA_DAYS;
-  return { weeks: weeks.length, days, maintenance: ready ? maintenanceFromData(sum / days, (first.avg - last.avg) / span) : null };
+  const seen = { weeks: weeks.length, days, maintenance: null, odd: null };
+  if (weeks.length < DATA_WEEKS || !(span > 0) || days < DATA_DAYS) return seen;
+  const found = maintenanceFromData(sum / days, (first.avg - last.avg) / span);
+  return believable(found, bmrMifflin({ ...s.profile, weightKg: last.avg })) ? { ...seen, maintenance: found } : { ...seen, odd: found };
 }
 
 export const dataMaintenance = (): number | null => dataSeen().maintenance;
@@ -55,12 +68,12 @@ export function weeklyReview(): Review | null {
 
 /** By week, how far over the target the noted days were, %. A week with fewer than four of them says nothing. */
 function overTarget(weeks: Week[]): Record<string, number> {
-  const s = ctx.get(), out: Record<string, number> = {};
+  const out: Record<string, number> = {};
   for (const w of weeks.slice(-4)) {
     let eaten = 0, asked = 0, days = 0;
     for (let i = 0; i < 7; i++) {
-      const d = addDays(w.start, i), kcal = totals(dayMeals(s, d)).kcal;
-      if (kcal > 0) { eaten += kcal; asked += dayFuel(d).kcal; days++; }
+      const d = addDays(w.start, i), kcal = eatenOn(d);
+      if (kcal != null) { eaten += kcal; asked += dayFuel(d).kcal; days++; }
     }
     if (days >= 4 && asked > 0) out[w.start] = (eaten / asked - 1) * 100;
   }
@@ -78,15 +91,22 @@ function wantedRate(plan: Plan, kg: number): number {
   return Math.min(paceCap(s.goal ?? { kg: 0, by: '', from: 0 }, MAX_RATE), autoRate(s.profile!.sex, bf));
 }
 
+/** Why the plan is looked at: the first time in a day, new data (a weighing, a check-in, the cloud), or because the user
+ *  asked with a goal or a setting. Only the last goes over a change the user has taken back this week. */
+type Cause = 'day' | 'data' | 'asked';
 let ranFor = '';
 
-/** Runs at most once a day (or again when `force`, after a check-in). True when it changed the plan and rendered. */
-export function planAuto(force = false): boolean {
+/** Looks at the plan and changes what the rules above ask for. True when it changed the plan and rendered. */
+export function planAuto(cause: Cause = 'day'): boolean {
   const s = ctx.get();
   const today = ctx.today();
-  if (!s.plan || !s.profile || (!force && ranFor === today)) return false;
+  if (!s.plan || !s.profile || (cause === 'day' && ranFor === today)) return false;
   ranFor = today;
-  const before = { plan: structuredClone(s.plan), goal: s.goal ? { ...s.goal } : null };
+  // the days gone by keep the targets of the plan they were lived on: they are saved before it changes
+  freshFuel(); syncFuel();
+  if (cause === 'asked') delete s.plan.undone;
+  if (s.plan.undone === mondayOf(today)) return false;
+  const before = { plan: structuredClone(s.plan), goal: s.goal ? { ...s.goal } : null, profile: s.profile };
   const kg = latestKg();
   // the body fat follows the weight: a plan rebuilt on the starting percentage would count the lean mass too low
   const profile = { ...s.profile, weightKg: kg, bf: s.plan.origin ? estimateBf(s.plan.origin, kg) : s.profile.bf };
@@ -104,13 +124,14 @@ export function planAuto(force = false): boolean {
   const v = s.goal ? goalView(s.goal, weightTrend(s.weights, trendAlpha(s.plan.phase)), s.plan.phase, today) : null;
   if (s.plan.phase === 'cut' && v && (v.state === 'reached' || v.state === 'stop')) {
     if (s.goal) s.goal.hold = Math.round(trend * 10) / 10;
-    rebuild('maintain');
-    done.push(v.state === 'reached' ? 'ai ajuns la țintă, treci la menținere' : 'se apropie selecția, treci la menținere');
+    // what is left of the goal is lost after the selection: the cut starts again on the day after it
+    rebuild('maintain', v.state === 'stop' ? { holdUntil: afterSelection(s.goal) } : {});
+    done.push(v.state === 'reached' ? 'ai ajuns la țintă, treci la menținere' : 'se apropie selecția, treci la menținere până după ea');
   } else if (s.plan.phase === 'maintain' && s.plan.holdUntil && s.plan.holdUntil <= today) {
     const goalAhead = !s.goal || (v != null && v.state !== 'reached' && trend > s.goal.kg + 0.5);
     if (goalAhead && !leanEnough(profile.sex, s.plan.origin ? estimateBf(s.plan.origin, kg) : profile.bf)) {
       rebuild('cut');
-      done.push('pauza lungă s-a încheiat, reîncepe slăbirea');
+      done.push('pauza la mențineri s-a încheiat, reîncepe slăbirea');
     } else {
       s.plan = { ...s.plan, holdUntil: undefined };
     }
@@ -148,9 +169,13 @@ export function planAuto(force = false): boolean {
     const want = Math.round(wantedRate(cur, kg) * 100) / 100;
     if (Math.abs(want - (cur.macroRate ?? cur.ratePct)) >= 0.05) {
       const next = buildPlan(profile, { ...cur, ratePct: want, goalKg: s.goal?.kg });
-      const kept = cur.adjustments.filter((a) => a.date >= (cur.measured ?? cur.startDate)).reduce((mm, a) => shiftCarbsFat(mm, a.pct), next.macros);
-      s.plan = { ...cur, ratePct: want, macroRate: want, carbShare: next.carbShare, macros: kept, adjustments: [...cur.adjustments, { date: today, pct: 0, note: `Ritm ${String(want).replace('.', ',')}% pe săptămână`, from: cur.macros.kcal, to: kept.kcal }] };
-      done.push(`ritmul trece la ${String(want).replace('.', ',')}% pe săptămână, ținta e ${n0(kept.kcal)} kcal`);
+      const kept = stepped(next.macros, cur.adjustments, cur.measured ?? cur.startDate, kcalFloor(profile.sex));
+      s.plan = { ...cur, ratePct: want, macroRate: want, carbShare: next.carbShare, macros: kept };
+      // at the floor the rate moves and the target does not: nothing to tell
+      if (kept.kcal !== cur.macros.kcal) {
+        s.plan.adjustments = [...cur.adjustments, { date: today, pct: 0, note: `Ritm ${String(want).replace('.', ',')}% pe săptămână`, from: cur.macros.kcal, to: kept.kcal }];
+        done.push(`ritmul trece la ${String(want).replace('.', ',')}% pe săptămână, ținta e ${n0(kept.kcal)} kcal`);
+      }
     } else if (cur.ratePct !== want) {
       cur.ratePct = want;
     }
@@ -161,24 +186,28 @@ export function planAuto(force = false): boolean {
   const r = weeklyReview();
   if (r?.level === 'act' && r.pct != null && !appliedThisWeek(p2, today)) {
     const next = shiftCarbsFat(p2.macros, r.pct);
-    if (p2.phase === 'cut' && r.pct < 0 && next.kcal < kcalFloor(profile.sex)) {
+    const tooLow = r.pct < 0 && next.kcal < kcalFloor(profile.sex);
+    if (tooLow && p2.phase === 'cut') {
       // no room left above the floor: a stop at maintenance, then the cut again from the measured maintenance
       rebuild('maintain', { holdUntil: addDays(today, HOLD_WEEKS * 7) });
       done.push(`deficitul a ajuns la limita minimă: ${HOLD_WEEKS} săptămâni la mențineri, apoi reia slăbirea`);
-    } else {
+    } else if (!tooLow) {
       p2.adjustments = [...p2.adjustments, { date: today, pct: r.pct, note: r.note ?? r.title, from: p2.macros.kcal, to: next.kcal }];
       p2.macros = next;
       if (p2.phase !== 'cut') p2.maintenance = Math.round(next.kcal / (1 + surplusOf(p2)));
       done.push(`${r.pct > 0 ? '+' : '−'}${Math.abs(r.pct)}% la carbohidrați și grăsimi, ținta e ${n0(next.kcal)} kcal`);
     }
   }
-  if (!done.length) return false;
+  if (!done.length) {
+    if (JSON.stringify(s.plan) !== JSON.stringify(before.plan)) ctx.commit();
+    return false;
+  }
   s.profile = profile;
   s.fuel.sig = '';
   freshFuel(); ctx.commit(); ctx.render();
   const more = done.length - 1;
   ctx.toast(`Planul s-a ajustat singur: ${done[0] ?? ''}${more ? `, și încă ${more === 1 ? 'o schimbare' : `${more} schimbări`}. Le vezi în Planul meu` : ''}.`, () => {
-    s.plan = before.plan; s.goal = before.goal;
+    s.plan = { ...before.plan, undone: mondayOf(today) }; s.goal = before.goal; s.profile = before.profile;
     s.fuel.sig = '';
     freshFuel(); ctx.commit(); ctx.render();
   });
@@ -213,12 +242,12 @@ function weekly() {
   const head = applied
     ? `<p>Aplicat pe ${esc(day)}: ${esc(applied.note.replace(/^[A-ZÎȘȚĂÂ](?=[a-zîșțăâ])/, (c) => c.toLowerCase()))}, ${Math.round(applied.from) === Math.round(applied.to) ? '' : `de la ${n0(applied.from)} la `}${n0(applied.to)} kcal.</p>`
     : '';
-  const body = r ? `<p>${esc(r.body.replace(/(\d)\.(\d)/g, '$1,$2'))}</p>` : '';
+  const body = r ? `<p>${esc(commas(r.body))}</p>` : '';
   return {
     title: esc(r?.title ?? 'Check-in săptămânal'), news: !!(applied || over || rebuilt), over,
     what: `${rebuilt}${head}${over ? `<p${head ? ' class="hint"' : ''}>${over.line}</p>` : ''}`,
     why: `${body}${over ? `<p>${over.why}</p>` : ''}`,
-    short: applied ? `Ținta medie e ${n0(applied.to)} kcal pe zi` : over ? 'Ieri ai trecut peste țintă' : 'Planul merge pe The Muscle Ladder',
+    short: applied ? `Ținta medie e ${n0(s.plan.macros.kcal)} kcal pe zi` : over ? 'Ieri ai trecut peste țintă' : 'Planul merge pe The Muscle Ladder',
   };
 }
 

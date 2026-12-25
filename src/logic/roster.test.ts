@@ -26,6 +26,9 @@ test('the month comes from the weekday initials', () => {
   assert.equal(guessMonth('2026-11-28', ['M', 'M', 'J', 'V', 'S', 'D', 'L']), '2026-12');
   assert.equal(guessMonth('2026-12-15', ['M', 'M', 'J']), '2026-12');
   assert.equal(guessMonth('2026-11-28', ['D', 'D', 'D']), null);
+  // nothing read is not a match, and of two months that start alike the chosen one wins
+  assert.equal(guessMonth('2026-11-28', ['', '', '']), null);
+  assert.equal(guessMonth('2027-02-25', ['L', 'M', 'M', 'J'], '2027-03'), '2027-03');
 });
 
 test("Claude's answer is cleaned and a short row refused", () => {

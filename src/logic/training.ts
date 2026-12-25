@@ -1,6 +1,7 @@
 /* Reads the training plan and log of HYBRID or RUNG (through the cloud, see hybridfeed.ts and source.ts) and rates each day.
    The classes and thresholds below are this app's own rule. */
 import { readFeed, weekOf } from './hybridfeed.ts';
+import { addDays } from './review.ts';
 import { feedSleep } from './source.ts';
 
 export type Demand = 'high' | 'moderate' | 'low' | 'rest';
@@ -18,6 +19,8 @@ export interface Training {
   week: Session[][];
   /** HYBRID's plan for each date (deloads and levels change it week to week); a date missing here uses `week`. */
   days?: Record<string, Session[]>;
+  /** The day the linked app last sent its log. */
+  sent?: string;
   log: Record<string, Logged[]>;
   /** Hours slept, as noted in Inner Beast. */
   sleep: Record<string, number>;
@@ -150,6 +153,9 @@ function volume(e: LogRow): string | undefined {
   return undefined;
 }
 
+/** The training app may join the parts of a name with a middle dot; here a name reads as one phrase. */
+const inWords = <T extends { name: string }>(x: T): T => ({ ...x, name: x.name.replace(/ · /g, ', ') });
+
 export function readTraining(store: Store, today = localIso()): Training {
   // 2026-12-12: `beast:plan:v1` is published by ZENITH (the old Inner Beast / Hybrid365 week), not by HYBRID, so it is
   // never the week. HYBRID's plan and log come through the cloud (hybridfeed.ts); ZENITH's log is still read.
@@ -166,10 +172,10 @@ export function readTraining(store: Store, today = localIso()): Training {
   } catch { /* unreadable log: plan only */ }
   const feed = readFeed(store);
   if (!feed) return { linked: false, week: FALLBACK_WEEK, log, sleep };
-  for (const [d, list] of Object.entries(feed.log)) log[d] = [...(log[d] ?? []), ...list];
+  for (const [d, list] of Object.entries(feed.log)) log[d] = [...(log[d] ?? []), ...list.map(inWords)];
   const days: Record<string, Session[]> = {};
-  for (const [d, day] of Object.entries(feed.days)) days[d] = day.sessions;
-  return { linked: true, week: weekOf(feed, today), days, log, sleep: { ...sleep, ...feedSleep(store) } };
+  for (const [d, day] of Object.entries(feed.days)) days[d] = day.sessions.map(inWords);
+  return { linked: true, week: weekOf(feed, today).map((day) => day.map(inWords)), days, sent: feed.today, log, sleep: { ...sleep, ...feedSleep(store) } };
 }
 
 function localIso(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -177,33 +183,43 @@ function localIso(d = new Date()) { return `${d.getFullYear()}-${String(d.getMon
 export type Status = 'planned' | 'done' | 'partial' | 'changed' | 'skipped' | 'cancelled';
 export const STATUS_LABEL: Record<Status, string> = { planned: '', done: 'Făcut', partial: 'Parțial', changed: 'Schimbat', skipped: 'Sărit', cancelled: 'Anulat' };
 
-export function sessionStatus(s: Session, done: Logged[], date: string, today: string, cancelled: string[] = []): Status {
+export function sessionStatus(s: Session, done: Logged[], date: string, today: string, cancelled: string[] = [], known = true): Status {
   if (cancelled.includes(s.id)) return 'cancelled';
   const log = done.find((d) => d.block === s.id);
   if (log) {
     if (log.kind !== s.kind) return 'changed';
     return log.min > 0 && log.min < s.min * 0.7 ? 'partial' : 'done';
   }
-  return date < today ? 'skipped' : 'planned';
+  return date < today && known ? 'skipped' : 'planned';
 }
 
-export interface DayPlan { planned: Session[]; done: Logged[]; rating: Rating; basis: 'planned' | 'actual' | 'manual'; plannedRating: Rating }
+/** Whether nothing in the log means nothing was done. It does not without a log in use around that day, nor on a day the
+ *  linked app has not reported yet, or no longer does: its copy holds only the weeks around the present. */
+export function logCovers(t: Training, date: string): boolean {
+  if (t.log[date]?.length) return true;
+  if (!t.linked) return Object.keys(t.log).some((d) => d >= addDays(date, -14) && d <= addDays(date, 14));
+  return (t.sent == null || date < t.sent) && (t.days == null || t.days[date] != null);
+}
 
-/** Past days are rated on what was done, today and later on the plan. A manual choice always wins. Cancelled sessions never count. */
+export interface DayPlan { planned: Session[]; done: Logged[]; rating: Rating; basis: 'planned' | 'actual' | 'manual'; plannedRating: Rating; /** False on a day gone by the log says nothing about. */ known: boolean }
+
+/** Past days are rated on what was done, today and later on the plan, and so is a past day the log says nothing about. A
+ *  manual choice always wins. Cancelled sessions never count. */
 export function dayPlan(t: Training, date: string, today: string, weekdayIdx: number, override?: Demand, rules?: Partial<Rules>, cancelled: string[] = []): DayPlan {
   const planned = t.days?.[date] ?? t.week[weekdayIdx] ?? [];
   const live = planned.filter((p) => !cancelled.includes(p.id));
   const done = t.log[date] ?? [];
+  const known = date >= today || logCovers(t, date);
   const plannedRating = classify(live, rules);
-  if (override) return { planned, done, plannedRating, basis: 'manual', rating: { ...plannedRating, demand: override, reason: 'Clasificare aleasă de tine.' } };
+  if (override) return { planned, done, known, plannedRating, basis: 'manual', rating: { ...plannedRating, demand: override, reason: 'Clasificare aleasă de tine.' } };
   // A block ticked by hand has no duration: the plan's minutes stand in for it.
   const actual = done.map((d) => { const p = planned.find((x) => x.id === d.block); return { ...d, id: d.block ?? d.name, focus: p?.focus, min: d.min || p?.min || 0 }; });
-  if (date < today) return { planned, done, plannedRating, basis: 'actual', rating: done.length ? classify(actual, rules) : { demand: 'rest', load: 0, reason: live.length ? 'Antrenamentul planificat nu a fost făcut.' : 'Zi de odihnă.', parts: [] } };
+  if (date < today && known) return { planned, done, known, plannedRating, basis: 'actual', rating: done.length ? classify(actual, rules) : { demand: 'rest', load: 0, reason: live.length ? 'Antrenamentul planificat nu a fost făcut.' : 'Zi de odihnă.', parts: [] } };
   if (date === today && done.length) {
     const left = live.filter((p) => !done.some((d) => d.block === p.id));
-    return { planned, done, plannedRating, basis: 'planned', rating: classify([...actual, ...left], rules) };
+    return { planned, done, known, plannedRating, basis: 'planned', rating: classify([...actual, ...left], rules) };
   }
-  return { planned, done, plannedRating, basis: 'planned', rating: plannedRating };
+  return { planned, done, known, plannedRating, basis: 'planned', rating: plannedRating };
 }
 
 /** Which option of a two-way slot is in the plan, in words. */

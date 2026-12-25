@@ -3,6 +3,7 @@
    sleep hours, steps, the waist against height, a planned free meal, how far the scale moves on glycogen, and the
    supplements and medicines studied. Pure data and rules, so the thresholds can be tested. */
 import type { Sex } from './calc.ts';
+import { de } from './words.ts';
 
 /** ISSN: 3–6 mg/kg for performance, the usual ceiling 400 mg a day. */
 export const CAFFEINE_DAY_MAX = 400;
@@ -36,7 +37,7 @@ export function habitNotes(c: { sleepH?: number; steps?: number } | undefined): 
     out.push(`Dormi în medie ${String(c.sleepH).replace('.', ',')} ore. Sub 7 ore, același deficit topește mai puțină grăsime și mai mult mușchi (într-un studiu: 55% mai puțină grăsime la 5,5 ore în pat față de 8,5). Ținta: 7–9 ore.`);
   }
   if (c?.steps != null && c.steps < STEPS_MIN) {
-    out.push(`Ai în medie ${c.steps.toLocaleString('ro-RO')} de pași pe zi. În dietă corpul mișcă mai puțin fără să observi; 8.000–10.000 de pași pe zi țin cheltuiala sus fără să obosească antrenamentul.`);
+    out.push(`Ai în medie ${c.steps.toLocaleString('ro-RO')} ${de(c.steps)}pași pe zi. În dietă corpul mișcă mai puțin fără să observi; 8.000–10.000 de pași pe zi țin cheltuiala sus fără să obosească antrenamentul.`);
   }
   return out;
 }

@@ -14,12 +14,12 @@ import { nextMeal } from '../logic/today.ts';
 import { CARB_LABEL, type Demand } from '../logic/training.ts';
 import { fastChip } from './fast.ts';
 import { eatPlanned, generateToday, menuComes, prepHtml, slotsIn, smaller, uneatPlanned } from './fuel.ts';
-import { openAdd } from './log.ts';
+import { openAdd, scanInto } from './log.ts';
 import { back, dish, foldRow, lvl, pcg, sect } from './parts.ts';
 import { dayFuel, dextrinDay, fuelWeek, loadPantry, mealSlots, notice, pantry, sessionsOn, timingFor, training, trainingTime } from './state.ts';
 import { openWeigh } from './weigh.ts';
 import { glp1Card } from './glp1.ts';
-import { chance, dateRo, segments } from '../logic/goal.ts';
+import { chance, dateRo, segments, stopWeeks } from '../logic/goal.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { isPerfect, perfectCheck, perfectStreak, trophyShelf } from './show.ts';
 import { chalTodayCard } from './challenge.ts';
@@ -45,13 +45,13 @@ let slide = '';
 
 export const currentDate = () => date || (date = ctx.today());
 
-/** An app left open overnight: whoever was on today stays on today. True when the screen must change. */
+/** An app left open overnight: whoever was on today stays on today. True when the day has turned, so what the screen
+ *  calls today is not today any more, whichever day it shows. */
 export function followToday(): boolean {
-  const now = ctx.today();
-  const moved = !!seen && seen !== now && date === seen;
-  if (moved) date = now;
+  const now = ctx.today(), turned = !!seen && seen !== now;
+  if (turned && date === seen) date = now;
   seen = now;
-  return moved;
+  return turned;
 }
 
 const demandOn = (d: string): Demand | null => {
@@ -80,7 +80,7 @@ function road(): string {
   const today = ctx.today();
   if (!plan) return '';
   if (!g) {
-    return `<section class="road">${sect('Drumul până la țintă')}<p>Alege greutatea la care te oprești și data selecției: aplicația îți arată drumul pe segmente și șansele de a ajunge la timp.</p><button class="ghost wide" data-tab="corp">Setează ținta</button></section>`;
+    return `<section class="road">${sect('Drumul până la țintă')}<p>Alege greutatea la care te oprești și data: aplicația îți arată drumul pe segmente și șansele de a ajunge la timp.</p><button class="ghost wide" data-tab="corp">Setează ținta</button></section>`;
   }
   const points = weightTrend(s.weights, trendAlpha(plan.phase));
   const now = points.at(-1)?.trend ?? g.from;
@@ -94,15 +94,18 @@ function road(): string {
   const gates = segs.slice(0, -1).map((x, i) => { const [gx, gy] = CURVE.point((i + 1) / segs.length); return `<circle class="${x.done >= 1 ? 'on' : ''}" cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="3.5"/>`; }).join('');
   const side = p < 0.12 ? 'start' : p > 0.88 ? 'end' : 'middle';
   return `<section class="road">${sect(`Drumul până la ${kgs(g.kg)} kg`)}
-    ${ch.pct == null || !ch.deadline ? '<p class="hint">Pune data selecției în Rapoarte și îți spun ce șanse ai să ajungi la timp.</p>' : `<p class="big"><b><span data-count="road-pct" data-to="${ch.pct}">${ch.pct}</span>%</b>șanse până pe ${esc(dateRo(ch.deadline))}</p>`}
+    ${ch.pct == null || !ch.deadline ? '<p class="hint">Pune și data, în Rapoarte, și îți spun ce șanse ai să ajungi la timp.</p>' : `<p class="big"><b><span data-count="road-pct" data-to="${ch.pct}">${ch.pct}</span>%</b>șanse până pe ${esc(dateRo(ch.deadline))}</p>`}
     <svg viewBox="0 0 350 134" role="img" aria-label="${nth - (cur ? 1 : 0)} din ${segs.length} segmente gata, ești la ${kgs(now)} kg">
       <path class="ahead" d="${CURVE.d}"/><path class="gone" d="${CURVE.d}" pathLength="1" style="--p:${p.toFixed(4)}"/>${gates}<circle class="goal" cx="342" cy="98" r="5"/>
       <g class="me"><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="8"/><text x="${mx.toFixed(1)}" y="${(my - 17).toFixed(1)}" text-anchor="${side}">${kgs(now)}</text></g>
       <text class="end" x="8" y="48">${kgs(g.from)}</text><text class="end" x="346" y="124" text-anchor="end">${kgs(g.kg)}</text></svg>
     <p>${cur ? `Segmentul ${nth} din ${segs.length}: mai ai ${nb(kgs(Math.max(0, now - cur.to)), 'kg')} până la ${nb(kgs(cur.to), 'kg')} și ${nb(kgs(left), 'kg')} până la țintă.` : `Ai ajuns la ${kgs(g.kg)} kg. Toate cele ${segs.length} segmente sunt gata.`}</p>
-    ${ch.pct == null || ch.need == null || !ch.deadline || ch.at == null ? '' : `<div class="folds">${foldRow('road', 'De unde vin șansele', '', `<p class="hint">Slăbești ${n1(ch.pace)} kg pe săptămână. Ținta cere ${n1(ch.need)} kg pe săptămână până pe ${esc(dateRo(ch.deadline))}, când se oprește deficitul (cu 3 săptămâni înaintea selecției). La ritmul de acum ajungi atunci în jur de ${kgs(ch.at)} kg.</p>`)}</div>`}
+    ${ch.pct == null || ch.need == null || !ch.deadline || ch.at == null ? '' : `<div class="folds">${foldRow('road', 'De unde vin șansele', '', `<p class="hint">Slăbești ${n1(ch.pace)} kg pe săptămână. Ținta cere ${n1(ch.need)} kg pe săptămână până pe ${esc(dateRo(ch.deadline))}${stopWeeks(g) ? `, când se oprește deficitul (cu ${stopWeeks(g)} săptămâni înaintea selecției)` : ''}. La ritmul de acum ajungi atunci în jur de ${kgs(ch.at)} kg.</p>`)}</div>`}
   </section>`;
 }
+
+/** The day before the one on the screen, as it is called today. */
+const before = (d: string) => (d === ctx.today() ? 'de ieri' : d === addDays(ctx.today(), 1) ? 'de azi' : 'din ziua dinainte');
 
 /** The class of the day, in the corner of the sky. A tap opens the day. */
 const dayKind = (d: string, t: DayTarget): string => { const demand = demandOn(d); return demand ? `${lvl(demand)}<span>${CARB_LABEL[demand]}</span>` : `<span>${esc(t.label)}</span>`; };
@@ -174,7 +177,7 @@ function foodTip(d: string) {
 function drinkFold(d: string): string {
   const tm = timingFor(d), { on, dx } = dextrinDay(d);
   if (!ctx.get().fuel.intra || !tm.hasSession || !dx) return '';
-  return foldRow('dx', 'Dextrină la antrenament', on ? `${dx.g} g în ${n0(dx.ml)} ml apă` : 'Oprită azi', dextrinHtml(tm, d, true));
+  return foldRow('dx', 'Dextrină la antrenament', on ? `${dx.g} g în ${n0(dx.ml)} ml apă` : 'Oprită azi', dextrinHtml(d, true));
 }
 
 /** The mean of this week's finished days against what the plan gave them. Today counts once its review is out (`told`),
@@ -220,7 +223,7 @@ export function todayHtml() {
   ${told}
   ${mealsMenu(d, menu, idx != null && idx >= 0 ? idx : null, gymOf(d), !s.fuel.plan[d]?.length && !menuComes(d))}
   ${now ? '' : reviewRow(d)}
-  ${yesterday && d >= today && !journal.flat().length ? '<button class="lnk copy" data-az="copy">Copiază mesele de ieri</button>' : ''}
+  ${yesterday && d >= today && !journal.flat().length ? `<button class="lnk copy" data-az="copy">Copiază mesele ${before(d)}</button>` : ''}
   ${fastChip(d)}
   ${d <= today ? `${dayTiles(d)}${goalsCard(d, t)}` : ''}
   ${factsOf(d, !!told)}
@@ -234,7 +237,7 @@ function factsOf(d: string, told: boolean): string {
   const prefuel = ctx.get().fuel.cycling && fuelWeek(mondayOf(d)).days.find((x) => x.date === d)?.prefuel;
   return `${now ? `${glp1Card(d)}${chalTodayCard()}` : ''}
   ${sect(now ? 'De știut azi' : 'De știut')}
-  ${prefuel ? '<p class="hint">Mâine e o zi High carb, așa că azi ai ceva mai mulți carbohidrați.</p>' : ''}${now ? readinessLine(d) : ''}
+  ${prefuel ? `<p class="hint">${now ? 'Mâine e o zi High carb, așa că azi ai ceva mai mulți carbohidrați.' : 'Urmează o zi High carb, așa că ziua asta are ceva mai mulți carbohidrați.'}</p>` : ''}${now ? readinessLine(d) : ''}
   <section class="folds">${now ? weeklyFold() : ''}${drinkFold(d)}${foodTip(d)}${weekRow(d, told)}</section>`;
 }
 
@@ -302,6 +305,8 @@ export function todayAction(el: HTMLElement): boolean {
   if (d['fz'] === 'days') { daysSheet(currentDate()); return true; }
   if (d['fzday']) { toDay(d['fzday'], el); return true; }
   if (d['add'] != null) { openAdd(currentDate(), Number(d['add'])); return true; }
+  // the scan button of the day: the one in the add sheet carries no meal, its day and meal are chosen there
+  if (d['scan']) { scanInto(currentDate(), Number(d['scan'])); return true; }
   if (d['dx']) {
     // the dextrin goes in the meal closest to the training, so the day's carbs show it
     const day = d['d'] || currentDate();
@@ -363,10 +368,10 @@ export function todayAction(el: HTMLElement): boolean {
   if (a === 'copy') {
     const day = currentDate();
     const prev = dayMeals(s, addDays(day, -1));
-    const before = s.days[day];
+    const was = s.days[day];
     s.days[day] = dayMeals(s, day).map((m, i) => [...m, ...prev[i]!.map((e) => { const { from: _from, ...rest } = e; return { ...rest, id: crypto.randomUUID() }; })]);
     ctx.commit(); ctx.render();
-    ctx.toast('Mesele de ieri au fost copiate.', () => { if (before) s.days[day] = before; else delete s.days[day]; ctx.commit(); ctx.render(); });
+    ctx.toast(`Mesele ${before(day)} au fost copiate.`, () => { if (was) s.days[day] = was; else delete s.days[day]; ctx.commit(); ctx.render(); });
   }
   return true;
 }

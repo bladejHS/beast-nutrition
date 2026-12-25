@@ -1,10 +1,10 @@
 /* Semaglutide (Wegovy): its screen under Peptide, in four views, and the card on Acasă. See logic/glp1.ts for the rules
    and sources. */
-import { ctx, dayLong, de, esc, n1 } from '../app.ts';
+import { ctx, dayLong, de, esc, n1, parseNum } from '../app.ts';
 import { addDays } from '../logic/review.ts';
 import { doseMl, due, glucoseFeedback, glucoseLevel, LADDER, nextSite, onOrAfter, SITES, titration, units, vialAge, vialLeft, weeklyRate, weeksAtDose, type Glp1, type GlucoseWhen } from '../logic/glp1.ts';
 import { adjustedKg, BASELINE_LABS, labsCovered, phaseOf, phaseStates, PHASE_TITLE, PHASE_WHEN, proteinFloor, rateBandKg, type PhaseId } from '../logic/glp1plan.ts';
-import { decide, freshAuto } from '../logic/glp1auto.ts';
+import { decide, freshAuto, quietDay } from '../logic/glp1auto.ts';
 import { goalView } from '../logic/goal.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { classify, weightKey, type Demand } from '../logic/training.ts';
@@ -114,12 +114,17 @@ function rateLine(weights: Record<string, number>): string {
   const r = weeklyRate(weights);
   if (r == null) return '<p class="hint">Ritmul apare după două săptămâni de cântăriri.</p>';
   const loss = -r;
-  const kg = Object.values(weights).at(-1) ?? 0;
-  return `${paceScale(loss)}<p class="${loss > 1.5 ? 'warn' : 'hint'}">Din ultimele 2 săptămâni, cam ${n1(Math.abs(loss) * kg / 100)} kg pe săptămână. Ținta e 0,5–1%.</p>`;
+  return `${paceScale(loss)}<p class="${loss > 1.5 ? 'warn' : 'hint'}">În ultimele 2 săptămâni ${kgPace(loss)}. Ținta e să scadă cu 0,5–1% pe săptămână.</p>`;
+}
+
+/** The pace in kilograms; a weight that rises is not told as one lost. */
+function kgPace(loss: number): string {
+  const kg = n1(Math.abs(loss) * latestKg() / 100);
+  return kg === '0,0' ? 'greutatea a stat pe loc' : `greutatea ${loss < 0 ? 'a crescut' : 'a scăzut'} cu cam ${kg} kg pe săptămână`;
 }
 
 function stepText(g: Glp1, weights: Record<string, number>): string {
-  const st = titration(g, weights);
+  const st = titration(g, weights, ctx.today());
   switch (st.kind) {
     case 'held': return 'Aplicația ține treapta pe loc. Motivul e la Protocol, la „Ce face aplicația singură”; se ridică de la sine când condiția dispare.';
     case 'wait': return `Mai rămâi ${st.weeks} ${st.weeks === 1 ? 'săptămână' : 'săptămâni'} pe doza asta: fiecare treaptă ține cel puțin 4 săptămâni.`;
@@ -128,8 +133,8 @@ function stepText(g: Glp1, weights: Record<string, number>): string {
     case 'nausea': return 'Greața a fost deranjantă după ultimele doze: rămâi pe doza asta încă 4 săptămâni. Urci doar când stomacul s-a liniștit.';
     case 'fast': return `Slăbești ${n1(st.rate)}% pe săptămână, prea repede: crește riscul de mușchi pierdut și de calculi biliari. Nu urca doza, mănâncă toată proteina și discută cu medicul dacă doza trebuie scăzută.`;
     case 'hold': return `Slăbești ${n1(st.rate)}% pe săptămână, exact în țintă. Nu e nevoie să urci doza: rămâi aici cât timp ritmul se ține.`;
-    case 'up': return `Ritmul a scăzut la ${n1(st.rate)}% pe săptămână după 4+ săptămâni bine tolerate. Poți discuta cu medicul treapta următoare: ${mg(st.to)}.`;
-    case 'top': return `Ești pe doza maximă de întreținere. Ritmul de ${n1(st.rate)}% pe săptămână e normal spre final: platoul vine de obicei după 60–68 de săptămâni.`;
+    case 'up': return `${st.rate < 0.05 ? 'Greutatea nu mai scade' : `Ritmul a scăzut la ${n1(st.rate)}% pe săptămână`} după 4+ săptămâni bine tolerate. Poți discuta cu medicul treapta următoare: ${mg(st.to)}.`;
+    case 'top': return `Ești pe doza maximă de întreținere. ${st.rate < 0.05 ? 'O greutate care stă pe loc' : `Ritmul de ${n1(st.rate)}% pe săptămână`} e normal spre final: platoul vine de obicei după 60–68 de săptămâni.`;
   }
 }
 
@@ -154,16 +159,10 @@ export function autoRun(): boolean {
   const today = ctx.today();
   if (!a.on || !g.on) { a.phase = undefined; return false; }
 
-  let week: (Demand | null)[] = [null, null, null, null, null, null, null];
-  try {
-    const t = training();
-    const rules = { limits: s.fuel.limits, weights: s.fuel.weights, boxStrength: s.fuel.boxStrength };
-    week = Array.from({ length: 7 }, (_, i) => classify(t.week[i] ?? [], rules).demand);
-  } catch { /* the training week cannot be read: rule R1 simply does not fire */ }
-
+  const week = weekDemand();
   const baseline = s.labs.filter((r) => BASELINE_LABS.some((id) => id === r.marker)).map((r) => r.date).sort();
   const phase = PHASE_TITLE[phaseOf(g, atGoal())];
-  const { set, entries } = decide(g, a, { today, week, weights: s.weights, lastLabs: baseline.at(-1) ?? '', phase });
+  const { set, entries, lapsed } = decide(g, a, { today, week, weights: s.weights, lastLabs: baseline.at(-1) ?? '', phase });
 
   if (set.day != null) g.day = set.day;
   if (set.hold != null) g.hold = set.hold;
@@ -171,8 +170,19 @@ export function autoRun(): boolean {
   if (entries.some((e) => e.kind === 'labs')) a.recheck = today;
   a.phase = phase;
   if (a.log.length > 30) a.log = a.log.slice(-30);
-  if (set.day != null || set.hold != null || entries.length) { ctx.commit(); return true; }
-  return false;
+  if (lapsed && a.no) delete a.no.hold;
+  const acted = set.day != null || set.hold != null || entries.length > 0;
+  if (acted || lapsed) ctx.commit();
+  return acted;
+}
+
+/** How hard each weekday of the training week is, Monday first; nulls when it cannot be read. */
+function weekDemand(): (Demand | null)[] {
+  try {
+    const f = ctx.get().fuel, t = training();
+    const rules = { limits: f.limits, weights: f.weights, boxStrength: f.boxStrength };
+    return Array.from({ length: 7 }, (_, i) => classify(t.week[i] ?? [], rules).demand);
+  } catch { return [null, null, null, null, null, null, null]; }
 }
 
 /** The same rules where the day of the injection is only shown: the list and the card on Acasă must not name another day
@@ -243,7 +253,7 @@ function protoPhases(): { id: PhaseId; items: ProtoItem[] }[] {
         body: 'HbA1c, glicemie, insulină, LDL, HDL, trigliceride, ALT, creatinină, lipază, TSH, vitamina D, B12. Lipaza de la început nu pune diagnostic, dar e valoarea față de care se citește una viitoare. Se repetă la 3 luni.',
         act: covered >= BASELINE_LABS.length - 2 ? undefined : 'labs' },
       { ok: weighs >= 7 && waist, title: 'Măsurătorile de referință',
-        body: `${weighs >= 7 ? `${weighs} ${de(weighs)}cântăriri notate` : `Doar ${weighs} ${weighs === 1 ? 'cântărire' : 'cântăriri'}: ritmul se citește din media pe 7 zile, nu dintr-o valoare`}. ${waist ? 'Talia e notată.' : 'Notează și talia: pe un deficit cu forță, ea se mișcă atunci când cântarul stă.'} Plus pozele de progres și încărcările de la care pleci.`,
+        body: `${weighs >= 7 ? `${weighs} ${de(weighs)}cântăriri notate` : `${weighs ? `Doar ${weighs}` : 'Nicio'} ${weighs < 2 ? 'cântărire' : 'cântăriri'}: ritmul se citește din media pe 7 zile, nu dintr-o valoare`}. ${waist ? 'Talia e notată.' : 'Notează și talia: pe un deficit cu forță, ea se mișcă atunci când cântarul stă.'} Plus pozele de progres și încărcările de la care pleci.`,
         act: weighs >= 7 && waist ? undefined : 'body' },
       { ok: !!s.goal, title: 'Ținta finală',
         body: s.goal ? `${String(s.goal.kg).replace('.', ',')} kg. Aplicația oprește deficitul când trendul ajunge acolo.` : 'Fără ea nu există fază de menținere și nici ieșire: slăbitul nu are unde să se termine.',
@@ -253,15 +263,15 @@ function protoPhases(): { id: PhaseId; items: ProtoItem[] }[] {
       { ok: g.on ? weeksAtDose(g) >= 4 : null, title: 'Patru săptămâni pe fiecare treaptă',
         body: `Treptele sunt ${LADDER.map((x) => String(x).replace('.', ',')).join(', ')} mg pe săptămână, minimum 4 săptămâni pe fiecare. Doza de 7,2 mg există din martie 2026, dar numai după ce 2,4 mg a fost tolerată cel puțin 4 săptămâni.` },
       { ok: loss == null ? null : loss >= 0.5, title: 'Cea mai mică doză care dă ritmul',
-        body: `Nu doza maximă tolerată. Ținta e ${n1(lo)}–${n1(hi)} kg pe săptămână la ${n1(kg)} kg${loss != null ? `; acum ${n1(loss * kg / 100)} kg` : ''}. Dacă o treaptă de jos ține ritmul și proteina și forța sunt la locul lor, rămâi acolo.` },
+        body: `Nu doza maximă tolerată. Ținta e ${n1(lo)}–${n1(hi)} kg pe săptămână la ${n1(kg)} kg${loss != null ? `; acum ${kgPace(loss)}` : ''}. Dacă o treaptă de jos ține ritmul și proteina și forța sunt la locul lor, rămâi acolo.` },
       { ok: g.shots.slice(-2).every((x) => (x.nausea ?? 0) < 2) && g.shots.length > 0 ? true : null, title: 'Greața, ținută sub control',
         body: 'Porții mici, mâncat încet, oprit la primul semn de sătul, mai puține grăsimi în ziua injecției. Dacă greața e deranjantă, treapta se repetă, nu se urcă. Regulile de mai jos.' },
     ] },
     { id: 'cut', items: [
       { ok: loss == null ? null : loss >= 0.5 && loss <= 1, title: 'Ritmul, nu viteza',
-        body: `${loss == null ? 'Apare după două săptămâni de cântăriri.' : `Acum ${n1(loss)}% pe săptămână.`} Sub 0,5% e prea lent, peste 1% începi să plătești în masă slabă. Două kilograme pe săptămână nu e un succes, e semnalul că mănânci prea puțin.` },
+        body: `${loss == null ? 'Apare după două săptămâni de cântăriri.' : loss < 0.05 ? 'Acum greutatea nu scade.' : `Acum ${n1(loss)}% pe săptămână.`} Sub 0,5% e prea lent, peste 1% începi să plătești în masă slabă. Două kilograme pe săptămână nu e un succes, e semnalul că mănânci prea puțin.` },
       { ok: protein ? protein >= floor : null, title: `Proteina: ${protein ? `${protein} g` : 'de calculat'}, pragul ${floor} g`,
-        body: `La ${n1(kg)} kg și ${p.bf}% grăsime, referința pentru proteină e greutatea ajustată, ${n1(adj)} kg: pe greutatea totală ai supraestima. ${protein ? protein >= floor ? 'Planul tău e peste prag.' : `Planul dă ${protein} g: sub prag pentru un deficit ținut cu GLP-1.` : ''} Proteina se mănâncă prima la fiecare masă: când apetitul e suprimat, ce rămâne în farfurie nu trebuie să fie carnea.` },
+        body: `La ${n1(kg)} kg și ${num(p.bf)}% grăsime, referința pentru proteină e greutatea ajustată, ${n1(adj)} kg: pe greutatea totală ai supraestima. ${protein ? protein >= floor ? 'Planul tău e peste prag.' : `Planul dă ${protein} g: sub prag pentru un deficit ținut cu GLP-1.` : ''} Proteina se mănâncă prima la fiecare masă: când apetitul e suprimat, ce rămâne în farfurie nu trebuie să fie carnea.` },
       { ok: lifts == null ? null : lifts >= 2, title: `Forță de 3 ori pe săptămână${lifts == null ? '' : `: ${lifts} în ultimele 7 zile`}`,
         body: 'Nu e „exercițiu”, e tratamentul care decide dacă pierzi grăsime sau mușchi. Fără el intri în statistica de 25–40% masă slabă, care e aceeași și la dietă simplă fără haltere: nu e un efect al medicamentului.' },
       { ok: null, title: 'Indicatorul e forța, nu cântarul',
@@ -292,18 +302,19 @@ function protoPhases(): { id: PhaseId; items: ProtoItem[] }[] {
   ];
 }
 
-/** Strength sessions done in the last 7 days, or null when the training week cannot be read. */
+/** Strength sessions done in the last 7 days, or null when the training log says nothing about them. */
 function strengthDays(today: string): number | null {
   try {
     const t = training();
-    let n = 0;
+    let n = 0, known = 0;
     for (let i = 0; i < 7; i++) {
       const d = addDays(today, -i);
       const dp = dayRating(d, t);
+      if (i && dp.known) known++;
       const hard = dp.done.some((x) => { const k = weightKey(x); return k === 'workout' || k === 'amrap'; });
       if (hard) n++;
     }
-    return n;
+    return known ? n : null;
   } catch { return null; }
 }
 
@@ -369,7 +380,7 @@ export function glp1Html(): string {
     ${t.act ? '<button class="primary wide" data-g="shot">Am făcut injecția</button>' : ''}
     ${last ? `<p class="hint">Ultima: ${esc(dayLong(last.date))}, ${mg(last.mg)}, ${low(SITES[last.site] ?? '')}.${last.nausea != null ? ` Greața: ${low(NAUSEA[last.nausea] ?? '')}.` : ''}</p>` : ''}
     ${siteMap(SITES, nextSite(g), g.shots.map((x) => x.site))}</section>
-  <section class="card"><h2>${weeks ? `${weeks} ${weeks === 1 ? 'săptămână' : 'săptămâni'} pe ${mg(g.mg)}` : `Încă nicio doză de ${mg(g.mg)}`}</h2>${doseSteps(LADDER, g.mg, weeks)}
+  <section class="card"><h2>${weeks ? `${weeks === 1 ? 'O săptămână' : `${weeks} ${de(weeks)}săptămâni`} pe ${mg(g.mg)}` : `Încă nicio doză de ${mg(g.mg)}`}</h2>${doseSteps(LADDER, g.mg, weeks)}
     <p class="coach">${stepText(g, s.weights)}</p>
     <p class="field">Doza prescrisă acum de medic, în mg</p><div class="seg">${LADDER.map((x) => `<button data-g="mg" data-v="${x}" class="${g.mg === x ? 'on' : ''}" aria-pressed="${g.mg === x}">${String(x).replace('.', ',')}</button>`).join('')}</div>
     <p class="hint">Aplicația doar propune. Schimbi doza aici după ce ai vorbit cu medicul.</p></section>
@@ -433,11 +444,19 @@ export function glp1Action(el: HTMLElement): boolean {
   const today = ctx.today();
   const v = el.dataset['v'] ?? '';
   if (a === 'view') { view = VIEWS.find(([k]) => k === v)?.[0] ?? 'shot'; ctx.render(); return true; }
-  if (a === 'day') { g.day = Number(v); }
+  if (a === 'day') {
+    g.day = Number(v);
+    // a day chosen by hand is not moved back to the quiet one
+    const quiet = quietDay(weekDemand()), au = (g.auto ??= freshAuto());
+    if (quiet != null && quiet !== g.day) au.no = { ...au.no, day: quiet };
+  }
   else if (a === 'on') {
     const start = (document.querySelector<HTMLInputElement>('#glp-start')?.value || onOrAfter(today, g.day));
     Object.assign(g, { on: true, start, mg: LADDER[0] });
-  } else if (a === 'off') { g.on = false; }
+  } else if (a === 'off') {
+    g.on = false;
+    ctx.toast('Tratament oprit. Istoricul rămâne.', () => { g.on = true; ctx.commit(); ctx.render(); });
+  }
   else if (a === 'mg') { g.mg = Number(v); }
   else if (a === 'shot') {
     const shot = { date: today, mg: g.mg, site: nextSite(g) };
@@ -446,10 +465,21 @@ export function glp1Action(el: HTMLElement): boolean {
     ctx.toast(`Notat: ${String(shot.mg).replace('.', ',')} mg, ${SITES[shot.site]}.`, () => { g.shots = g.shots.filter((x) => x !== shot); ctx.commit(); ctx.render(); });
     return true;
   } else if (a === 'nausea') { const last = g.shots.at(-1); if (last) last.nausea = Number(v); }
-  else if (a === 'del') { g.shots.splice(Number(v), 1); }
-  else if (a === 'gwhen') { if (isWhen(v)) gWhen = v; }
+  else if (a === 'del') {
+    const before = g.shots;
+    g.shots = before.filter((_, i) => i !== Number(v));
+    ctx.toast('Doză ștearsă.', () => { g.shots = before; ctx.commit(); ctx.render(); });
+  }
+  else if (a === 'gwhen') {
+    if (isWhen(v)) gWhen = v;
+    const typed = document.querySelector<HTMLInputElement>('#glp-gl')?.value ?? '';
+    ctx.render();
+    const box = document.querySelector<HTMLInputElement>('#glp-gl');
+    if (box) box.value = typed;
+    return true;
+  }
   else if (a === 'gadd') {
-    const mgdl = Number((document.querySelector<HTMLInputElement>('#glp-gl')?.value ?? '').replace(',', '.'));
+    const mgdl = parseNum(document.querySelector<HTMLInputElement>('#glp-gl')?.value);
     if (!(mgdl >= 20 && mgdl <= 600)) { ctx.toast('Scrie glicemia în mg/dL, de exemplu 92.'); return true; }
     const now = new Date();
     const x = { id: `g${Date.now().toString(36)}`, date: today, time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, mg: Math.round(mgdl), when: gWhen };
@@ -458,10 +488,15 @@ export function glp1Action(el: HTMLElement): boolean {
     ctx.toast(`Notat: ${x.mg} mg/dL, ${WHEN[x.when].toLowerCase()}.`, () => { g.glucose = (g.glucose ?? []).filter((y) => y !== x); ctx.commit(); ctx.render(); });
     return true;
   }
-  else if (a === 'gdel') { g.glucose = (g.glucose ?? []).filter((x) => x.id !== v); }
+  else if (a === 'gdel') {
+    const before = g.glucose ?? [];
+    g.glucose = before.filter((x) => x.id !== v);
+    ctx.toast('Măsurătoare ștearsă.', () => { g.glucose = before; ctx.commit(); ctx.render(); });
+  }
   else if (a === 'auto') {
     const au = (g.auto ??= freshAuto());
     au.on = !au.on;
+    delete au.no;
     if (!au.on) { g.hold = false; au.phase = undefined; }
     ctx.commit(); ctx.render();
     ctx.toast(au.on ? 'Pornit: aplicația aplică protocolul singură.' : 'Oprit: nimic nu se mai aplică singur.');
@@ -470,10 +505,11 @@ export function glp1Action(el: HTMLElement): boolean {
   else if (a === 'unauto') {
     const au = g.auto;
     const e = au?.log.find((x) => x.id === v);
-    if (e?.undo) {
-      if (e.undo.day != null) g.day = e.undo.day;
-      if (e.undo.hold != null) g.hold = e.undo.hold;
-      if (au) au.log = au.log.filter((x) => x !== e);
+    if (au && e?.undo) {
+      const no = (au.no ??= {});
+      if (e.undo.day != null) { no.day = g.day; g.day = e.undo.day; }
+      if (e.undo.hold != null) { no.hold = !e.undo.hold; g.hold = e.undo.hold; }
+      au.log = au.log.filter((x) => x !== e);
       ctx.commit(); ctx.render();
       ctx.toast('Anulat. Regula nu se mai aplică până când condiția se schimbă.');
       return true;
@@ -486,7 +522,11 @@ export function glp1Action(el: HTMLElement): boolean {
     return true;
   }
   else if (a === 'vial-on') { g.vial = { mg: 10, ml: 2, mixed: today }; }
-  else if (a === 'vial-off') { g.vial = null; }
+  else if (a === 'vial-off') {
+    const before = g.vial;
+    g.vial = null;
+    ctx.toast('Flaconul e scos.', () => { g.vial = before; ctx.commit(); ctx.render(); });
+  }
   else if (a === 'vial-save') {
     const val = (id: string) => Number((document.querySelector<HTMLInputElement>(id)?.value ?? '').replace(',', '.'));
     const vmg = val('#glp-vmg'), vml = val('#glp-vml');

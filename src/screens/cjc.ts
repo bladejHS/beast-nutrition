@@ -2,7 +2,7 @@
    and asked for tracking with the rules applied by the app: 5 nights on / 2 off, 12 weeks then 4 off, fasted 2 hours
    before and nothing 30 minutes after, +50 mcg after 2 tolerated weeks (automatically up to 200, by hand to 300), back
    50 when an increase brings side effects, abdomen left/right. The logic lives in logic/rx.ts. */
-import { ctx, de, esc } from '../app.ts';
+import { ctx, de, esc, parseAmount } from '../app.ts';
 import { addDays, avgSleep, CJC_AUTO_MAX, CJC_FX, CJC_SCHEMA, cjcAdherence, cjcCycle, cjcDoseValid, cjcNextIn, cjcNextSite, cjcRaise, cjcTonight, cycleGrid, isCjc, recentFx, RX_SITES, type Rx } from '../logic/rx.ts';
 import { bestWater, daysOfVial, dosesIn, mcgPerUnit, mlFor, U_PER_ML, unit, unitsFor, VIAL_MG, vialWarning, WATER_ML, type Vial } from '../logic/vial.ts';
 import { back, dish, ring, shortDate } from './parts.ts';
@@ -21,7 +21,7 @@ const cjc = () => (ctx.get().rx ?? []).find(isCjc);
 /** A dose typed in the app, with a comma or a dot. */
 const readMcg = (id: string): number => {
   const el = document.getElementById(id);
-  return el instanceof HTMLInputElement ? Number(el.value.trim().replace(',', '.')) : NaN;
+  return el instanceof HTMLInputElement ? parseAmount(el.value) : NaN;
 };
 const doseField = (id: string, value: number) =>
   `<label class="field">Doza ta, mcg din fiecare peptidă<input id="${id}" type="text" inputmode="decimal" autocomplete="off" value="${num(value)}"></label>`;
@@ -100,7 +100,7 @@ function vialCard(r: Rx): string {
   return `<section class="card"><h2>Flaconul</h2>
     ${pick}
     ${blocks}
-    <p class="hint">Seringa de insulină U-100: ${U_PER_ML} unități = 1 ml, deci o unitate = 0,01 ml.</p>
+    <p class="hint">Seringa de insulină U-100: ${U_PER_ML} ${de(U_PER_ML)}unități = 1 ml, deci o unitate = 0,01 ml.</p>
     <details class="sub"><summary>Cum se reconstituie</summary>
       <ol class="steps"><li>Șterge dopul cu alcool și lasă-l să se usuce.</li><li>Trage apa bacteriostatică în seringă și las-o să curgă încet pe peretele flaconului, nu direct pe pulbere.</li><li>Nu agita. Rotește ușor sau lasă-l să se dizolve singur, câteva minute.</li><li>Lichidul trebuie să fie limpede. Dacă rămâne tulbure sau are particule, nu îl folosi.</li><li>Ține flaconul la frigider, 2–8 °C, la întuneric. Pulberea nedesfăcută stă la congelator.</li><li>Scrie pe flacon data amestecării. Odată reconstituit, se folosește în 3–4 săptămâni.</li></ol>
       <p class="hint">Apa bacteriostatică (cu alcool benzilic) ține flaconul bun câteva săptămâni. Apa sterilă simplă e doar pentru o singură folosire.</p></details></section>`;
@@ -199,7 +199,7 @@ export function cjcHtml(): string {
   const c = cjcCycle(r.start, today);
   const seg = `<nav class="seg" aria-label="CJC-1295 și Ipamorelin">${VIEWS.map(([k, l]) => `<button data-cj="view" data-d="${k}" class="${view === k ? 'on' : ''}" ${view === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
   if (view === 'cycle') return `${top}${seg}
-    <section class="card"><p class="big"><b>${c.phase === 'pause' ? c.pauseLeft : c.week}</b>${c.phase === 'pause' ? 'zile de pauză rămase' : `${c.week === 1 ? 'săptămână' : 'săptămâni'} din 8–12`}</p>
+    <section class="card"><p class="big"><b>${c.phase === 'pause' ? c.pauseLeft : c.week}</b>${c.phase === 'pause' ? (c.pauseLeft === 1 ? 'zi de pauză rămasă' : `${de(c.pauseLeft)}zile de pauză rămase`) : `${c.week === 1 ? 'săptămână' : 'săptămâni'} din 8–12`}</p>
       <p class="hint">Apoi 4 săptămâni pauză.</p></section>
     ${grid(r)}${stats(r)}
     ${r.log.length ? `<details class="card"><summary><b>Istoric</b><small>${r.log.length}</small></summary>${[...r.log].reverse().slice(0, 40).map((x) => `<div class="line"><span>${shortDate(x.date)}, ${x.time}<small>${(RX_SITES[x.site] ?? '').toLowerCase()}</small></span><b>${num(x.amount)} mcg</b><button class="xs" data-rx="ddel" data-v="${r.id}" data-d="${x.id}" aria-label="Șterge doza din ${shortDate(x.date)}">${ic('close')}</button></div>`).join('')}</details>` : ''}
@@ -290,7 +290,7 @@ export function cjcInput(t: HTMLInputElement): boolean {
   const r = cjc();
   const box = document.getElementById('cjc-syr');
   if (!r || !box) return true;
-  const n = Number(t.value.trim().replace(',', '.'));
+  const n = parseAmount(t.value);
   box.innerHTML = cjcDoseValid(n) ? '<p class="hint">Scrie doza ca să îți arăt câte unități tragi.</p>' : syringe(r, n);
   return true;
 }

@@ -23,12 +23,20 @@ export const n0 = (v: number) => Math.round(v).toLocaleString('ro-RO');
 export const n1 = (v: number) => v.toLocaleString('ro-RO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 /** Value and unit never split across lines. */
 export const nb = (v: string | number, unit: string) => `${v}&nbsp;${unit}`;
-/** The word Romanian puts between a whole number and what it counts: 7 zile, 19 zile, 20 de zile, 101 zile. */
-export const de = (n: number) => (n !== 0 && (n % 100 === 0 || Math.abs(n) % 100 > 19) ? 'de ' : '');
-/** Reads what a person typed: Romanian phones offer a comma, other keyboards a dot. NaN when it is not a number. */
+export { de, signed } from './logic/words.ts';
+/** A number put in a field that is read back: without the mark between thousands, which reads as a decimal point. */
+export const inField = (v: number, digits = 2) => String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',');
+/** Reads what a person typed: Romanian phones offer a comma, other keyboards a dot; with both, the last one is the
+ *  decimal mark. NaN when it is not a number. */
 export const parseNum = (v: unknown) => {
-  const t = String(v ?? '').trim().replace(/\s/g, '').replace(',', '.');
-  return t === '' ? NaN : Number(t);
+  const t = String(v ?? '').replace(/\s/g, '');
+  const whole = t.includes('.') && t.includes(',') ? t.replaceAll(t.lastIndexOf(',') > t.lastIndexOf('.') ? '.' : ',', '') : t;
+  return whole === '' ? NaN : Number(whole.replace(',', '.'));
+};
+/** The same for calories, grams, millilitres and steps, where „1.200” is twelve hundred and never one and a fifth. */
+export const parseAmount = (v: unknown) => {
+  const t = String(v ?? '').replace(/\s/g, '');
+  return parseNum(/^[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replaceAll('.', '') : t);
 };
 export const dayShort = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', '');
 export const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };

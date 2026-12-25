@@ -243,6 +243,9 @@ function render() {
     ctx.fresh = false;
     return;
   }
+  // before the gate as well: a day on which only the gate was seen still keeps its own target
+  freshFuel();
+  syncFuel();
   if (gateOpen()) {
     nav.hide();
     const fresh = ctx.fresh;
@@ -254,8 +257,6 @@ function render() {
     ctx.fresh = false;
     return;
   }
-  freshFuel();
-  syncFuel();
   kitchen();
   if (goalSync()) commit();
   if (tab === 'cicl' && !s.fuel.cycling) tab = 'azi';
@@ -378,16 +379,19 @@ document.addEventListener('change', async (ev) => {
   if (!(t instanceof HTMLInputElement) || gateChange(t)) return;
   if (t.id === 'mfp' && t.files?.length) { await importMfp([...t.files]); t.value = ''; return; }
   if (t.id !== 'imp' || !t.files?.[0]) return;
-  importBackup(await t.files[0].text(), (next) => { s = next; });
+  const text = await t.files[0].text();
+  // the same file can be chosen again after it was corrected
+  t.value = '';
+  importBackup(text, (next) => { s = next; });
 });
 
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
 
 // The plan is checked once the morning gate is behind: its notice would cover the scale, and the weighing asked for
 // there changes the answer anyway.
-const autoPlan = () => !!s.plan && !gateOpen() && planAuto();
+const autoPlan = (cause: 'day' | 'data' = 'day') => !!s.plan && !gateOpen() && planAuto(cause);
 // An app left open overnight must not keep logging on yesterday, and one left open until the evening tells the day.
-const wake = () => { if (document.visibilityState !== 'visible') return; const moved = followToday(); if (autoPlan()) return; if (moved || (tab === 'azi' && reviewTurned())) render(); };
+const wake = () => { if (document.visibilityState !== 'visible') return; const turned = followToday(); if (autoPlan()) return; if (turned || (tab === 'azi' && reviewTurned())) render(); };
 document.addEventListener('visibilitychange', wake);
 addEventListener('focus', wake);
 
@@ -426,11 +430,15 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   // version (the user kept the old Carb tab). It now asks each time it comes back to the screen…
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void reg.then((r) => r.update()).catch(() => {}); });
   // …and when the new version has taken over, it reloads by itself, unless something is being typed or a sheet is open.
+  const busy = () => sheet.childElementCount > 0 || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName ?? '');
+  let waiting = false;
   const renew = () => {
-    const busy = sheet.childElementCount > 0 || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName ?? '');
-    if (busy) toast('Versiune nouă instalată.', () => location.reload(), 'Reîncarcă');
+    waiting = busy();
+    if (waiting) toast('Versiune nouă instalată.', () => location.reload(), 'Reîncarcă');
     else location.reload();
   };
+  // …or, when that word was missed, the next time the app comes back to the screen
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && waiting && !busy()) location.reload(); });
   // A launch takes the page from the network, so after a deploy it is already the new one: nothing to reload.
   const isNewest = async () => {
     const age = (name: string) => Number(name.split('-')[1]), [newest] = (await caches.keys()).filter((k) => k.startsWith('bn-')).sort((a, b) => age(b) - age(a));
@@ -448,5 +456,5 @@ if (!autoPlan()) render();
 // the film of the opening, over the finished screen; without it the name just lights up (index.html)
 const splash = document.getElementById('splash');
 if (splash) void import('./opening/play.ts').then((m) => m.play(splash, s.profile && s.plan ? dayFuel(ctx.today()) : null, s.weights)).catch(() => splash.dispatchEvent(new Event('nofilm')));
-cloudInit((next) => { s = next; });
+cloudInit((next) => { s = next; }, () => autoPlan('data'));
 void bookRefresh();

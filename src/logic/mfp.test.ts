@@ -29,7 +29,7 @@ test('mfp: an export goes into the journal and the weights; importing again repl
   const s = empty();
   s.days['2026-11-02'] = [[{ id: 'own', name: 'Banana', g: 120, kcal: 107, p: 1.3, c: 27, f: 0.4, fiber: 3 }], [], [], [], []];
   assert.deepEqual(mergeMfp(s, d), { days: 2, weighIns: 2 });
-  assert.deepEqual(s.days['2026-11-02']!.map((m) => m.map((e) => e.name)), [['Banana', 'MyFitnessPal · Breakfast'], ['MyFitnessPal · Lunch'], [], ['MyFitnessPal · Snacks'], []]);
+  assert.deepEqual(s.days['2026-11-02']!.map((m) => m.map((e) => e.name)), [['Banana', 'MyFitnessPal, Breakfast'], ['MyFitnessPal, Lunch'], [], ['MyFitnessPal, Snacks'], []]);
   mergeMfp(s, d);
   assert.equal(s.days['2026-11-02']!.flat().length, 4);
   assert.equal(s.weights['2026-11-03'], 133.9);

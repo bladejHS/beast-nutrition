@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoCarbShare, bmrMifflin, buildPlan, cutSetup, fatTooLow, fiberFor, macrosFor, predictedMaintenance, proteinG, proteinKgFor, refeedKcal, shiftCarbsFat, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
-import { addDays, finishedWeeks, maintenanceFromData, mondayOf, review, type Week } from './review.ts';
+import { autoCarbShare, bmrMifflin, buildPlan, cutSetup, fatTooLow, fiberFor, macrosFor, predictedMaintenance, proteinG, proteinKgFor, refeedKcal, shiftCarbsFat, stepped, targetFor, isBreakWeek, type Plan, type Profile } from './calc.ts';
+import { addDays, believable, commas, finishedWeeks, maintenanceFromData, mondayOf, review, type Week } from './review.ts';
+import { midway, signed } from './words.ts';
 import { autoRate, autoRefeeds, earlyBreak, estimateBf, leanEnough } from './auto.ts';
 import { fold, parseDb, RO_DISHES, search } from './foods.ts';
 import { brandRowToFood, decodeIds, searchUsdaBrands, usdaBarcode, type BrandRow } from './packs.ts';
@@ -65,7 +66,7 @@ test('refeeds keep the week\'s average (Table 14.3)', () => {
   assert.equal(week[6]!.kind, 'refeed');
   assert.ok(week[6]!.c > week[0]!.c);
   assert.equal(week[6]!.p, week[0]!.p);
-  assert.ok(Math.abs(week.reduce((a, t) => a + t.kcal, 0) / 7 - p.macros.kcal) < 20);
+  assert.ok(Math.abs(week.reduce((a, t) => a + t.kcal, 0) / 7 - p.macros.kcal) < 3);
 });
 
 test('the split keeps fat at 20% of the calories or more', () => {
@@ -105,6 +106,9 @@ test('adjustments touch carbs and fat only', () => {
   assert.equal(m.p, 175);
   assert.equal(m.c, 95);
   assert.equal(m.f, 33);
+  assert.equal(m.kcal, 1384, '5% off the 720 kcal that are not protein');
+  // a note without a step leaves the target alone, even where its rounded grams add up to less
+  assert.equal(shiftCarbsFat({ kcal: 1500, p: 160, c: 125, f: 40 }, 0).kcal, 1500);
 });
 
 test('the rate follows the body fat, and the body fat follows the scale', () => {
@@ -219,6 +223,8 @@ test('a plan from before is rebuilt: a reverse becomes maintenance at its calori
 
 test('maintenance from data', () => {
   assert.equal(maintenanceFromData(1770, 0.54), 2364);
+  assert.ok(believable(2364, 1900));
+  assert.ok(!believable(1700, 1900) && !believable(5200, 1900), 'a journal with holes or slips is not a metabolism');
 });
 
 const db = parseDb({
@@ -288,4 +294,23 @@ test('entries are scaled from 100 g and summed', () => {
 
 test('a backup from another app is refused', () => {
   assert.throws(() => parseBackup('{"a":1}'));
+});
+
+test('decimals get the comma, thousands keep their point', () => {
+  assert.equal(commas('Media a trecut de la 104.6 la 103.9 kg.'), 'Media a trecut de la 104,6 la 103,9 kg.');
+  assert.equal(commas('Ai pierdut 0.75 kg. Ține și pașii la 8.000–10.000 pe zi.'), 'Ai pierdut 0,75 kg. Ține și pașii la 8.000–10.000 pe zi.');
+});
+
+test('steps put back on a new target stop at the floor', () => {
+  const steps = [{ date: '2027-01-04', pct: -5, note: '', from: 0, to: 0 }, { date: '2027-01-18', pct: -5, note: '', from: 0, to: 0 }], base = { kcal: 1240, p: 120, c: 100, f: 40 };
+  assert.ok(shiftCarbsFat(shiftCarbsFat(base, -5), -5).kcal < 1200, 'both steps would cross it');
+  assert.ok(stepped(base, steps, '2027-01-01', 1200).kcal >= 1200);
+  assert.deepEqual(stepped({ kcal: 2000, p: 160, c: 200, f: 62 }, steps, '2027-01-10', 1200), shiftCarbsFat({ kcal: 2000, p: 160, c: 200, f: 62 }, -5), 'only the ones since the maintenance was measured');
+});
+
+test('a change has the sign of the number on the screen', () => {
+  assert.deepEqual([0.04, -0.04, 0, 0.06, -1.25, 12].map((v) => signed(v)), ['0,0', '0,0', '0,0', '+0,1', '−1,3', '+12,0']);
+  assert.equal(signed(-0.503, 2), '−0,50');
+  assert.equal(signed(-29.6, 0), '−30');
+  assert.deepEqual(['Creveți cruzi', 'Șalău, crud', 'MCT', 'ovăz', ''].map(midway), ['creveți cruzi', 'șalău, crud', 'MCT', 'ovăz', '']);
 });

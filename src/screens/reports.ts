@@ -1,7 +1,7 @@
 /* Three readings for Rapoarte (2026-12-23, The Muscle Ladder): which of the five scenarios of Table 3.4 the user is
    in, where a day's calories go (ch. 14, fig. 14.1) and the weight at which the abs show (ch. 5). The rules are in
    logic/scenario.ts and logic/bodynumbers.ts. */
-import { ctx, esc, n0, n1, nb } from '../app.ts';
+import { ctx, esc, n0, n1, nb, signed } from '../app.ts';
 import { estimateBf } from '../logic/auto.ts';
 import { ABS, burnSplit, weightAtBf } from '../logic/bodynumbers.ts';
 import { bmrMifflin } from '../logic/calc.ts';
@@ -33,7 +33,6 @@ export function scenarioNow(): Reading {
 }
 
 const SAID: Record<Strength, string> = { up: 'crește', flat: 'se ține', down: 'scade' };
-const signed = (v: number, digits: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('ro-RO', { maximumFractionDigits: digits })}`;
 
 export function scenarioCard(): string {
   const r = scenarioNow();
@@ -53,7 +52,7 @@ export function burnCard(): string {
   const total = d.maintenance ?? s.plan.maintenance;
   const b = burnSplit(total, bmrMifflin({ ...s.profile, weightKg: latestKg() }), s.plan.macros);
   const parts: [string, string, number][] = [['bmr', 'Metabolismul bazal', b.bmr], ['move', 'Mișcare și sport', b.move], ['tef', 'Digestia', b.tef]];
-  const wait = d.maintenance ? '' : `<p class="hint">Deocamdată din formulă. Cifra ta reală apare după ${DATA_WEEKS} săptămâni cu cântăriri (ai ${Math.min(d.weeks, DATA_WEEKS)}) și ${DATA_DAYS} zile cu mâncarea notată (ai ${Math.min(d.days, DATA_DAYS)}).</p>`;
+  const wait = d.maintenance ? '' : d.odd != null ? `<p class="hint">Deocamdată din formulă. Din ce ai notat ar ieși ${n0(d.odd)} kcal pe zi, ceea ce nu se poate: în jurnal lipsesc mese sau sunt cantități greșite. Cu zilele notate întregi, cifra ta reală apare singură.</p>` : `<p class="hint">Deocamdată din formulă. Cifra ta reală apare după ${DATA_WEEKS} săptămâni cu cântăriri (ai ${Math.min(d.weeks, DATA_WEEKS)}) și ${DATA_DAYS} zile cu mâncarea notată (ai ${Math.min(d.days, DATA_DAYS)}).</p>`;
   return `<section class="card"><h2>${d.maintenance ? 'Consumul tău real' : 'Consumul tău'}</h2><p class="big"><b data-count="burn" data-to="${Math.round(total)}">${n0(total)}</b>kcal pe zi</p>
     <div class="split chart-box" role="img" aria-label="${parts.map(([, l, v]) => `${l}: ${n0(v)} kcal`).join(', ')}">${parts.map(([k, , v]) => `<i style="flex-grow:${v.toFixed(0)}"><u class="${k}" data-bar="burn-${k}" data-to="1"></u></i>`).join('')}</div>
     ${parts.map(([k, l, v]) => `<div class="line"><span><i class="sw ${k}" aria-hidden="true"></i>${l}</span><b>${nb(n0(v), 'kcal')}</b><em>${Math.round((v / total) * 100)}%</em></div>`).join('')}

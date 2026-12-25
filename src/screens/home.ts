@@ -63,7 +63,7 @@ export function homeHero(d: string, t: DayTarget, sum: Sum, o: { addTo: number; 
   };
   const [fatLo, fatHi] = fatRange(t.kcal);
   const macros = track === 'none' ? ''
-    : track === 'two' ? `<div class="hm-mac two">${macro('p', 'Proteine')}<p class="hint">Carbohidrații și grăsimile sunt libere, cât timp grăsimea rămâne între ${fatLo} și ${fatHi} g. Azi ai ${n0(sum.f)} g.</p></div>`
+    : track === 'two' ? `<div class="hm-mac two">${macro('p', 'Proteine')}<p class="hint">Carbohidrații și grăsimile sunt libere, cât timp grăsimea rămâne între ${fatLo} și ${fatHi} g. ${today ? 'Azi' : 'În ziua asta'} ai ${n0(sum.f)} g.</p></div>`
       : `<div class="hm-mac">${macro('p', 'Proteine')}${macro('c', 'Carbo')}${macro('f', 'Grăsimi')}</div>`;
   const act = (icon: IconName, label: string, attr: string) => `<button ${attr}>${ic(icon)}<span>${label}</span></button>`;
   const { light, scene, beads } = horizon(d, o.meals, level, today), enters = ctx.fresh || d !== drawn;
@@ -77,8 +77,8 @@ export function homeHero(d: string, t: DayTarget, sum: Sum, o: { addTo: number; 
     <div class="hm-sea" data-sea>${beads}</div>
     ${macros}
     <div class="hm-do">${today
-      ? act('dish', 'Ce mănânc?', 'data-az="next"') + act('scan', 'Scanează', 'data-scan') + act('drop', '250 ml', 'data-f="drink" data-v="250" aria-label="Notează 250 ml de apă"') + act(o.weighed == null ? 'scale' : 'check', o.weighed == null ? 'Cântar' : `${n1(o.weighed)} kg`, 'data-az="weigh"')
-      : act('plus', 'Adaugă', `data-add="${o.addTo}"`) + act('scan', 'Scanează', 'data-scan')}</div>
+      ? act('dish', 'Ce mănânc?', 'data-az="next"') + act('scan', 'Scanează', `data-scan="${o.addTo}"`) + act('drop', '250 ml', 'data-f="drink" data-v="250" aria-label="Notează 250 ml de apă"') + act(o.weighed == null ? 'scale' : 'check', o.weighed == null ? 'Cântar' : `${n1(o.weighed)} kg`, 'data-az="weigh"')
+      : act('plus', 'Adaugă', `data-add="${o.addTo}"`) + act('scan', 'Scanează', `data-scan="${o.addTo}"`)}</div>
   </section>`;
 }
 

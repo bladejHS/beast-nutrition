@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseDb } from './foods.ts';
-import { generateDay, macros } from './mealplan.ts';
+import { fitDay, generateDay, lighten, macros, type Meal } from './mealplan.ts';
 
 const foods = parseDb(JSON.parse(readFileSync('public/foods.json', 'utf8')));
 const db = new Map(foods.map((f) => [f.id, f]));
@@ -18,6 +18,27 @@ test('generated days hit protein, carbs and fat within 2 g, from the real databa
     const msg = `${JSON.stringify(day)} ${n} meals, seed ${seed}: ${t.p.toFixed(1)} / ${t.c.toFixed(1)} / ${t.f.toFixed(1)}`;
     assert.ok(Math.abs(t.p - day.p) <= 2 && Math.abs(t.c - day.c) <= 2 && Math.abs(t.f - day.f) <= 2, msg);
     assert.ok(meals.flatMap((m) => m.items).every((i) => i.g >= 0 && Number.isInteger(i.g)), msg);
+  }
+});
+
+/** What a title promises, and the foods that keep the promise. */
+const SAID: [RegExp, RegExp][] = [
+  [/orez/i, /orez/i], [/cartofi/i, /cartofi/i], [/paste/i, /paste/i], [/pâine|sandviș/i, /pâine|baghetă/i], [/wrap|burrito|quesadilla|pita/i, /lipie/i], [/bulgur/i, /bulgur/i], [/hrișcă/i, /hrișcă/i],
+  [/mămăligă/i, /mălai/i], [/tăiței/i, /tăiței/i], [/ovăz/i, /ovăz/i], [/curmale/i, /curmale/i], [/varză/i, /varză/i], [/broccoli/i, /broccoli/i], [/castraveți/i, /castraveți/i], [/rucola/i, /rucola/i], [/roșii/i, /roșii/i], [/fasole/i, /fasole/i], [/banană/i, /banană/i],
+];
+const missing = (m: Meal) => SAID.flatMap(([word, food]) => (word.test(m.name) && !m.items.some((it) => food.test(db.get(it.foodId)?.name ?? '')) ? [`${m.name}: ${m.items.map((it) => db.get(it.foodId)?.name).join(', ')}`] : []));
+
+test('a dish has on the plate what its name says, however few carbs the day has (2026-12-25)', () => {
+  const prefs = { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 } as const, times = ['08:00', '12:00', '16:00', '20:00'];
+  for (const c of [60, 90, 115, 150, 240]) for (let seed = 1; seed < 25; seed++) {
+    const day = { p: 170, c, f: 58 }, work = times.map((_, i) => seed % 3 === 0 && i > 0 && i < 3), tags = ['', 'Înainte de antrenament', 'După antrenament', ''];
+    const meals = generateDay(day, [0.2, 0.3, 0.3, 0.2], times, tags, foods, prefs, seed, { work });
+    assert.deepEqual(meals.flatMap(missing), [], `${c} g, seed ${seed}`);
+    assert.ok(Math.abs(macros(meals.flatMap((m) => m.items), db).c - c) <= (c < 100 ? 30 : 8), `${c} g, seed ${seed}: ${macros(meals.flatMap((m) => m.items), db).c.toFixed(0)}`);
+    // the same dishes in smaller amounts, or lighter because something else was eaten, keep their side too
+    const less = fitDay(meals, day, { p: 170, c: c * 0.75, f: 52 }, db, () => false, 1);
+    assert.deepEqual((less ?? []).flatMap(missing), [], `${c} g, seed ${seed}, smaller`);
+    assert.deepEqual(lighten(meals, 500, db, () => true).flatMap(missing), [], `${c} g, seed ${seed}, lighter`);
   }
 });
 

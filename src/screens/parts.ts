@@ -98,7 +98,7 @@ export const comma = (v: number, digits = 2) => (digits === 1 ? n1(v) : v.toFixe
 
 /** One planned session, its status, and how it went when the log knows. */
 export function sessionRow(x: Session, p: DayPlan, date: string, today: string, next: Session | null, cancelled: string[]) {
-  const status = sessionStatus(x, p.done, date, today, cancelled);
+  const status = sessionStatus(x, p.done, date, today, cancelled, p.known);
   const log = p.done.find((d) => d.block === x.id);
   const on = next?.id === x.id;
   const canCancel = date >= today && (status === 'planned' || status === 'cancelled');

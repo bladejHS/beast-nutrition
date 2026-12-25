@@ -29,6 +29,7 @@ test('a low reading warns, under 54 is urgent, repeated highs send to the doctor
 test('a low reading holds the next step up of the dose', () => {
   const base: Glp1 = { ...freshGlp1(), on: true, mg: 0.5, start: '2026-10-01', shots: Array.from({ length: 6 }, (_, i) => ({ date: addDays('2026-10-15', i * 7), mg: 0.5, site: 0 })) };
   const weights = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [addDays(T, i - 20), 120]));
-  assert.equal(titration(base, weights).kind, 'up');
-  assert.equal(titration({ ...base, glucose: [g(3, 64)] }, weights).kind, 'lowsugar');
+  assert.equal(titration(base, weights, T).kind, 'up');
+  assert.equal(titration({ ...base, glucose: [g(3, 64)] }, weights, T).kind, 'lowsugar');
+  assert.equal(titration({ ...base, glucose: [g(20, 64)] }, weights, T).kind, 'up', 'two weeks after it, with nothing measured since');
 });

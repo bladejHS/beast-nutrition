@@ -1,5 +1,5 @@
 /* The photo that opens each screen (2026-12-22): which picture, and the one live number it carries. */
-import { ctx, de, n0, n1 } from '../app.ts';
+import { ctx, de, n0, n1, signed } from '../app.ts';
 import type { Tab } from '../app.ts';
 import { RECIPES } from '../data/cookbook.ts';
 import { GAIN, planName } from '../logic/calc.ts';
@@ -13,6 +13,15 @@ import { dayFuel, latestKg } from './state.ts';
 import { suplCount } from './supl.ts';
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00`) - Date.parse(`${a}T12:00:00`)) / 864e5);
+
+/** What runs now on the fasting screen, in a sentence. */
+function fastSub(): string {
+  const { active, prog, f24 } = ctx.get().fast;
+  if (active?.type === 'fixed') return `Ritmul ${active.protocol}, în fiecare zi.`;
+  if (active) return prog?.pausedSince ? 'Programul progresiv e pe pauză.' : 'Programul progresiv, în fiecare zi.';
+  if (f24) return f24.days.length ? `${f24.days.length === 1 ? 'O zi' : 'Două zile'} pe săptămână, de la cină la cină.` : 'Postul de 24 h așteaptă să îi alegi ziua.';
+  return 'O fereastră de mâncat, aceeași în fiecare zi. Alegi ritmul mai jos.';
+}
 
 /** The hero of a tab, or '' where the screen keeps its own top (sub-screens, the peptide screens, Acasă). */
 export function tabHero(tab: Tab): string {
@@ -33,10 +42,9 @@ export function tabHero(tab: Tab): string {
       const kg = latestKg();
       const first = dates[0] ? s.weights[dates[0]] ?? kg : kg;
       const wk = trendChange(weightTrend(s.weights, trendAlpha(s.plan.phase)));
-      const sign = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n1(Math.abs(v))} kg`;
-      const facts: [string, string][] = [[sign(kg - first), 'de la start']];
-      if (wk != null) facts.push([sign(wk), 'în 7 zile']);
-      facts.push([String(dates.length), dates.length === 1 ? 'cântărire' : 'cântăriri']);
+      const facts: [string, string][] = [[`${signed(kg - first)} kg`, 'de la start']];
+      if (wk != null) facts.push([`${signed(wk)} kg`, 'în 7 zile']);
+      facts.push([String(dates.length), dates.length === 1 ? 'cântărire' : `${de(dates.length)}cântăriri`]);
       return photoHero({ photo: 'scale', pos: '50% 100%', led: kg, kicker: s.weights[today] != null ? 'Cântărit azi' : 'Încă nu te-ai cântărit azi', title: 'Rapoarte', big: { v: kg, dec: true, unit: 'kg', key: 'corp', from: first }, facts });
     }
     case 'fuel': {
@@ -54,7 +62,7 @@ export function tabHero(tab: Tab): string {
     case 'cjc': return photoHero({ photo: 'kit', pos: '50% 70%', title: 'CJC-1295 + Ipamorelin', sub: 'Seara, înainte de culcare.' });
     case 'cook': return photoHero({ photo: 'pan', pos: '50% 60%', title: 'Cookbook', big: { v: RECIPES.length, unit: `${de(RECIPES.length)}rețete`, key: 'cook' }, sub: 'Cu preparare și macronutrienți.' });
     case 'chal': return photoHero({ photo: 'burger', pos: '50% 45%', title: 'Provocări', sub: 'Fără zahăr, fast-food sau junk food: o zi la rând, apoi încă una.' });
-    case 'post': return photoHero({ photo: 'plate', pos: '50% 60%', title: 'Post', sub: s.fast.active ? `${s.fast.active.type === 'fixed' ? `Ritmul ${s.fast.active.protocol}` : 'Programul progresiv'}, în fiecare zi.` : s.fast.f24 ? 'O zi pe săptămână, de la cină la cină.' : 'O fereastră de mâncat, aceeași în fiecare zi. Alegi ritmul mai jos.' });
+    case 'post': return photoHero({ photo: 'plate', pos: '50% 60%', title: 'Post', sub: fastSub() });
     case 'carte': return bookHero();
     case 'cicl': return cycleHero();
     default: return '';

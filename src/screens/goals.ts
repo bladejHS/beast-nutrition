@@ -45,14 +45,14 @@ export function goalsCard(d: string, t: DayTarget): string {
   const fv = portionsOn(d), fish = fishDaysOf(d);
   const logged = week(d).filter((x) => x <= today && eatenOn(x).length > 0).length;
   const fishToday = m.fish === true || ateOilyFish(food);
-  const free = s.track === 'none';
+  const free = s.track === 'none', when = mondayOf(d) === mondayOf(today) ? 'săptămâna asta' : 'în săptămâna aceea';
   const portions = n1(fv).replace(/,0$/, '');
   const counted = (list: Goal[]) => (free ? [] : list);
   const rows: Goal[] = [
     ...counted([{ key: 'p', icon: 'dish', f: sum.p / (t.p || 1), done: inBand('p', sum.p, t.p), name: 'Proteine', now: `${n0(sum.p)} / ${n0(t.p)} g`, title: 'Proteine', sub: `${n0(sum.p)} din ${n0(t.p)} g, din ce ai notat.` }]),
     { key: 'fv', icon: 'leaf', f: fv / FV_GOAL, done: fv >= FV_GOAL, name: 'Legume', now: `${portions} din ${FV_GOAL}`, title: 'Legume și fructe', sub: `${portions} din ${FV_GOAL} porții a câte 80 g.`, act: `${(m.fv ?? 0) > 0 ? `<button class="step" data-pg="fv-" aria-label="Scoate o porție">${ic('minus')}</button>` : ''}<button class="step" data-pg="fv+" aria-label="Adaugă o porție">${ic('plus')}</button>` },
-    ...counted([{ key: 'log', icon: 'edit', f: logged / LOG_GOAL, done: logged >= LOG_GOAL, name: 'Jurnal', now: `${logged} din ${LOG_GOAL}`, title: 'Mâncarea notată', sub: `${logged} din ${LOG_GOAL} zile săptămâna asta.` }]),
-    { key: 'fish', icon: 'fish', f: fish, done: fish > 0, name: 'Pește gras', now: fish ? (fish === 1 ? 'o dată' : `de ${fish} ori`) : 'încă nu', title: 'Pește gras', sub: fish ? `${fish === 1 ? 'O dată' : `De ${fish} ori`} săptămâna asta. Ținta e 1–2.` : 'O dată sau de două ori pe săptămână.', act: `<button class="ghost" data-pg="fish" aria-pressed="${fishToday}">${fishToday ? 'Azi, da' : 'Am mâncat'}</button>` },
+    ...counted([{ key: 'log', icon: 'edit', f: logged / LOG_GOAL, done: logged >= LOG_GOAL, name: 'Jurnal', now: `${logged} din ${LOG_GOAL}`, title: 'Mâncarea notată', sub: `${logged} din ${LOG_GOAL} zile ${when}.` }]),
+    { key: 'fish', icon: 'fish', f: fish, done: fish > 0, name: 'Pește gras', now: fish ? (fish === 1 ? 'o dată' : `de ${fish} ori`) : 'încă nu', title: 'Pește gras', sub: fish ? `${fish === 1 ? 'O dată' : `De ${fish} ori`} ${when}. Ținta e 1–2.` : 'O dată sau de două ori pe săptămână.', act: `<button class="ghost" data-pg="fish" aria-pressed="${fishToday}">${fishToday ? 'Azi, da' : 'Am mâncat'}</button>` },
   ];
   const done = rows.filter((r) => r.done).length, open = rows.filter((r) => !r.done);
   const seen = rows.find((r) => r.key === goalSeen) ?? open.find((r) => r.act) ?? open[0] ?? rows[0];

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { de, parseNum } from '../app.ts';
+import { de, inField, parseAmount, parseNum } from '../app.ts';
 import { buildPlan, shiftCarbsFat, type Profile } from './calc.ts';
 import { alternatives, type Prefs } from './mealplan.ts';
 import type { Food } from './foods.ts';
@@ -75,6 +75,25 @@ test('numbers typed with a Romanian comma are read', () => {
   assert.equal(parseNum(' 82.5 '), 82.5);
   assert.ok(Number.isNaN(parseNum('')));
   assert.ok(Number.isNaN(parseNum('abc')));
+});
+
+test('a mark between thousands is not a decimal point', () => {
+  assert.equal(parseNum('1.234,5'), 1234.5);
+  assert.equal(parseNum('1,234.5'), 1234.5);
+  assert.equal(parseNum('2.345'), 2.345, 'a lab result has three decimals');
+  assert.equal(parseAmount('1.200'), 1200);
+  assert.equal(parseAmount('12.500'), 12500);
+  assert.equal(parseAmount('2 800'), 2800);
+  assert.equal(parseAmount('1.234,5'), 1234.5);
+  assert.equal(parseAmount('0.250'), 0.25);
+  assert.equal(parseAmount('1.25'), 1.25);
+  assert.equal(parseAmount('82,5'), 82.5);
+  assert.ok(Number.isNaN(parseAmount('')));
+});
+
+test('what the app writes in a field is read back as it was', () => {
+  for (const v of [0, 0.5, 7, 99.9, 1200, 1234.5, 5000]) assert.equal(parseAmount(inField(v)), v);
+  assert.equal(inField(1250.4, 0), '1250');
 });
 
 const food = (name: string, id = name): Food => ({ id, name, en: 'x', cat: '', kcal: 100, p: 10, c: 10, f: 1, fiber: 0, sugar: 0, sat: 0, sodium: 0, portions: [], source: 'usda' });

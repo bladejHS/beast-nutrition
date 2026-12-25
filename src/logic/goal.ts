@@ -32,6 +32,8 @@ export const BAND = 1.5;
 export const STOP_WEEKS = 3;
 /** Weeks between the end of the deficit and the date. */
 export const stopWeeks = (g: Goal) => (g.stopEarly === false ? 0 : STOP_WEEKS);
+/** The day the cut starts again after the stop before a selection; '' for a goal without one. */
+export const afterSelection = (g: Goal | null) => (g?.by && stopWeeks(g) ? addDays(g.by, 1) : '');
 /** The weekly rate, % of body weight, a forced goal may ask for. */
 export const FORCE_CAP = 2;
 export const paceCap = (g: Goal, cap: number) => (g.force ? Math.max(cap, FORCE_CAP) : cap);
@@ -105,7 +107,7 @@ export function goalView(g: Goal, points: TrendPoint[], phase: Phase, today: str
   const v = { ...base, left, done, eta };
 
   if (left <= 0) return { ...v, state: 'reached', to: 'maintain', title: 'Ai ajuns la țintă', text: `Trendul e ${kg(now)} kg, ținta era ${kg(g.kg)} kg. Aplicația te scoate din deficit direct la mențineri, fără reverse diet (în primul studiu randomizat, reverse-ul nu a ținut greutatea mai bine), iar greutatea rămâne într-o bandă de ±${kg(BAND)} kg.` };
-  if (weeksToBy != null && stopWeeks(g) > 0 && weeksToBy <= stopWeeks(g)) return { ...v, state: 'stop', to: 'maintain', title: 'Oprește deficitul înaintea selecției', text: `Selecția e în ${Math.max(1, Math.round(weeksToBy))} ${Math.round(weeksToBy) === 1 ? 'săptămână' : 'săptămâni'}. Probele le dai la menținere, cu glicogenul plin și forța întreagă, nu din deficit. Ce a mai rămas din țintă (${kg(left)} kg) continui după.` };
+  if (weeksToBy != null && stopWeeks(g) > 0 && weeksToBy <= stopWeeks(g)) return { ...v, state: 'stop', to: 'maintain', title: 'Oprește deficitul înaintea selecției', text: `Selecția e în ${weeksToBy < 1.5 ? 'cel mult o săptămână' : `${Math.round(weeksToBy)} săptămâni`}. Probele le dai la menținere, cu glicogenul plin și forța întreagă, nu din deficit. Ce a mai rămas din țintă (${kg(left)} kg) continui după.` };
   if (weeksToBy != null && eta && gap(eta, g.by) < stopWeeks(g) * 7) return { ...v, state: 'late', title: stopWeeks(g) ? 'Ținta trece de selecție' : 'Ținta trece de dată', text: `La ritmul de acum (${kg(rate!)} kg pe săptămână) ajungi la ${kg(g.kg)} kg pe ${dateRo(eta)}. ${stopWeeks(g) ? `Deficitul se oprește cu ${STOP_WEEKS} săptămâni înaintea selecției, deci la probe vei avea în jur de` : 'Pe data ta ai avea în jur de'} ${kg(Math.max(g.kg, now - rate! * Math.max(0, weeksToBy - stopWeeks(g))))} kg. Caloriile se ajustează ca să prinzi data, fără să treacă de limita sigură de slăbire.` };
   if (left <= 3) return { ...v, state: 'close', title: `Mai ai ${kg(left)} kg`, text: `Aproape. Când trendul trece de ${kg(g.kg)} kg, aplicația te scoate singură din deficit.${eta ? ` La ritmul de acum: pe ${dateRo(eta)}.` : ''}` };
   return { ...v, state: 'far', title: `Mai ai ${kg(left)} kg`, text: eta ? `La ritmul de acum (${kg(rate!)} kg pe săptămână) ajungi pe ${dateRo(eta)}.` : 'Ritmul se vede după două săptămâni de cântăriri.' };
@@ -232,7 +234,8 @@ const trendAt = (points: TrendPoint[], date: string) => [...points].reverse().fi
 
 /**
  * The road from the day the goal was set to the deadline, one weight per step: every week up to 16 weeks, every
- * two weeks up to 40, every four after. The road compounds like goalPace, so a straight percentage a week.
+ * two weeks up to 40, every four after. The road compounds like goalPace, so a straight percentage a week. A selection
+ * comes after it, on its own line; a plain date is the end of the road itself.
  */
 export function milestones(g: Goal, points: TrendPoint[], today: string): Milestone[] {
   if (!g.by) return [];
@@ -251,9 +254,8 @@ export function milestones(g: Goal, points: TrendPoint[], today: string): Milest
     const past = date < today;
     let kind: Milestone['kind'] = past ? 'past' : 'next';
     if (!past && !marked) { kind = 'now'; marked = true; }
-    if (date === deadline) kind = date < today ? 'past' : 'stop';
+    if (date === deadline) kind = date < today ? 'past' : stopWeeks(g) ? 'stop' : 'by';
     return { date, kg: at(date), got: past ? trendAt(points, date) : null, kind };
   });
-  out.push({ date: g.by, kg: g.kg, got: null, kind: 'by' });
-  return out;
+  return stopWeeks(g) ? [...out, { date: g.by, kg: g.kg, got: null, kind: 'by' }] : out;
 }

@@ -4,7 +4,7 @@
    calendar, the sites in rotation, the doses as bars, how the mornings felt with the resting pulse, the weight since
    the start, and the history. The dose, the unit and the rhythm are what the user typed: the app proposes,
    calculates and raises nothing. */
-import { ctx, de, esc, n1, parseNum } from '../app.ts';
+import { ctx, de, esc, parseNum, signed } from '../app.ts';
 import { addDays } from '../logic/review.ts';
 import { pepValid, RX_SITES, rxDueIn, rxNextSite, rxSince, type Rx } from '../logic/rx.ts';
 import { doseCal, dueLine, dueRing, siteMap, tint } from './pepviz.ts';
@@ -80,7 +80,7 @@ function weightSince(r: Rx): string {
   const first = pts[0], last = pts.at(-1);
   if (!first || !last || pts.length < 2) return '';
   const delta = last.v - first.v;
-  return `<section class="card"><p class="big"><b>${delta > 0 ? '+' : delta < 0 ? '−' : ''}${n1(Math.abs(delta))}</b>kg din ${shortDate(r.start)}</p>
+  return `<section class="card"><p class="big"><b>${signed(delta)}</b>kg din ${shortDate(r.start)}</p>
     ${lineChart({ key: `kg-${r.id}`, name: 'Greutatea', unit: 'kg', points: pts })}</section>`;
 }
 
@@ -160,9 +160,11 @@ export function rxvAction(el: HTMLElement): boolean {
   if (a === 'feel' && r) { ctx.open(feelSheet(r), 'Cum te simți azi'); return true; }
   if (a === 'feelsave' && r) {
     const fx = [...document.querySelectorAll<HTMLElement>('#sheet [data-ppfx].on')].map((b) => Number(b.dataset['ppfx']));
-    const hr = parseNum(document.querySelector<HTMLInputElement>('#pp-hr')?.value);
+    const typed = (document.querySelector<HTMLInputElement>('#pp-hr')?.value ?? '').trim(), hr = parseNum(typed);
+    if (typed && !(hr >= 30 && hr <= 220)) { ctx.toast('Verifică pulsul: între 30 și 220 de bătăi pe minut.'); return true; }
     r.checks ??= {};
-    r.checks[ctx.today()] = { ...r.checks[ctx.today()], fx, ...(hr >= 30 && hr <= 220 ? { hr: Math.round(hr) } : {}) };
+    const { hr: _old, ...rest } = r.checks[ctx.today()] ?? { fx };
+    r.checks[ctx.today()] = { ...rest, fx, ...(typed ? { hr: Math.round(hr) } : {}) };
     ctx.commit(); ctx.close(); ctx.render();
     ctx.toast(fx.length ? `Notat: ${fx.length} ${fx.length === 1 ? 'efect' : 'efecte'}.` : 'Notat: o dimineață fără efecte.');
     return true;

@@ -1,7 +1,7 @@
 /* Peptide (2026-11-21, the user: "un tab cu peptide în NUTRIX, să muți semaglutida acolo"). One place for the
    prescribed peptides: semaglutide (screens/glp1.ts) and any other treatment a doctor prescribes (logic/rx.ts), with
    the questions and the labs for the endocrinologist. The app proposes no dose for anything here. */
-import { ctx, esc } from '../app.ts';
+import { ctx, de, esc } from '../app.ts';
 import { labDef } from '../logic/labs.ts';
 import { addDays, CJC_NAME, cjcCycle, cjcNextIn, cjcNextSite, isCjc, RX_SITES, rxNextSite, type Rx } from '../logic/rx.ts';
 import { dish, back, listRow, ring, sect } from './parts.ts';
@@ -43,7 +43,7 @@ function cjcRow(): string {
   const r = (ctx.get().rx ?? []).find(isCjc);
   if (!r) return row('data-tab="cjc"', dueRing('cjc', null, 7), 'CJC-1295 + Ipamorelin', '100 + 100 mcg seara, 5\u00a0nopți\u00a0din\u00a07', 'Neînceput');
   const c = cjcCycle(r.start, today), left = cjcNextIn(r, today);
-  return row('data-tab="cjc"', dueRing('cjc', left, 3), 'CJC-1295 + Ipamorelin', `${num(r.amount)} mcg din fiecare, săptămâna\u00a0${c.week}`, c.phase === 'pause' ? `Pauză între cicluri, încă ${c.pauseLeft} zile` : left === 0 ? 'Diseară' : dueLine(left));
+  return row('data-tab="cjc"', dueRing('cjc', left, 3), 'CJC-1295 + Ipamorelin', `${num(r.amount)} mcg din fiecare, săptămâna\u00a0${c.week}`, c.phase === 'pause' ? `Pauză între cicluri, încă ${c.pauseLeft === 1 ? 'o zi' : `${c.pauseLeft} ${de(c.pauseLeft)}zile`}` : left === 0 ? 'Diseară' : dueLine(left));
 }
 
 const nextSite = (r: Rx) => (isCjc(r) ? cjcNextSite(r) : rxNextSite(r));
@@ -67,7 +67,7 @@ export function peptidesHtml(): string {
   const active = (s.rx ?? []).filter((r) => r.on).length + (g.on ? 1 : 0);
   const doses = g.shots.length + (s.rx ?? []).reduce((t, r) => t + r.log.length, 0);
   return `${back()}
-  ${photoHero({ photo: 'kit', pos: '50% 38%', kicker: doses ? `${doses} ${doses === 1 ? 'doză notată' : 'doze notate'}` : 'Nicio doză notată', title: 'Peptide', big: { v: active, unit: active === 1 ? 'activă' : 'active', key: 'pept' }, sub: 'Fiecare are ecranul ei: ritmul, locurile, cum te simți.' })}
+  ${photoHero({ photo: 'kit', pos: '50% 38%', kicker: doses ? `${doses} ${doses === 1 ? 'doză notată' : `${de(doses)}doze notate`}` : 'Nicio doză notată', title: 'Peptide', big: { v: active, unit: active === 1 ? 'activă' : 'active', key: 'pept' }, sub: 'Fiecare are ecranul ei: ritmul, locurile, cum te simți.' })}
   ${sect('Peptidele tale')}
   <div class="list">
     ${row('data-tab="glp1"', dueRing('glp-l', left, 7), 'Semaglutidă', g.on ? `${num(g.mg)} mg pe săptămână` : 'Wegovy, o dată pe săptămână, cu medicul', g.on ? dueLine(left) || 'Prima injecție' : 'Neînceput')}
@@ -107,7 +107,11 @@ export function peptidesAction(el: HTMLElement): boolean {
     ctx.commit(); ctx.render();
     ctx.toast(`Notat: ${num(dose.amount)} ${r.unit}, ${RX_SITES[dose.site]}.`, () => { r.log = r.log.filter((y) => y !== dose); ctx.commit(); ctx.render(); });
     return true;
-  } else if (a === 'ddel' && r) r.log = r.log.filter((x) => x.id !== el.dataset['d']);
+  } else if (a === 'ddel' && r) {
+    const before = r.log;
+    r.log = before.filter((x) => x.id !== el.dataset['d']);
+    ctx.toast('Doză ștearsă.', () => { r.log = before; ctx.commit(); ctx.render(); });
+  }
   ctx.commit(); ctx.render();
   return true;
 }

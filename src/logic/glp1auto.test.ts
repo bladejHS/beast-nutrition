@@ -54,6 +54,16 @@ test('it holds the ladder when the loss is too fast, and lets go when it is back
   assert.equal(again.entries.length, 0);
 });
 
+test('what the user takes back stays so until the reason for it changes', () => {
+  const week: Ctx['week'] = ['high', 'moderate', 'low', 'high', 'moderate', 'high', 'rest'];
+  const kept = { ...freshAuto(), no: { day: 6, hold: true } };
+  const again = decide(g({ day: 0 }), kept, ctx({ week, weights: falling(2) }));
+  assert.deepEqual(again, { set: {}, entries: [] });
+  const other = decide(g({ day: 0 }), kept, ctx({ week: ['high', 'moderate', 'rest', 'high', 'moderate', 'high', 'low'], weights: falling(0.6) }));
+  assert.equal(other.set.day, 2, 'another quiet day is another question');
+  assert.equal(other.lapsed, true, 'the pace is back in band: the next time it is too fast the hold is put again');
+});
+
 test('a low blood sugar in the last two weeks holds the ladder on its own', () => {
   const glucose = [{ id: 'x', date: day(-3), time: '07:00', mg: 64, when: 'fasting' as const }];
   const d = decide(g({ glucose }), freshAuto(), ctx({ weights: falling(0.6) }));
@@ -63,7 +73,7 @@ test('a low blood sugar in the last two weeks holds the ladder on its own', () =
 
 test('a hold stops titration proposing a step, and nextStep goes quiet', () => {
   const held = g({ hold: true, mg: 1, shots: Array.from({ length: 6 }, (_, i) => ({ date: day(-i * 7), mg: 1, site: 0, nausea: 0 })) });
-  assert.equal(titration(held, falling(0.2)).kind, 'held');
+  assert.equal(titration(held, falling(0.2), TODAY).kind, 'held');
   assert.equal(nextStep(held), null);
   held.hold = false;
   assert.equal(nextStep(held), 1.7);

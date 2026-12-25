@@ -5,6 +5,7 @@ import { FAT_SHARE, weekday, type DayTarget, type Macros } from './calc.ts';
 import { fold } from './foods.ts';
 import { FV_GOAL, LOG_GOAL } from './habits.ts';
 import { BAND, fatRange, inBand, type Track } from './target.ts';
+import { de } from './words.ts';
 
 /** Where the book says it: chapter, section, pages. */
 export type Source = readonly [chapter: number, section: number, pages: string];
@@ -88,7 +89,7 @@ const five = (v: number) => Math.round(v / 5) * 5;
 const upTo = (v: number) => Math.ceil(v / 5) * 5;
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 /** "7 zile", "20 de zile". */
-const many = (n: number, one: string, some: string) => (n === 1 ? one : `${dec(n)} ${n !== 0 && (n % 100 === 0 || n % 100 > 19) ? 'de ' : ''}${some}`);
+const many = (n: number, one: string, some: string) => (n === 1 ? one : `${dec(n)} ${de(n)}${some}`);
 
 /** The grams of the book around a session: carbs 0.5–1 g/kg (at least 15) and protein 0.3 g/kg before it, 0.3–0.4 after. */
 export const dosesFor = (kg: number) => ({ carbs: [Math.max(15, five(kg * 0.5)), five(kg)] as const, protein: five(kg * 0.3), after: upTo(kg * 0.4), fat: 25 });

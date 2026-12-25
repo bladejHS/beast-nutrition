@@ -85,14 +85,19 @@ export async function importMfp(files: File[]) {
     const before = { days: structuredClone(s.days), weights: { ...s.weights } };
     const r = mergeMfp(s, data);
     ctx.commit(); ctx.render();
-    ctx.toast(`Din MyFitnessPal: ${r.days} ${de(r.days)}zile de mâncare, ${r.weighIns} ${de(r.weighIns)}cântăriri.`, () => { s.days = before.days; s.weights = before.weights; ctx.commit(); ctx.render(); });
+    ctx.toast(`Din MyFitnessPal: ${r.days === 1 ? 'o zi' : `${r.days} ${de(r.days)}zile`} de mâncare, ${r.weighIns === 1 ? 'o cântărire' : `${r.weighIns} ${de(r.weighIns)}cântăriri`}.`, () => { s.days = before.days; s.weights = before.weights; ctx.commit(); ctx.render(); });
   } catch (e) {
     ctx.toast(e instanceof Error && /ZIP/.test(e.message) ? e.message : 'Fișierul nu a putut fi citit. Dezarhivează ZIP-ul și alege fișierele CSV.');
   }
 }
 
 export function importBackup(text: string, replace: (next: ReturnType<typeof parseBackup>) => void) {
-  try { replace(parseBackup(text)); ctx.fresh = true; ctx.commit(); ctx.render(); scrollTo(0, 0); ctx.toast('Backup încărcat.'); } catch (e) { ctx.toast(e instanceof Error ? e.message : 'Fișier invalid.'); }
+  const before = ctx.get();
+  const put = (next: ReturnType<typeof parseBackup>) => { replace(next); ctx.fresh = true; ctx.commit(); ctx.render(); scrollTo(0, 0); };
+  try {
+    put(parseBackup(text));
+    ctx.toast('Backup încărcat, în locul a ce era pe telefon.', () => put(before));
+  } catch (e) { ctx.toast(e instanceof Error ? e.message : 'Fișier invalid.'); }
 }
 
 export function dataAction(el: HTMLElement): boolean {

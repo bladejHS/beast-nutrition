@@ -48,11 +48,11 @@ async function read(file: File, who: string) {
 const monthName = (m: string, year = false) => new Date(`${m}-15T12:00:00`).toLocaleDateString('ro-RO', year ? { month: 'long', year: 'numeric' } : { month: 'long' });
 
 /** The first sheet: whose row, then a photo or the codes typed. `apply` gets the dates written. */
-export function openRoster(apply: (dates: string[]) => void, err = '') {
+export function openRoster(apply: (dates: string[]) => void, err = '', picked = '') {
   done = apply;
   const today = ctx.today(), cur = today.slice(0, 7), next = nextMonth(cur);
   // after the 20th, the roster in hand is usually next month's
-  let month = Number(today.slice(8)) >= 20 ? next : cur;
+  let month = picked === cur || picked === next ? picked : Number(today.slice(8)) >= 20 ? next : cur;
   ctx.open(`<h2>Turele din planificare</h2>
     <p>Fă o poză întregii planificări. Aplicația găsește rândul cu numele tău și pune turele pe zile. Le verifici pe calendar înainte să le salvezi.</p>
     ${err ? `<p class="warn" role="status">${esc(err)}</p>` : ''}
@@ -107,9 +107,9 @@ async function go(file: File, name: string, chosen: string) {
   try { got = await readRosterOnPhone(file, name, n, { say, day }); } catch { why = 'Cititorul nu a putut porni. Prima dată are nevoie de internet, ca să-și descarce fișierele.'; }
   if (!got && aiKey()) { say('Încerc și cu AI…'); try { got = await read(file, name); } catch { /* the message below says it */ } }
   if (!live?.isConnected) return;
-  if (!got) { openRoster(done, why || `N-am găsit rândul cu „${name}”. Verifică numele sau fă poza mai de aproape, dreaptă, cu tot tabelul în cadru.`); return; }
+  if (!got) { openRoster(done, why || `N-am găsit rândul cu „${name}”. Verifică numele sau fă poza mai de aproape, dreaptă, cu tot tabelul în cadru.`, chosen); return; }
   const drawn = !!live.querySelector('.ro-cal');
-  const m = got.initials?.length ? guessMonth(ctx.today(), got.initials) ?? chosen : chosen;
+  const m = got.initials?.length ? guessMonth(ctx.today(), got.initials, chosen) ?? chosen : chosen;
   days = rosterDays(m, got.codes.map((c) => c || '?'), got.after);
   readName = got.name;
   haptic('success');

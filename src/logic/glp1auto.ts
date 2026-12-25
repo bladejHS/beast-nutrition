@@ -10,6 +10,7 @@
  *
  * Every change is logged with its reason and can be undone from the screen. */
 import type { Demand } from './training.ts';
+import { de } from './words.ts';
 import { LADDER, weeklyRate, weeksAtDose, type Glp1 } from './glp1.ts';
 
 /** 90 days: the label's own three-month check, and the protocol's lab repeat. */
@@ -38,6 +39,9 @@ export interface Auto {
   phase?: string;
   /** Date of the last three-month reminder, so it is not repeated every day. */
   recheck?: string;
+  /** What the user took back: the day the injection must not be moved to, and the hold that must not be put (true) or
+   *  lifted (false) while the reason for it is the same. */
+  no?: { day?: number; hold?: boolean };
 }
 
 export const freshAuto = (): Auto => ({ on: true, log: [] });
@@ -74,6 +78,8 @@ export interface Decision {
   /** Fields to write on State.glp1. Only ever these. */
   set: { day?: number; hold?: boolean };
   entries: Omit<AutoEntry, 'id'>[];
+  /** The hold the user refused no longer has its reason: the refusal is over. */
+  lapsed?: boolean;
 }
 
 /** What the app should do by itself right now. Pure: it writes nothing. */
@@ -84,7 +90,7 @@ export function decide(g: Glp1, a: Auto, c: Ctx): Decision {
 
   // R1 — move the injection to the week's quiet day, so the day after a dose is not a hard session.
   const quiet = quietDay(c.week);
-  if (quiet != null && quiet !== g.day) {
+  if (quiet != null && quiet !== g.day && quiet !== a.no?.day) {
     const last = g.shots.at(-1)?.date;
     // the label asks for at least 3 days between two doses: only move when the new slot keeps that
     const slack = !last || gap(last, c.today) >= 3;
@@ -100,14 +106,14 @@ export function decide(g: Glp1, a: Auto, c: Ctx): Decision {
   const loss = r == null ? null : -r;
   const low = (g.glucose ?? []).some((x) => x.mg < 70 && gap(x.date, c.today) < 14);
   const tooFast = loss != null && loss > FAST_PCT;
-  const shouldHold = tooFast || low;
-  if (shouldHold && !g.hold) {
+  const shouldHold = tooFast || low, refused = a.no?.hold;
+  if (shouldHold && !g.hold && refused !== true) {
     set.hold = true;
     entries.push({ kind: 'hold', date: c.today, undo: { hold: false },
       text: tooFast
         ? `Treapta următoare e blocată: slăbești ${loss!.toFixed(1).replace('.', ',')}% pe săptămână, peste pragul de ${String(FAST_PCT).replace('.', ',')}%. Prea repede costă masă slabă și crește riscul de calculi biliari.`
         : 'Treapta următoare e blocată: ai avut o glicemie sub 70 mg/dL în ultimele 2 săptămâni. Se discută cu medicul înainte de orice creștere.' });
-  } else if (!shouldHold && g.hold) {
+  } else if (!shouldHold && g.hold && refused !== false) {
     set.hold = false;
     entries.push({ kind: 'release', date: c.today, undo: { hold: true },
       text: 'Blocajul treptei a fost ridicat: ritmul a revenit în bandă și nu mai sunt glicemii scăzute. Creșterea rămâne decizia medicului.' });
@@ -117,7 +123,7 @@ export function decide(g: Glp1, a: Auto, c: Ctx): Decision {
   const from = c.lastLabs || g.start;
   if (from && gap(from, c.today) >= RECHECK_DAYS && (!a.recheck || gap(a.recheck, c.today) >= RECHECK_DAYS)) {
     entries.push({ kind: 'labs', date: c.today,
-      text: `Au trecut ${gap(from, c.today)} de zile de la ${c.lastLabs ? 'ultimele analize' : 'prima injecție'}. Protocolul cere repetarea panelului la 3 luni: glicemie, HbA1c, lipide, ficat, rinichi, lipază, TSH, vitamina D și B12.` });
+      text: `Au trecut ${gap(from, c.today)} ${de(gap(from, c.today))}zile de la ${c.lastLabs ? 'ultimele analize' : 'prima injecție'}. Protocolul cere repetarea panelului la 3 luni: glicemie, HbA1c, lipide, ficat, rinichi, lipază, TSH, vitamina D și B12.` });
   }
 
   // R4 — say it once when the protocol moves into another phase.
@@ -125,7 +131,7 @@ export function decide(g: Glp1, a: Auto, c: Ctx): Decision {
     entries.push({ kind: 'phase', date: c.today, text: `Ai intrat în faza „${c.phase}". Pașii din protocol s-au schimbat odată cu ea.` });
   }
 
-  return { set, entries };
+  return { set, entries, ...(refused != null && refused !== shouldHold ? { lapsed: true } : {}) };
 }
 
 /** True when the dose must not go up, whatever the scale says. Read by the Doza card. */

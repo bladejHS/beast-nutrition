@@ -2,6 +2,7 @@
    the plan and the carb distribution set. General guidance of this app. In-session carbohydrate
    follows Thomas, Erdman & Burke 2016 (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada). */
 import { onClock } from './shift.ts';
+import { de } from './words.ts';
 import { weight, type Demand, type Session, type Weights } from './training.ts';
 
 export type Tolerance = 'low' | 'normal' | 'high';
@@ -93,8 +94,8 @@ export function dextrinFor(i: Intra): Dextrin | null {
   const needed = i.level === 'advised' || i.level === 'optional';
   const g = needed ? Math.max(20, Math.round(Math.min(i.total, (i.gHigh * i.minutes) / 60) / 5) * 5) : 20;
   const ml = Math.max(400, Math.min(1500, Math.round(g / 0.07 / 50) * 50));
-  const text = `${g} g dextrină ciclică în ${ml} ml apă (cam 7 %), cu un vârf de sare dacă transpiri mult. Începi după primele 15–20 de minute și bei câteva înghițituri la 10–15 minute, până cu 10 minute înainte de final. Se golește repede din stomac și nu balonează.`;
-  return { g, ml, needed, text: needed ? text : `Nu e necesar la ${i.minutes} minute solicitante. Dacă ai mâncat acum mult sau te antrenezi dimineața pe nemâncate: ${text}` };
+  const text = `${g} g dextrină ciclică în ${ml} ml apă (cam ${Math.round((g / ml) * 100)}%), cu un vârf de sare dacă transpiri mult. Începi după primele 15–20 de minute și bei câteva înghițituri la 10–15 minute, până cu 10 minute înainte de final. Se golește repede din stomac și nu balonează.`;
+  return { g, ml, needed, text: needed ? text : `Nu e necesar la ${i.minutes} ${de(i.minutes)}minute solicitante. Dacă ai mâncat acum mult sau te antrenezi dimineața pe nemâncate: ${text}` };
 }
 
 export interface Pre { mealTime: string; gapMin: number; idealGap: number; p: number; c: number; f: number; slot: number; snackTime: string | null; snackC: number; tooClose: boolean; note: string }
@@ -117,6 +118,10 @@ export interface TimingIn {
 }
 export interface Timing { start: string; end: string; minutes: number; pre: Pre | null; intra: Intra; post: Post | null; hasSession: boolean }
 
+/** The most of the day's carbs that goes in the drink of the session. The hourly dose is the one of athletes who eat for
+ *  it: in a deficit it would take nearly all the carbs of the day and leave the meals without any. */
+const INTRA_SHARE = 1 / 3;
+
 export function timing(x: TimingIn): Timing {
   const real = x.sessions.filter((s) => weight(s, x.weights) > 0 && s.min > 0);
   const minutes = real.reduce((a, s) => a + s.min, 0);
@@ -124,7 +129,9 @@ export function timing(x: TimingIn): Timing {
   const end = start + minutes;
   const n = x.times.length;
   const slot = (i: number) => { const { p, c, f } = mealGoal(x.day, n, i, x.shares, x.fatShares); return { p, c, f, slot: i, mealTime: x.times[i]! }; };
-  const base = { start: x.start, end: toTime(end), minutes, intra: intraAdvice(x.sessions, x.tolerance, x.weights), hasSession: real.length > 0 };
+  const advice = intraAdvice(x.sessions, x.tolerance, x.weights);
+  const intra = { ...advice, total: Math.min(advice.total, Math.round(x.day.c * INTRA_SHARE)) };
+  const base = { start: x.start, end: toTime(end), minutes, intra, hasSession: real.length > 0 };
   if (x.trainingMeal == null) return { ...base, pre: null, post: null };
   const tm = x.trainingMeal;
   const idealGap = x.gap || IDEAL_GAP[x.tolerance];

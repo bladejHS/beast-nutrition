@@ -1,6 +1,6 @@
 /* Fasting: a daily rhythm (12:12, 14:10, 16:8), an eight-week guided one, and the 24-hour fast once or twice a week.
    The rules and the clock are in logic/fasting.ts. */
-import { ctx, esc, hm, nowMinutes } from '../app.ts';
+import { ctx, de, esc, hm, nowMinutes } from '../app.ts';
 import { back, listRow, sect, shortDate } from './parts.ts';
 import { ic } from './icons.ts';
 import { dial, miniDial, moveDot } from './clock24.ts';
@@ -10,7 +10,7 @@ import {
   activate, adherence, advice, assessmentDue, currentRatio, dayInPhase, daysLeft, decide, f24Status, FIXED, fastHours, freshF24, pause, PHASES, phaseLength, toggleF24Day,
   PROGRAM_DAYS, programPct, resume, status, windowFor, type Decision, type Fixed, type Ratings,
 } from '../logic/fasting.ts';
-import { mealSlots, timingFor, trainingTime } from './state.ts';
+import { mealSlots, timingFor, trainingTime, windowNow, windowOn } from './state.ts';
 
 const DAYS = ['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'];
 const DAY_NAMES = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'];
@@ -27,11 +27,12 @@ export function fastChip(date: string): string {
   const s = ctx.get();
   const long = date === ctx.today() ? f24Now() : null;
   if (long?.fasting) return `<p class="chip-fast">Post de 24 h, mai sunt ${hm(long.minutesLeft)}. Rupi postul la ${esc(s.fast.f24?.breakAt ?? '')}.</p>`;
-  if (date !== ctx.today() && s.fast.f24?.days.includes(weekday(date))) return `<p class="chip-fast">Zi de post de 24 h, mănânci de la ${esc(s.fast.f24.breakAt)}</p>`;
-  const w = windowFor(s.fast, weekday(date));
-  if (!w) return '';
+  if (date !== ctx.today() && s.fast.f24?.days.includes(weekday(date)) && date >= s.fast.f24.since) return `<p class="chip-fast">Zi de post de 24 h, mănânci de la ${esc(s.fast.f24.breakAt)}</p>`;
+  const w = windowOn(date);
+  const a = s.fast.active, since = a?.type === 'fixed' ? a.since : s.fast.prog?.startedAt ?? '';
+  if (!w || date < since) return '';
   if (date !== ctx.today()) return `<p class="chip-fast">Fereastră ${w.start}–${w.end}</p>`;
-  const st = status(w, nowMinutes());
+  const st = windowNow(w);
   return `<p class="chip-fast">${st.eating ? `Fereastră deschisă, încă ${hm(st.minutesLeft)}` : `Post ${w.ratio}, mai sunt ${hm(st.minutesLeft)}`}</p>`;
 }
 
@@ -45,9 +46,8 @@ function science() {
 
 /** Training has to fit the window, and so does the meal after it. */
 function trainingClash() {
-  const s = ctx.get();
   const today = ctx.today();
-  const w = windowFor(s.fast, weekday(today));
+  const w = windowOn(today);
   if (!w) return '';
   const sl = mealSlots(today);
   if (sl.demand === 'rest' || sl.demand === 'low') return '';
@@ -60,13 +60,13 @@ function trainingClash() {
 
 function windowCard() {
   const s = ctx.get();
-  const w = windowFor(s.fast, weekday(ctx.today()));
+  const w = windowOn(ctx.today()), moved = !!w && w.start !== windowFor(s.fast, weekday(ctx.today()))?.start;
   const other = Object.keys(s.fast.dayStart).length;
   const now = nowMinutes();
-  const st = w ? status(w, now) : null;
+  const st = w ? windowNow(w) : null;
   return `<section class="card">
     ${w && st ? `${dial({ from: toMin(w.start), len: w.eatMin, now, name: `Mănânci între ${w.start} și ${w.end}` }, `<b id="fast-left">${hm(st.minutesLeft)}</b><small>${st.eating ? 'până se închide fereastra' : 'până la prima masă'}</small>`)}
-    <p class="dial-t">Azi mănânci între <b>${w.start}</b> și <b>${w.end}</b></p>` : ''}
+    <p class="dial-t">Azi mănânci între <b>${w.start}</b> și <b>${w.end}</b></p>${moved ? '<p class="hint">Cu tura de azi încă dormi la ora aleasă, așa că fereastra se deschide la jumătate de oră după trezire.</p>' : ''}` : ''}
     ${trainingClash()}
     <label class="field">Prima masă a zilei<input id="eat-start" type="time" value="${s.fast.eatStart}"></label>
     <details class="sub"><summary><span><b>Altă oră în unele zile</b><small>${other ? `${other} ${other === 1 ? 'zi schimbată' : 'zile schimbate'}` : 'Pentru zilele cu antrenament'}</small></span></summary>
@@ -79,7 +79,7 @@ function windowCard() {
 function twoWeeks(log: Record<string, boolean>, today: string) {
   const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
   const n = days.filter((d) => log[d]).length;
-  return `<div class="cal two" role="img" aria-label="${n} zile respectate din ultimele 14">${[0, 7].map((k) => `<div style="--k:${k / 7}">${days.slice(k, k + 7).map((d) => `<i class="${log[d] === true ? 'on' : log[d] === false ? 'miss' : ''}${d === today ? ' now' : ''}">${Number(d.slice(8))}</i>`).join('')}</div>`).join('')}</div>`;
+  return `<div class="cal two" role="img" aria-label="${n} ${n === 1 ? 'zi respectată' : 'zile respectate'} din ultimele 14">${[0, 7].map((k) => `<div style="--k:${k / 7}">${days.slice(k, k + 7).map((d) => `<i class="${log[d] === true ? 'on' : log[d] === false ? 'miss' : ''}${d === today ? ' now' : ''}">${Number(d.slice(8))}</i>`).join('')}</div>`).join('')}</div>`;
 }
 
 const yesNo = (attr: string, v: boolean | undefined, yes: string, no: string) => `<div class="seg"><button data-fast="${attr}" data-v="1" class="${v === true ? 'on' : ''}" aria-pressed="${v === true}">${yes}</button><button data-fast="${attr}" data-v="0" class="${v === false ? 'on' : ''}" aria-pressed="${v === false}">${no}</button></div>`;
@@ -156,7 +156,7 @@ function progDash() {
   return `<section class="card"><p class="kick">Post progresiv, 8 săptămâni</p>
     <h2>Faza ${p.phase + 1}, ${phaseName(ph.name)}</h2>
     ${phases(p.phase, s.fast.eatStart)}
-    <div class="way"><div class="track"><div data-bar="prog8" data-to="${(pct / 100).toFixed(3)}"></div></div><p><span><b>${Math.round((pct * PROGRAM_DAYS) / 100)}</b> din ${PROGRAM_DAYS} zile</span><span>${Math.min(dayInPhase(p, today) - 1, phaseLength(p))} făcute în fază, ${left} rămase</span></p></div>
+    <div class="way"><div class="track"><div data-bar="prog8" data-to="${(pct / 100).toFixed(3)}"></div></div><p><span><b>${Math.round((pct * PROGRAM_DAYS) / 100)}</b> din ${PROGRAM_DAYS} ${de(PROGRAM_DAYS)}zile</span><span>${Math.min(dayInPhase(p, today) - 1, phaseLength(p))} făcute în fază, ${left} rămase</span></p></div>
     <p>${esc(ph.focus)}</p>
     <p class="coach">${p.pausedSince ? 'Programul e pe pauză. Nu se aplică nicio fereastră.' : p.stay ? `Ai ales să rămâi pe ${ph.ratio}. E perfect în regulă, oricât de mult.` : next ? `Urmează, doar dacă alegi: ${phaseName(next.name)}, ${next.ratio}. ${next.focus}` : 'Aceasta e ultima fază.'}</p>
     ${due ? '' : `<button class="ghost wide" data-fast="assess">Cum merge? Evaluează faza</button>`}
@@ -180,7 +180,7 @@ function assessment(phase: number) {
     <form id="af">${QUESTIONS.map(([k, l]) => `<label class="range"><span>${l}</span><input type="range" name="${k}" min="1" max="10" value="7"><output>7</output></label>`).join('')}
     <label class="check"><input type="checkbox" name="dizzy"><span>Am avut amețeli sau oboseală persistentă</span></label>
     <p id="adv" class="coach"></p>
-    <div class="btns">${next ? `<button name="a" value="advance" class="primary">Avansez la ${next.ratio}</button>` : ''}<button name="a" value="repeat" class="ghost">Repet faza</button><button name="a" value="${phase ? 'back' : 'stop'}" class="ghost">${phase ? 'Faza anterioară' : 'Opresc programul'}</button></div></form></section>`;
+    <div class="btns">${next ? `<button name="a" value="advance" class="primary">Avansez la ${next.ratio}</button>` : `<button name="a" value="stay" class="primary">Rămân pe ${PHASES[phase]?.ratio ?? ''}</button>`}<button name="a" value="repeat" class="ghost">Repet faza</button><button name="a" value="${phase ? 'back' : 'stop'}" class="ghost">${phase ? 'Faza anterioară' : 'Opresc programul'}</button></div></form></section>`;
 }
 
 /** The rhythms to choose from, each with its hours on a small clock. */
@@ -273,7 +273,7 @@ function bindAssess() {
   };
   const paint = () => {
     const { r, dizzy } = read();
-    const out = advice(r, dizzy);
+    const out = advice(r, dizzy, !PHASES[(ctx.get().fast.prog?.phase ?? 0) + 1]);
     const box = form.querySelector<HTMLElement>('#adv');
     if (box) box.textContent = out.text;
     box?.classList.toggle('warn', out.level === 'reduce');
@@ -310,15 +310,20 @@ export function fastBind() {
   }));
   clearInterval(ticker);
   if (document.querySelector('#fast-left') || document.querySelector('#f24-left')) {
+    const phaseKey = () => { const w = windowOn(ctx.today()); return `${ctx.today()} ${w ? windowNow(w).eating : ''} ${f24Now()?.fasting ?? ''}`; };
+    const was = phaseKey();
     // Text only, computed from the clock, so it stays right after the phone sleeps.
     ticker = window.setInterval(() => {
       if (!document.hidden) moveDot(nowMinutes());
       const el = document.querySelector('#fast-left');
-      const w = windowFor(s.fast, weekday(ctx.today()));
-      if (el && w && !document.hidden) el.textContent = hm(status(w, nowMinutes()).minutesLeft);
+      const w = windowOn(ctx.today());
       const long = document.querySelector('#f24-left');
       const st = f24Now();
-      if (long && st && !document.hidden) long.textContent = hm(st.fasting ? st.minutesLeft : st.minutesToStart);
+      if (document.hidden) return;
+      // the words around the clock change with it when the window opens or closes
+      if (phaseKey() !== was) { ctx.render(); return; }
+      if (el && w) el.textContent = hm(windowNow(w).minutesLeft);
+      if (long && st) long.textContent = hm(st.fasting ? st.minutesLeft : st.minutesToStart);
     }, 30000);
   }
 }

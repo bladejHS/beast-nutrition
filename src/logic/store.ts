@@ -28,8 +28,9 @@ export interface Entry {
   from?: string;
 }
 
-/** What a day's fuel target was, frozen once the day is over. `b`: the plan's carbs that day, missing on older snapshots. `planned`: the class before training happened. */
-export interface Snap { c: number; kcal: number; p: number; f: number; b?: number; demand: Demand; planned?: Demand; load?: number; reason: string }
+/** What a day's fuel target was, frozen once the day is over. `b`: the plan's carbs that day, missing on older snapshots.
+ *  `planned`: the class before training happened. `late`: saved after the day, on which the app was not opened. */
+export interface Snap { c: number; kcal: number; p: number; f: number; b?: number; demand: Demand; planned?: Demand; load?: number; reason: string; late?: boolean }
 
 export interface Fuel {
   cycling: boolean;
@@ -37,6 +38,9 @@ export interface Fuel {
   limits: Limits;
   overrides: Record<string, Demand>;
   snap: Record<string, Snap>;
+  /** The days saved with the plan's average under any class were put right (logic/cycle.ts mendAverages). Missing on a
+   *  save from before 2026-12-26. */
+  mended: boolean;
   /** Signature of the week's demand, to notice schedule changes. */
   sig: string;
   trainingHour: string;
@@ -130,7 +134,7 @@ const KEY = 'beast-nutrition:v2';
 export const MEALS = ['Masa 1', 'Masa 2', 'Masa 3', 'Masa 4', 'Masa 5'];
 export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, weights: {}, checkins: {}, custom: [], recent: [],
   fast: freshFasting(),
-  fuel: { cycling: true, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0, auto: false }, plan: {}, made: {}, menuAsked: true, shopTicks: {}, packs: {},
+  fuel: { cycling: true, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, mended: true, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0, auto: false }, plan: {}, made: {}, menuAsked: true, shopTicks: {}, packs: {},
     mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
   drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [], track: 'all', habits: {}, read: [] });
 
@@ -178,7 +182,7 @@ function withDefaults(d: Partial<State> & Record<string, unknown>): State {
   const g = d.fuel?.factors;
   if (g && (Object.keys(rp) as (keyof typeof rp)[]).every((k) => g[k] === rp[k])) d.fuel!.factors = { ...DEFAULT_FACTORS };
   // 2026-12-20: carb cycling is the app's, always on
-  const fuel: Fuel & { shopDone?: unknown } = { ...base.fuel, ...d.fuel, cycling: true };
+  const fuel: Fuel & { shopDone?: unknown } = { ...base.fuel, mended: d.fuel == null, ...d.fuel, cycling: true };
   // 2026-12-23: one list of ticks for every week showed last week's shopping as already bought
   const ticks = Array.isArray(fuel.shopDone) ? fuel.shopDone.filter((x) => typeof x === 'string') : [];
   if (ticks.length && !Object.keys(fuel.shopTicks).length) fuel.shopTicks = { [mondayOf(localDay())]: ticks };

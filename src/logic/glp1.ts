@@ -117,9 +117,7 @@ export type Step =
   | { kind: 'top'; rate: number };
 
 /** What the scale and the stomach say about the dose. A suggestion for the doctor, never applied by the app. */
-const lowSugar = (g: Glp1) => { const end = g.glucose?.at(-1)?.date; return !!end && (g.glucose ?? []).some((x) => x.mg < 70 && gap(x.date, end) < 14); };
-
-export function titration(g: Glp1, weights: Record<string, number>): Step {
+export function titration(g: Glp1, weights: Record<string, number>, today: string): Step {
   // the app put a hold on the ladder by itself (logic/glp1auto.ts); nothing below may propose a step up
   if (g.hold) return { kind: 'held' };
   const weeks = weeksAtDose(g);
@@ -127,7 +125,7 @@ export function titration(g: Glp1, weights: Record<string, number>): Step {
   const recent = g.shots.slice(-2).map((x) => x.nausea ?? 0);
   if (recent.some((n) => n >= 2)) return { kind: 'nausea' };
   // a low reading on the user's meter in the last 2 weeks: no step up before the doctor has seen it
-  if (lowSugar(g)) return { kind: 'lowsugar' };
+  if (g.glucose?.some((x) => x.mg < 70 && gap(x.date, today) < 14)) return { kind: 'lowsugar' };
   const r = weeklyRate(weights);
   if (r == null) return { kind: 'data' };
   const loss = -r;

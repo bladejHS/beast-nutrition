@@ -76,8 +76,14 @@ test('6. the week: oily fish twice, red meat twice, dairy every day', () => {
 
 test('7. every meal says why it is built that way', () => {
   const day = train(HIGH, 3), night = rest(3);
-  assert.match(why(day[2]!, 2, day, db), /Înainte de antrenament/);
-  assert.match(why(day[3]!, 3, day, db), /După antrenament/);
-  assert.match(why(night[3]!, 3, night, db), /somn/);
-  assert.match(why(day[0]!, 0, day, db), /Proteină/);
+  assert.match(why(day[2]!, day, db), /Înainte de antrenament/);
+  assert.match(why(day[3]!, day, db), /După antrenament/);
+  assert.match(why(night[3]!, night, db), /somn/);
+  assert.match(why(day[0]!, day, db), /Proteină/);
+  // the first meal is a sweet one: its fruit is not called vegetables, and a snack is not sold as protein
+  const veg = names({ ...day[0]!, items: day[0]!.items.filter((it) => it.role === 'veg') });
+  assert.match(why(day[0]!, day, db), /^(?:Afine|Banană|Căpșuni|Zmeură|Mure|Cireșe)/.test(veg[0] ?? '') ? /fructe pentru fibre/ : /legume pentru fibre/);
+  const snack: Meal = { ...day[0]!, id: 's', snack: true };
+  assert.doesNotMatch(why(snack, [snack, ...day], db), /[Pp]roteină|legume/);
+  assert.equal(why(day[2]!, [snack, ...day], db), why(day[2]!, day, db), 'a snack does not move the other meals');
 });

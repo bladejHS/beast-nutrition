@@ -62,18 +62,23 @@ export function slotOf(i: number, n: number, tags: string[]): Slot {
   return 'main';
 }
 
+/** What fills the place of the vegetables in a sweet dish. */
+const FRUIT = /^(?:afine|ananas|banană|caise|căpșuni|cireșe|kiwi|mandarine|mango|măr|mure|pară|piersică|portocală|zmeură)/i;
+
 /** One short line on why the meal is built the way it is, for its card. */
-export function why(meal: Meal, i: number, meals: Meal[], db: Map<string, Food>): string {
-  const n = meals.filter((m) => !m.snack).length;
+export function why(meal: Meal, meals: Meal[], db: Map<string, Food>): string {
+  if (meal.snack) return 'Carbohidrați care se digeră repede, ca energia să ajungă la antrenament.';
+  const full = meals.filter((m) => !m.snack);
   const names = meal.items.map((it) => db.get(it.foodId)?.name ?? '');
   const fish = names.some((x) => OILY_FISH.includes(x)) ? ' Pește gras: omega-3.' : '';
   const red = names.some((x) => RED_MEAT.includes(x)) ? ' Carne roșie: fier și zinc.' : '';
   const slow = names.some((x) => SLOW_PROTEIN.includes(x));
-  const tags = meals.map((m) => m.tag);
-  switch (meal.snack ? 'main' : slotOf(i, n, tags)) {
+  const green = meal.items.flatMap((it) => (it.role === 'veg' ? db.get(it.foodId)?.name ?? [] : []));
+  const fill = green.length ? (green.every((x) => FRUIT.test(x)) ? 'fructe' : 'legume') : '';
+  switch (slotOf(full.indexOf(meal), full.length, full.map((m) => m.tag))) {
     case 'pre': return `Înainte de antrenament: carbohidrați ușor de digerat, grăsimi și fibre puține, ca să ajungi plin de energie.${fish}`;
     case 'post': return `După antrenament: proteină pentru refacerea mușchilor și carbohidrați pentru glicogen.${red}${fish}`;
-    case 'night': return slow ? 'Înainte de somn: proteină din lactate, care se digeră încet și hrănește mușchii peste noapte.' : `Ultima masă: proteină suficientă și legume pentru sațietate.${fish}${red}`;
-    default: return `Proteină suficientă ca să pornească refacerea mușchilor, legume pentru fibre și sațietate.${fish}${red}`;
+    case 'night': return slow ? 'Înainte de somn: proteină din lactate, care se digeră încet și hrănește mușchii peste noapte.' : `Ultima masă: proteină suficientă${fill ? ` și ${fill} pentru sațietate` : ''}.${fish}${red}`;
+    default: return `Proteină suficientă ca să pornească refacerea mușchilor${fill ? `, ${fill} pentru fibre și sațietate` : ''}.${fish}${red}`;
   }
 }

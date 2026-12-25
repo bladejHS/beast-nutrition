@@ -1,11 +1,11 @@
 /* Planul meu (2026-12-20): the numbers and where they came from, the phase the app is in and why, the direction, and the
    setup form. The app runs the plan by itself (weekly.ts); the form only asks for the body. The link with the training
    app, MyFitnessPal and the backup are in data.ts. */
-import { afterRender, ctx, esc, n0, n1, nb, parseNum } from '../app.ts';
+import { afterRender, ctx, de, esc, n0, n1, nb, parseAmount, parseNum } from '../app.ts';
 import { exactCarbs } from '../logic/carbs.ts';
 import {
   ACTIVITY, activityFactor, bmrMifflin, buildPlan, cutSetup, fiberFor, fatTooLow, GAIN, highFat, isGain, PROTEIN_G_KG, refeedKcal, isBreakWeek, kcalFloor, lbmKg, nearestActivity,
-  planName, predictedMaintenance, shiftCarbsFat, surplusOf, type Gain, type Phase, type Plan, type Profile, type RefeedCount, type Sex,
+  planName, predictedMaintenance, stepped, surplusOf, type Gain, type Phase, type Plan, type Profile, type RefeedCount, type Sex,
 } from '../logic/calc.ts';
 import { AUTO_BREAKS, autoRate, estimateBf, leanEnough, REFEED_AFTER_WEEKS } from '../logic/auto.ts';
 import { freshFuel, latestKg } from './state.ts';
@@ -16,6 +16,7 @@ import { ic } from './icons.ts';
 import { haptic } from './motion.ts';
 import { currentPace } from './extra.ts';
 import { dataMaintenance, planAuto } from './weekly.ts';
+import { afterSelection } from '../logic/goal.ts';
 import { trendNow } from './show.ts';
 import { bookCard } from './book.ts';
 import { bodyFatRow, openBodyFat } from './bodyfat.ts';
@@ -31,6 +32,7 @@ const dateRo = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('ro-R
 /** Why the app is in this phase, in a sentence: the user does not choose it any more. */
 function phaseLine(plan: Plan): string {
   if (plan.phase === 'cut') return isBreakWeek(plan, ctx.today()) ? 'Săptămâna asta e pauză de dietă: mănânci la mențineri, cu proteina din afara deficitului.' : 'Ești în deficit. Aplicația te scoate singură la mențineri când ajungi la țintă, înaintea selecției sau când deficitul ajunge la limita minimă.';
+  if (plan.holdUntil && plan.holdUntil === afterSelection(ctx.get().goal)) return `La mențineri până după selecția ta: probele le dai cu glicogenul plin și forța întreagă, nu din deficit. Slăbirea reîncepe singură pe ${esc(dateRo(plan.holdUntil))}.`;
   if (plan.holdUntil) return `Pauză lungă la mențineri până pe ${esc(dateRo(plan.holdUntil))}: deficitul ajunsese la limita minimă. Apoi slăbirea reîncepe singură, de la menținerile măsurate.`;
   if (plan.gain) return `Ai ales ${GAIN[plan.gain].name.toLowerCase()}. ${GAIN[plan.gain].month ? 'Ritmul se judecă pe patru săptămâni, iar ajustările de ±5% vin singure.' : 'Greutatea trebuie să stea pe loc: dacă pleacă în sus sau în jos, ajustările de ±5% vin singure.'}`;
   return 'Ești la mențineri. Greutatea e ținută într-o bandă de ±1,5 kg; ajustările de ±5% vin singure.';
@@ -131,7 +133,7 @@ function setRefeeds(v: string): void {
   s.fuel.sig = '';
   freshFuel(); ctx.commit();
   // on automatic the rule decides again, today; it draws the screen itself when it changes something
-  if (pick != null || !planAuto(true)) ctx.render();
+  if (pick != null || !planAuto('asked')) ctx.render();
   ctx.toast(pick == null ? 'Zilele de refeed le pune din nou aplicația.' : pick ? `${pick === 1 ? 'O zi' : 'Două zile'} de refeed pe săptămână, cu aceeași medie.` : 'Aceleași calorii în fiecare zi.', () => { s.plan = before; s.fuel.sig = ''; freshFuel(); ctx.commit(); ctx.render(); });
 }
 
@@ -182,7 +184,7 @@ export function planHtml() {
   ${fatTooLow(m) ? `<p class="warn">Grăsimile dau ${fatPct}% din calorii, sub 20%.</p>` : ''}
   <div class="list"><details class="sub calc" data-keep="plan-calc"><summary>${leadIn(ic('table'))}<span><b>Toate calculele</b><small>De unde vine fiecare cifră</small></span></summary>${lines.map(([a, b]) => `<div class="line"><span>${a}</span><b>${b}</b></div>`).join('')}
     ${highFat(p) ? '<p class="hint">Cu grăsime corporală mare, proteina se calculează pe greutatea țintă, nu pe cântar: aceeași masă slabă la 15% grăsime (25% la femei), sau ținta ta finală dacă e mai jos.</p>' : ''}</details>
-  ${listRow('data-edit', 'Datele corpului', `${p.age} ani, ${p.heightCm} cm, ${n1(latestKg())} kg`, ic('edit'))}</div>
+  ${listRow('data-edit', 'Datele corpului', `${p.age} ${de(p.age)}ani, ${p.heightCm} cm, ${n1(latestKg())} kg`, ic('edit'))}</div>
   ${sect('Cum merge acum')}
   <p class="coach">${phaseLine(plan)}</p>
   ${s.rebuilt ? `<p class="hint">Planul a fost refăcut pe ${esc(dateRo(s.rebuilt))} pe motorul din <i>The Muscle Ladder</i>: mențineri din Tabelul 14.1, deficit de 10–20%, proteine din Tabelul 14.4, zile de refeed în loc de pauze. Menținerile măsurate din datele tale au rămas.</p>` : ''}
@@ -242,8 +244,8 @@ export function setupHtml() {
 }
 
 /** A re-saved profile keeps the steps already applied: they came from the scale, not from the form. */
-function keepAdjustments(plan: Plan): Plan {
-  return { ...plan, macros: plan.adjustments.filter((a) => a.date >= (plan.measured ?? '')).reduce((m, a) => shiftCarbsFat(m, a.pct), plan.macros) };
+function keepAdjustments(plan: Plan, sex: Sex): Plan {
+  return { ...plan, macros: stepped(plan.macros, plan.adjustments, plan.measured ?? '', kcalFloor(sex)) };
 }
 
 const isSex = (v: unknown): v is Sex => v === 'm' || v === 'f';
@@ -253,7 +255,7 @@ function readSetup(form: HTMLFormElement) {
   const n = (k: string) => parseNum(d.get(k));
   const sx = d.get('sex');
   const profile: Profile = { sex: isSex(sx) ? sx : 'm', age: n('age'), heightCm: n('heightCm'), weightKg: n('weightKg'), bf: n('bf'), activity: n('activity'), lifts: d.get('lifts') === 'on', slow: d.get('slow') === 'on' };
-  return { profile, plan: planFor(profile, n('maint') || predictedMaintenance(profile)) };
+  return { profile, plan: planFor(profile, parseAmount(d.get('maint')) || predictedMaintenance(profile)) };
 }
 
 /** The plan for these data of the body: what the user chose and what the app has already applied stay. */
@@ -264,7 +266,7 @@ function planFor(profile: Profile, maintenance: number): Plan {
     phase, ...(old?.gain ? { gain: old.gain } : {}), ...(old?.refeedPick == null ? {} : { refeedPick: old.refeedPick }), startDate: old?.startDate ?? ctx.today(), ratePct: currentPace()?.pct ?? autoRate(profile.sex, profile.bf), maintenance,
     breaks: AUTO_BREAKS, adjustments: old?.adjustments ?? [], refeeds: old?.refeeds ?? 0, goalKg: s.goal?.kg,
     ...(old?.extraBreaks ? { extraBreaks: old.extraBreaks } : {}), ...(old?.holdUntil ? { holdUntil: old.holdUntil } : {}), ...(old?.measured ? { measured: old.measured } : {}),
-  }));
+  }), profile.sex);
 }
 
 /** The body fat from the guide: noted among the measurements, and the plan counts from it and from today's weight. */
@@ -295,11 +297,16 @@ function askBodyFat(): void {
   openBodyFat({ sex: profile.sex, now: plan.origin ? estimateBf(plan.origin, latestKg()) : profile.bf, use: setBodyFat });
 }
 
-const valid = (form: HTMLFormElement) => {
+/** What does not look right in the form, in words; '' when a plan can be made from it. */
+function wrong(form: HTMLFormElement): string {
   const d = new FormData(form);
-  const kg = parseNum(d.get('weightKg')), bf = parseNum(d.get('bf'));
-  return form.checkValidity() && kg >= 35 && kg <= 300 && bf >= 5 && bf <= 60;
-};
+  const kg = parseNum(d.get('weightKg')), bf = parseNum(d.get('bf')), known = String(d.get('maint') ?? '').trim();
+  if (!form.checkValidity()) return 'Verifică vârsta și înălțimea.';
+  if (!(kg >= 35 && kg <= 300)) return 'Verifică greutatea, în kilograme.';
+  if (!(bf >= 5 && bf <= 60)) return 'Verifică grăsimea corporală: între 5 și 60%.';
+  const maintenance = parseAmount(known);
+  return known && !(maintenance >= 1000 && maintenance <= 7000) ? 'Caloriile de menținere știute sunt între 1.000 și 7.000. Fără ele, lasă câmpul gol.' : '';
+}
 
 const ASKED = ['age', 'heightCm', 'weightKg', 'bf'];
 
@@ -310,9 +317,10 @@ export function setupBind() {
   let ready = false;
   const paint = (first = false) => {
     // until every number is in, the ring shows how many are
-    if (!valid(form)) {
+    const say = wrong(form);
+    if (say) {
       const d = new FormData(form), done = ASKED.filter((k) => parseNum(d.get(k)) > 0).length;
-      bar.innerHTML = `${ring('pv-g', done / ASKED.length, false)}<p>${done === ASKED.length ? 'Verifică numerele: unul nu pare corect.' : 'Planul apare după ce completezi cele patru numere.'}</p>`;
+      bar.innerHTML = `${ring('pv-g', done / ASKED.length, false)}<p>${done === ASKED.length ? say : 'Planul apare după ce completezi cele patru numere.'}</p>`;
       text.innerHTML = '';
       ready = false;
       afterRender(bar, first);
@@ -322,7 +330,7 @@ export function setupBind() {
     bar.innerHTML = `${ring('pv-g', 1, true)}<p><b data-count="pv-k" data-to="${Math.round(m.kcal)}">${n0(m.kcal)}</b> kcal pe zi${pcg({ p: m.p, c: exactCarbs(m), f: m.f })}</p>`;
     const cut = plan.phase === 'cut' ? cutSetup(profile, plan.maintenance, plan.ratePct) : null;
     text.innerHTML = `<p class="coach">${planName(plan)}${cut ? `: cu ${nb(n0(cut.deficit), 'kcal')} pe zi sub menținerile de ${nb(n0(plan.maintenance), 'kcal')}, cam ${nb(pct1(cut.weeklyKg), 'kg')} mai puțin pe săptămână.` : `, la ${nb(n0(plan.maintenance), 'kcal')} mențineri.`}</p>
-      ${plan.adjustments.length ? `<p class="hint">Cele ${plan.adjustments.length} ajustări făcute până acum rămân.</p>` : ''}
+      ${plan.adjustments.length ? `<p class="hint">${plan.adjustments.length === 1 ? 'Ajustarea făcută până acum rămâne.' : `Cele ${plan.adjustments.length} ${de(plan.adjustments.length)}ajustări făcute până acum rămân.`}</p>` : ''}
       ${cut?.floored ? '<p class="warn">Ritmul ar coborî sub limita minimă de calorii, așa că ținta a fost ridicată la limită.</p>' : ''}`;
     afterRender(bar, first || !ready);
     ready = true;
@@ -331,12 +339,14 @@ export function setupBind() {
   paint(true);
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
-    if (!valid(form)) { ctx.toast('Verifică greutatea și grăsimea corporală.'); return; }
-    const s = ctx.get();
+    const say = wrong(form);
+    if (say) { ctx.toast(say); return; }
+    const s = ctx.get(), known = s.profile && Object.keys(s.weights).length ? latestKg() : null;
     const { profile, plan } = readSetup(form);
     s.profile = profile; s.plan = plan;
     delete s.rebuilt;
-    if (!s.weights[ctx.today()]) s.weights[ctx.today()] = profile.weightKg;
+    // a weight left as it was is not a weighing of today; the field shows one decimal
+    if (known == null || Math.abs(profile.weightKg - known) > 0.06) s.weights[ctx.today()] = profile.weightKg;
     s.fuel.sig = '';
     editing.on = false; ctx.fresh = true; ctx.commit(); ctx.render(); scrollTo(0, 0);
     haptic('success');

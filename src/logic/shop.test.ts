@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shopLine, shopList } from './shop.ts';
-import { alternatives, type Meal, type Prefs } from './mealplan.ts';
+import { BUY, shopLine, shopList } from './shop.ts';
+import { alternatives, plannedFoods, type Meal, type Prefs } from './mealplan.ts';
 import type { Food } from './foods.ts';
 
 const food = (id: string, name: string, extra: Partial<Food> = {}): Food => ({ id, name, en: 'x', cat: '', kcal: 100, p: 10, c: 10, f: 1, fiber: 0, sugar: 0, sat: 0, sodium: 0, portions: [], source: 'usda', ...extra });
@@ -68,6 +68,16 @@ test('label values per portion become values per 100 g, and calories come from 4
   assert.equal(fromLabel({ kcal: 97, p: 9, c: 4, f: 5 }, 100)!.kcal, 97);
   assert.equal(fromLabel({ p: 60, c: 50, f: 10 }, 100), null);
   assert.equal(fromLabel({ p: 10, c: 10, f: 1 }, 0), null);
+});
+
+test('every food of the planner is in the base and has its pack on the list', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { parseDb } = await import('./foods.ts');
+  const base = new Set(parseDb(JSON.parse(readFileSync('public/foods.json', 'utf8'))).map((f) => f.name));
+  const names = plannedFoods();
+  assert.ok(names.length > 100, String(names.length));
+  assert.deepEqual(names.filter((n) => !base.has(n)), []);
+  assert.deepEqual(names.filter((n) => !BUY[n]), []);
 });
 
 test('the KFC menu loads from its own document: single products, unique ids, calories that match the macros', async () => {

@@ -5,7 +5,7 @@ import { ctx, n1 } from '../app.ts';
 import { photoHero } from './hero.ts';
 import { glide } from './motion.ts';
 import { longDay, ring, sect } from './parts.ts';
-import { poseButtons, POSES, posesOn, savePhoto, type Pose } from './photos.ts';
+import { isPhotoDay, poseButtons, POSES, posesOn, savePhoto, type Pose } from './photos.ts';
 import { planAuto } from './weekly.ts';
 import { dialled, saveWeight, weighBox } from './weigh.ts';
 
@@ -16,8 +16,6 @@ const SKIP_KEY = 'beast-nutrition:gate-skip';
 
 let skipped = '';
 const skippedOn = (today: string) => { if (skipped === today) return true; try { return localStorage.getItem(SKIP_KEY) === today; } catch { return false; } };
-
-export const isPhotoDay = (iso: string) => new Date(`${iso}T12:00:00`).getDay() === 1;
 
 /** Reads which poses today already has; the gate waits for it on a photo day. */
 function load(today: string) {

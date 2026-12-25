@@ -1,10 +1,10 @@
 /* The fuel week as the screens need it, read fresh from the saved state and from Inner Beast. */
 import { RAW_OF } from '../logic/raw.ts';
-import { ctx } from '../app.ts';
+import { ctx, nowMinutes } from '../app.ts';
 import { weekday, type DayTarget } from '../logic/calc.ts';
 import { mealCarbShares, mealFatShares, preMealShares, type FuelDay } from '../logic/carbs.ts';
-import { cycleWeek, freeze, rateDay, targetOn, type CycleIn } from '../logic/cycle.ts';
-import { windowFor } from '../logic/fasting.ts';
+import { cycleWeek, freeze, mendAverages, rateDay, targetOn, type CycleIn } from '../logic/cycle.ts';
+import { awakeWindow, status, windowFor, type Window } from '../logic/fasting.ts';
 import { loadFoods, type Food } from '../logic/foods.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
 import { atWork, dayBase, DEFAULT_SHIFTS, firstMealAt, onClock, type Shift, type ShiftDef } from '../logic/shift.ts';
@@ -64,6 +64,11 @@ export function syncFuel() {
     if (t.linked && JSON.stringify(t.week) !== JSON.stringify(s.fuel.syncedWeek)) { s.fuel.syncedWeek = t.week; ctx.commit(); }
   }
   if (!s.fuel.cycling) return;
+  if (!s.fuel.mended) {
+    Object.assign(s.fuel.snap, mendAverages(cycleIn()));
+    s.fuel.mended = true;
+    ctx.commit();
+  }
   const { snaps, sig } = freeze(cycleIn());
   // Saved now: a day the app was only opened on must still keep the target it showed.
   const changed = Object.entries(snaps).some(([d, v]) => JSON.stringify(s.fuel.snap[d]) !== JSON.stringify(v));
@@ -82,6 +87,15 @@ export function shiftOn(date: string): { kind: Shift; def: ShiftDef } | null {
   return kind ? { kind, def: { ...DEFAULT_SHIFTS[kind], ...f.shiftDefs?.[kind] } } : null;
 }
 
+/** The hours to eat of a day, null without a rhythm of fasting. */
+export function windowOn(date: string): Window | null {
+  const w = windowFor(ctx.get().fast, weekday(date)), shift = shiftOn(date);
+  return w && shift ? awakeWindow(w, shift.def.wake) : w;
+}
+
+/** Today's window against the clock. */
+export const windowNow = (w: Window) => status(w, nowMinutes(), windowOn(addDays(ctx.today(), 1)), windowOn(addDays(ctx.today(), -1)));
+
 export const trainingTime = (date: string) => { const f = ctx.get().fuel; return shiftOn(date)?.def.train || f.times[weekday(date)] || f.trainingHour; };
 
 /** The sessions of a day that really count: not cancelled, with a duration and an effort. */
@@ -98,13 +112,13 @@ export function sessionsOn(date: string, t = training()): Session[] {
 export function mealSlots(date: string) {
   const s = ctx.get();
   const n = Math.min(4, s.fuel.prefs.meals);
-  const w = windowFor(s.fast, weekday(date));
+  const w = windowOn(date);
   const demand: Demand = (s.fuel.cycling ? fuelWeek(mondayOf(date)).days.find((d) => d.date === date)?.demand : undefined) ?? dayRating(date).rating.demand;
   const start = trainingTime(date);
   const easy = demand === 'rest' || demand === 'low';
-  // a shift sets when eating starts (half an hour after waking); otherwise the fasting window or 08:00
+  // the fasting window sets when eating starts; without one, a shift (half an hour after waking up) or 08:00
   const shift = shiftOn(date);
-  const first = shift ? firstMealAt(shift.def.wake) : w?.start ?? '08:00';
+  const first = w?.start ?? (shift ? firstMealAt(shift.def.wake) : '08:00');
   const base = dayBase(first);
   const placed = aroundSession(mealTimes(first, w ? w.eatMin : 720, n), start, easy ? 0 : sessionsOn(date).reduce((a, x) => a + x.min, 0), base);
   const times = placed.times;

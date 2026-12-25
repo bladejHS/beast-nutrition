@@ -45,14 +45,16 @@ const weekday = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6
 
 /**
  * Which month the sheet is, from the initials over days 1, 2, 3 (e.g. "M M J"), among the months around today.
- * The current month first, then the next one, then the previous one; null when none fits.
+ * The one the user chose first (February and March can start on the same day), then the current month, the next one and
+ * the previous one; null when none fits or fewer than two initials were read.
  */
-export function guessMonth(today: string, initials: string[]): string | null {
+export function guessMonth(today: string, initials: string[], chosen?: string): string | null {
   const t = today.slice(0, 7);
   const [y, m] = t.split('-').map(Number);
   const prev = m === 1 ? `${y! - 1}-12` : `${y}-${pad(m! - 1)}`;
   const want = initials.map((x) => x.trim().toUpperCase()[0] ?? '').slice(0, 7);
-  for (const month of [t, nextMonth(t), prev]) {
+  if (want.filter(Boolean).length < 2) return null;
+  for (const month of [...(chosen ? [chosen] : []), t, nextMonth(t), prev]) {
     if (want.every((w, i) => !w || INITIAL[weekday(`${month}-${pad(i + 1)}`)] === w)) return month;
   }
   return null;

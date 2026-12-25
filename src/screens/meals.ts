@@ -6,13 +6,13 @@ import { ctx, dayLong, dayShort, esc, n0, n1, nb, nowMinutes } from '../app.ts';
 import type { DayTarget } from '../logic/calc.ts';
 import { addDays } from '../logic/review.ts';
 import { dayBase, onClock } from '../logic/shift.ts';
-import { dayMeals, MEALS, totals, type Entry } from '../logic/store.ts';
+import { dayMeals, totals, type Entry } from '../logic/store.ts';
 import { dayRows } from '../logic/today.ts';
 import { MICROS, waterTarget } from '../logic/wellness.ts';
 import type { DaySlot } from './days.ts';
 import { rescale } from './entryedit.ts';
 import { foodArt } from './foodart.ts';
-import { waterOn } from './fuel.ts';
+import { slotName, waterOn } from './fuel.ts';
 import { ic } from './icons.ts';
 import { dish, macroBar, pcg } from './parts.ts';
 import { latestKg } from './state.ts';
@@ -99,7 +99,7 @@ export function foodPage(day: string, t: DayTarget, i: number, e: Entry): string
   return `<div class="food">
     ${foodArt(e.name, [e.name], 'big')}
     <h2>${esc(e.name)}</h2>
-    <p class="hint"><span class="cap">${esc(when)}</span> la ${esc((MEALS[i] ?? 'masă').toLowerCase())}${e.g > 0 ? `, cu ${nb(Math.round((e.kcal / e.g) * 100), 'kcal')} la 100 g` : ''}</p>
+    <p class="hint"><span class="cap">${esc(when)}</span> la ${esc(slotName(day, i).toLowerCase())}${e.g > 0 ? `, cu ${nb(Math.round((e.kcal / e.g) * 100), 'kcal')} la 100 g` : ''}</p>
     ${e.g > 0 ? stepper(i, e) : ''}
     <p class="big kcal"><b data-count="fd-${e.id}-k" data-to="${Math.round(e.kcal)}">${n0(e.kcal)}</b>kcal, ${pct}% din zi</p>
     <ul class="nut">${bar('p', 'Proteine', e.p, t.p)}${bar('c', 'Carbohidrați', e.c, t.c)}${bar('f', 'Grăsimi', e.f, t.f)}${bar('fi', 'Fibre', e.fiber, t.fiberMin)}</ul>

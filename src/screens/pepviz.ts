@@ -48,9 +48,9 @@ export function paceScale(loss: number): string {
   const at = (v: number) => `${((Math.max(0, Math.min(2, v)) / 2) * 100).toFixed(1)}%`;
   // the word follows the number on the screen, not the decimals behind it
   const r = Math.round(loss * 10) / 10;
-  const word = r > 1.5 ? 'prea repede' : r > 1 ? 'puțin peste țintă' : r >= 0.5 ? 'în țintă' : 'mai lent decât ținta';
-  return `<p class="big"><b>${loss >= 0 ? '−' : '+'}${n1(Math.abs(loss))}</b>% pe săptămână, ${word}</p>
-    <div class="scale" role="img" aria-label="Ritmul: ${n1(loss)}% pe săptămână, ținta e între 0,5 și 1"><i class="ok mid" style="left:${at(0.5)};width:${at(0.5)}"></i><i class="at" style="left:${at(loss)}"></i><small style="left:${at(0.5)}">0,5</small><small style="left:${at(1)}">1</small></div>`;
+  const word = r > 1.5 ? 'prea repede' : r > 1 ? 'puțin peste țintă' : r >= 0.5 ? 'în țintă' : r < 0 ? 'greutatea crește' : 'mai lent decât ținta';
+  return `<p class="big"><b>${r > 0 ? '−' : r < 0 ? '+' : ''}${n1(Math.abs(r))}</b>% pe săptămână, ${word}</p>
+    <div class="scale" role="img" aria-label="Ritmul: ${r < 0 ? 'crești cu' : 'scazi cu'} ${n1(Math.abs(r))}% pe săptămână, ținta e să scazi cu 0,5 până la 1"><i class="ok mid" style="left:${at(0.5)};width:${at(0.5)}"></i><i class="at" style="left:${at(loss)}"></i><small style="left:${at(0.5)}">0,5</small><small style="left:${at(1)}">1</small></div>`;
 }
 
 /** A U-100 insulin syringe filled to where the plunger has to stop. `parts`: what is drawn first and what after it. */

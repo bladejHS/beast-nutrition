@@ -27,7 +27,7 @@ function running(c: Chal, today: string): string {
   const left = c.days - v.clean;
   const open = v.open[0];
   const ask = open ? answer(c, open, dayLong(open).replace(/^./, (x) => x.toUpperCase()))
-    : v.todayMark ? `<p>Azi e notată ca zi curată. ${left ? `Mai ai ${left} ${left === 1 ? 'zi' : 'zile'}.` : ''}</p>` : answer(c, today, 'Azi');
+    : v.todayMark ? `<p>Azi e notată ca zi curată. ${left ? `Mai ai ${left === 1 ? 'o zi' : days(left)}.` : ''}</p>` : answer(c, today, 'Azi');
   return `<p class="big"><b data-count="ch-${c.id}" data-to="${v.clean}">${v.clean}</b>din ${days(c.days)} curate</p>${grid(c, today)}${ask}
     ${!open && v.todayMark ? `<button class="lnk" data-ch="undo" data-v="${c.id}" data-d="${today}">Șterge răspunsul de azi</button>` : ''}`;
 }
@@ -50,9 +50,9 @@ function ready(kind: ChalKind, today: string): string {
   const info = CHAL_INFO[kind], sel = pick[kind] ?? 21;
   const last = list().filter((x) => x.kind === kind && x.result).at(-1), { best, wins } = chalBest(list(), kind);
   const told = last?.result === 'lost' ? `Oprită în ziua ${chalView(last, today).dates.indexOf(last.end ?? '') + 1} din ${last.days}`
-    : wins ? `Câștigată${wins > 1 ? ` de ${wins} ori` : ''}, ${days(best)}` : `${CHAL_LENGTHS.slice(0, -1).join(', ')} sau ${days(CHAL_LENGTHS.at(-1) ?? 28)}`;
+    : wins ? `Câștigată${wins > 1 ? ` de ${wins} ${de(wins)}ori` : ''}, ${days(best)}` : `${CHAL_LENGTHS.slice(0, -1).join(', ')} sau ${days(CHAL_LENGTHS.at(-1) ?? 28)}`;
   return `<details class="card" data-keep="ch-${kind}"><summary>${leadIn(ic(ART[kind]))}<span><b>${esc(info.name)}</b><small>${told}</small></span></summary>
-    <div class="seg">${CHAL_LENGTHS.map((n) => `<button data-ch="len" data-k="${kind}" data-v="${n}" class="${sel === n ? 'on' : ''}" aria-pressed="${sel === n}">${n} zile</button>`).join('')}</div>
+    <div class="seg">${CHAL_LENGTHS.map((n) => `<button data-ch="len" data-k="${kind}" data-v="${n}" class="${sel === n ? 'on' : ''}" aria-pressed="${sel === n}">${days(n)}</button>`).join('')}</div>
     <button class="primary wide" data-ch="start" data-k="${kind}">Pornesc de azi, ${days(sel)}</button>
     ${rules(kind)}</details>`;
 }

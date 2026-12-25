@@ -2,8 +2,7 @@
    here once; from then on NUTRIX keeps its whole state in the cloud next to that app's row and reads its feed: the plan
    around today, what was done, and what else it notes (HYBRID: readiness, weigh-ins; RUNG: sleep). One app at a time: the
    code pasted last is the one that feeds the plan. */
-import { planAuto } from './weekly.ts';
-import { ctx, esc } from '../app.ts';
+import { ctx, de, esc } from '../app.ts';
 import { linkCode, normalizeCode, pull, push, setLinkCode, setSyncInfo, syncInfo, verdict, type Row } from '../logic/cloud.ts';
 import { FEED_KEY, parseFeed, readFeed } from '../logic/hybridfeed.ts';
 import { trainingApp } from '../logic/source.ts';
@@ -16,6 +15,8 @@ interface Ui { busy: boolean; err: string; remote: Row | null; code: string; oth
 const ui: Ui = { busy: false, err: '', remote: null, code: '', other: false };
 const appName = () => trainingApp(localStorage) ?? 'RUNG sau HYBRID';
 let replace: (next: State) => void = () => {};
+/** Looks at the plan again on what came from the cloud; true when that changed it and drew the screen. */
+let replan: () => boolean = () => false;
 let timer = 0;
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -44,9 +45,10 @@ let acted = false;
 let own = false;
 let lastLook = 0;
 
-/** Called once from main.ts with the way to swap the whole state. */
-export function cloudInit(set: (next: State) => void) {
+/** Called once from main.ts with the way to swap the whole state and the one to look at the plan again. */
+export function cloudInit(set: (next: State) => void, again: () => boolean) {
   replace = set;
+  replan = again;
   // the first of these comes before whatever the tap or the typing changes
   for (const kind of ['pointerdown', 'pointerup', 'keydown', 'click', 'input', 'change']) addEventListener(kind, () => { acted = true; }, true);
   first = syncNow();
@@ -124,7 +126,7 @@ export async function syncNow() {
     }
     ui.err = '';
   } catch (e) { ui.err = errorText(e); }
-  if (changed) { freshFuel(); if (planAuto(true)) return; }
+  if (changed) { freshFuel(); if (replan()) return; }
   if (changed || ui.err !== errBefore) ctx.render();
 }
 
@@ -170,8 +172,8 @@ export function readinessLine(today: string) {
 
 function pickSheet(remote: Row, local: State) {
   ui.remote = remote;
-  const n = (st: State | null) => (st ? Object.keys(st.days).length : 0);
-  ctx.open(`<h2>Ce date păstrezi?</h2><p>În cloud există deja date NUTRIX (${n(stateOf(remote))} zile cu mese, salvate pe ${esc(when(savedAtOf(remote) || Date.parse(remote.updated_at)))}). Pe telefon sunt ${n(local)} zile cu mese.</p>
+  const n = (st: State | null) => { const k = st ? Object.keys(st.days).length : 0; return k === 1 ? 'o zi' : `${k} ${de(k)}zile`; };
+  ctx.open(`<h2>Ce date păstrezi?</h2><p>În cloud există deja date NUTRIX (${n(stateOf(remote))} cu mese, salvate pe ${esc(when(savedAtOf(remote) || Date.parse(remote.updated_at)))}). Pe telefon: ${n(local)} cu mese.</p>
     <div class="btns"><button class="primary" data-cloud="keepRemote">Folosesc datele din cloud</button><button class="ghost" data-cloud="keepLocal">Păstrez ce e pe telefon</button></div>`, 'Ce date păstrezi');
 }
 

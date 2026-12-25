@@ -38,8 +38,8 @@ export const exactCarbs = (m: Macros) => Math.max(0, Math.round((m.kcal - m.p * 
 
 
 /** One day of the plan, with macros that add up exactly. Only the carbs move, by a few grams; protein and fat stay. */
-export function dayTarget(plan: Plan, date: string): DayTarget {
-  const t = targetFor(plan, date);
+export function dayTarget(plan: Plan, date: string, sex: Sex = 'm'): DayTarget {
+  const t = targetFor(plan, date, kcalFloor(sex));
   const c = exactCarbs(t);
   const kcal = t.p * 4 + c * 4 + t.f * 9;
   return { ...t, c, kcal, ...fiberFor(c) };
@@ -84,7 +84,7 @@ function share(pool: number, ids: number[], weight: (i: number) => number, lo: (
  */
 export function weekFuel(plan: Plan, monday: string, demand: (date: string) => Demand, factors: Factors, sex: Sex, locked: Record<string, Frozen> = {}, prefuel: (date: string) => boolean = () => false): FuelDay[] {
   const dates = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const base = dates.map((d) => dayTarget(plan, d));
+  const base = dates.map((d) => dayTarget(plan, d, sex));
   const open = dates.map((d, i) => (locked[d] ? -1 : i)).filter((i) => i >= 0);
   const moved = dates.reduce((s, d) => s + (locked[d] ? locked[d].c - locked[d].base : 0), 0);
   const pool = open.reduce((s, i) => s + base[i]!.c, 0) - moved;

@@ -1,5 +1,5 @@
 /* The Weekly Fuel Calendar and the detail of one day. */
-import { ctx, dayShort, esc, n0, nb } from '../app.ts';
+import { ctx, dayShort, de, esc, n0, nb, signed } from '../app.ts';
 import { prefuelFactor, reconcile, type FuelDay } from '../logic/carbs.ts';
 import { FEEDBACK } from '../logic/insights.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
@@ -20,9 +20,10 @@ export function weekCheck(days: FuelDay[]) {
 /** How the week is shared out and whether it adds up. */
 export function weekSummary(days: FuelDay[], plans: Record<string, DayPlan>) {
   const { r, ok } = weekCheck(days);
-  const done = days.reduce((a, d) => a + plans[d.date]!.done.length, 0);
-  const all = days.reduce((a, d) => a + plans[d.date]!.planned.filter((x) => x.min > 0).length, 0);
-  return `<section class="card"><h2>Cum e împărțită</h2><div class="tally">${LEVELS.map((l) => `<div>${lvl(l)}<b>${days.filter((d) => d.demand === l).length}</b><span>${SHORT[l]}</span></div>`).join('')}<div>${ic('check')}<b>${done}<small>/${all}</small></b><span>Sesiuni</span></div></div>
+  const told = days.map((d) => plans[d.date]).filter((p) => p?.known);
+  const done = told.reduce((a, p) => a + (p?.done.length ?? 0), 0);
+  const all = told.reduce((a, p) => a + (p?.planned.filter((x) => x.min > 0).length ?? 0), 0);
+  return `<section class="card"><h2>Cum e împărțită</h2><div class="tally">${LEVELS.map((l) => `<div>${lvl(l)}<b>${days.filter((d) => d.demand === l).length}</b><span>${SHORT[l]}</span></div>`).join('')}${told.length ? `<div>${ic('check')}<b>${done}<small>/${all}</small></b><span>Sesiuni</span></div>` : ''}</div>
     <p class="${ok ? 'hint' : 'warn'}">Săptămâna are ${n0(r.kcalFuel)} din ${nb(n0(r.kcalPlan), 'kcal')} și ${n0(r.carbsFuel)} din ${nb(n0(r.carbsPlan), 'g')} carbo. Proteinele și grăsimile ${r.proteinSame && r.fatSame ? 'rămân neschimbate' : 'diferă'}.${ok ? '' : ' Diferența rămasă nu se mai recuperează, ca să nu încarce o singură zi.'}</p></section>`;
 }
 
@@ -32,9 +33,9 @@ export function dayRow(d: FuelDay, p: DayPlan, today: string, attr = 'data-f="dd
   const s = ctx.get();
   const off = s.fuel.cancelled[d.date] ?? [];
   const real = p.planned.filter((x) => x.min > 0);
-  const done = real.filter((x) => ['done', 'partial', 'changed'].includes(sessionStatus(x, p.done, d.date, today, off))).length;
+  const done = real.filter((x) => ['done', 'partial', 'changed'].includes(sessionStatus(x, p.done, d.date, today, off, p.known))).length;
   const names = real.filter((x) => !off.includes(x.id)).map((x) => x.name);
-  const notes = [s.fuel.overrides[d.date] ? 'ales manual' : '', d.prefuel ? 'urcat, mâine e High' : '', real.length ? `${done} din ${real.length} făcute` : ''].filter(Boolean).join(', ');
+  const notes = [s.fuel.overrides[d.date] ? 'ales manual' : '', d.prefuel ? 'urcat, mâine e High' : '', real.length && p.known ? `${done} din ${real.length} făcute` : ''].filter(Boolean).join(', ');
   return `<button class="dr${d.date === today ? ' now' : ''}" ${attr} data-v="${d.date}">
     <span class="dr-d"><small>${d.date === today ? 'azi' : esc(dayShort(d.date))}</small><b>${Number(d.date.slice(8))}</b></span>
     <span class="dr-m"><b>${lvl(d.demand)}${CARB_LABEL[d.demand]}</b><small>${names.length ? esc(names.join(', ')) : 'Odihnă'}</small>${notes ? `<small class="cap">${esc(notes)}</small>` : ''}</span>
@@ -55,7 +56,7 @@ export function carbChart(days: FuelDay[], pick: string, attr: string) {
     <p class="hint"><span class="cap">${esc(longDay(picked.date))}</span>, ${CARB_LABEL[picked.demand].toLowerCase()}, ${nb(n0(picked.kcal), 'kcal')}${ate > 0 ? `. Mâncat ${nb(n0(ate), 'g')}` : ''}.</p>
     <div class="wchart">${days.map((d) => {
       const got = eaten(d.date), on = d === picked;
-      return `<button class="${on ? 'on' : ''}${d.date === today ? ' now' : ''}" ${attr} data-v="${d.date}" aria-pressed="${on}" aria-label="${esc(longDay(d.date))}, ${CARB_LABEL[d.demand]}, ${d.c} grame">
+      return `<button class="${on ? 'on' : ''}${d.date === today ? ' now' : ''}" ${attr} data-v="${d.date}" aria-pressed="${on}" aria-label="${esc(longDay(d.date))}, ${CARB_LABEL[d.demand]}, ${d.c} ${de(d.c)}grame">
         <span><u style="height:${((d.c / max) * 100).toFixed(1)}%" data-bar="wb-${d.date}" data-axis="y" data-to="1"></u>${got > 0 ? `<s style="bottom:${((got / max) * 100).toFixed(1)}%"></s>` : ''}</span>
         ${lvl(d.demand)}<small>${d.date === today ? 'azi' : esc(dayShort(d.date))}</small></button>`;
     }).join('')}</div>
@@ -156,7 +157,7 @@ export function dayDetail(date: string) {
   <details class="card"><summary><b>Cum s-a calculat</b></summary>
     <div class="line"><span>Carbohidrați din plan</span><b>${nb(d.planC, 'g')}</b></div>
     <div class="line"><span>Factor ${SHORT[d.demand]}${d.prefuel ? ', ridicat: mâine e High' : ''}</span><b>${comma(d.prefuel ? prefuelFactor(s.fuel.factors, d.demand) : s.fuel.factors[d.demand])}</b></div>
-    <div class="line"><span>După echilibrarea săptămânii</span><b>${nb(d.c, 'g')} (${d.shift > 0 ? '+' : ''}${d.shift})</b></div>
+    <div class="line"><span>După echilibrarea săptămânii</span><b>${nb(d.c, 'g')} (${signed(d.shift, 0)})</b></div>
     <div class="line"><span>Calorii</span><b>${d.p}×4 + ${d.c}×4 + ${d.f}×9 = ${n0(d.kcal)}</b></div>
     <p class="hint">${s.fuel.cycling ? 'Se mută doar carbohidrații între zile. Proteina, grăsimile și caloriile săptămânii rămân cele din plan.' : 'Carb cycling e oprit: ținta aplicată e cea din plan, cifrele de aici arată distribuția dacă îl pornești.'}</p></details>
   ${mealStrip(date)}

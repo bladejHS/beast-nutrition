@@ -97,7 +97,7 @@ export function saveWeight(typed: string, anew: () => boolean = () => true): boo
   weighReveal(kg, beforeTrend, () => {
     ctx.fresh = anew();
     // when the week's check changes the plan, its own word says what changed
-    if (!planAuto(true)) { ctx.render(); ctx.toast(`Greutate salvată: ${n1(kg)} kg.`, undo); }
+    if (!planAuto('data')) { ctx.render(); ctx.toast(`Greutate salvată: ${n1(kg)} kg.`, undo); }
     trophyCheck(500);
   });
   return true;

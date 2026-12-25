@@ -1,6 +1,5 @@
 /* Carb Cycling: nutrient timing, what the logs show, and the settings. */
-import { dextrinFor } from '../logic/timing.ts';
-import { ctx, dayShort, esc, n0, nb } from '../app.ts';
+import { ctx, dayShort, de, esc, n0, nb } from '../app.ts';
 import { dayBand, PRE_MEAL } from '../logic/carbs.ts';
 import { byClass, insights, MIN_RATINGS, plannedVsActual, type DayRow, type Rated } from '../logic/insights.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
@@ -39,10 +38,10 @@ export function dextrinSwitch(date: string, asRow = false) {
 }
 
 /** The cyclic dextrin drink for this session, with one tap to log it in the day (it counts in the day's carbs). */
-export function dextrinHtml(t: Timing, date: string, compact = false) {
-  const d = dextrinFor(t.intra);
+export function dextrinHtml(date: string, compact = false) {
+  const { on, dx: d } = dextrinDay(date);
   if (!d) return '';
-  if (!dextrinDay(date).on) return dextrinSwitch(date);
+  if (!on) return dextrinSwitch(date);
   const logged = dayMeals(ctx.get(), date).flat().some((e) => e.name.startsWith('Dextrină ciclică'));
   return `${dextrinSwitch(date)}<div class="dx-n"><p class="big"><b>${d.g}</b>g dextrină ciclică</p><p class="hint">În ${n0(d.ml)} ml apă: ${Math.round(d.g * 0.95)} g carbo${d.needed ? '' : ', opțional'}.</p>
     ${compact ? '' : `<p>${esc(d.text)}</p>`}
@@ -52,8 +51,8 @@ export function dextrinHtml(t: Timing, date: string, compact = false) {
 function intraCard(t: Timing, date: string) {
   const i = t.intra;
   return `<li><h2>În timpul efortului</h2><p class="when"><b>${t.start}–${t.end}</b>${i.minutes} min solicitante</p>
-    <p>${esc(i.text)}${i.total ? ` Maximum ${i.total} g în total, din ținta de carbohidrați a zilei.` : ''}</p>
-    ${dextrinHtml(t, date)}
+    <p>${esc(i.text)}${i.total ? ` Maximum ${i.total} g în total, din ținta de carbohidrați a zilei: cel mult o treime din ea, ca să rămână și pentru mese.` : ''}</p>
+    ${dextrinHtml(date)}
     <details class="sub"><summary>Sursa</summary><p class="hint">Thomas, Erdman și Burke, 2016 (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada).</p></details></li>`;
 }
 
@@ -84,6 +83,9 @@ export function timingView() {
   <button class="ghost wide" data-f="sub" data-v="meals">Deschide planul de mese</button>`;
 }
 
+/** The days the user rated, with the class they had; one whose class was not kept says nothing about any. */
+export const ratedDays = (): Rated[] => { const f = ctx.get().fuel; return Object.entries(f.feedback).flatMap(([date, fb]) => { const demand = f.snap[date]?.demand; return demand ? [{ date, fb, demand }] : []; }); };
+
 /** Past days, newest week first, from what was saved. */
 function pastWeeks(n: number): { monday: string; rows: DayRow[] }[] {
   const s = ctx.get();
@@ -96,7 +98,7 @@ function pastWeeks(n: number): { monday: string; rows: DayRow[] }[] {
     const rows = days.filter((d) => d.date < today).map((d) => {
       const p = plans[d.date]!;
       const sum = totals(dayMeals(s, d.date));
-      return { date: d.date, demand: d.demand, planned: s.fuel.snap[d.date]?.planned ?? p.plannedRating.demand, targetC: d.c, eatenC: Math.round(sum.c), targetKcal: d.kcal, eatenKcal: Math.round(sum.kcal), sessionsDone: p.done.length, sessionsPlanned: p.planned.filter((x) => x.min > 0).length };
+      return { date: d.date, demand: d.demand, planned: s.fuel.snap[d.date]?.planned ?? p.plannedRating.demand, targetC: d.c, eatenC: Math.round(sum.c), targetKcal: d.kcal, eatenKcal: Math.round(sum.kcal), sessionsDone: p.done.length, sessionsPlanned: p.planned.filter((x) => x.min > 0).length, known: p.known };
     });
     return { monday, rows };
   });
@@ -107,7 +109,7 @@ export function insightsView() {
   const today = ctx.today();
   const weeks = pastWeeks(9);
   const rows = weeks.flatMap((w) => w.rows);
-  const rated: Rated[] = Object.entries(s.fuel.feedback).map(([date, fb]) => ({ date, fb, demand: s.fuel.snap[date]?.demand ?? 'moderate' }));
+  const rated = ratedDays();
   const list = insights(rated, s.fuel.factors);
   const need = Math.max(0, MIN_RATINGS - rated.length);
   const candidate = [today, ...rows.map((r) => r.date).reverse()].slice(0, 4).find((d) => !s.fuel.feedback[d] && (fuelWeek(mondayOf(d)).plans[d]?.done.length ?? 0) > 0);
@@ -117,7 +119,7 @@ export function insightsView() {
   ${list.map((x) => `<section class="card"><h2>${esc(x.title)}</h2><p>${esc(x.body)}</p>${x.action ? `<button class="ghost wide" data-f="acc" data-v="${x.id}">${esc(x.actionLabel ?? '')}</button><p class="hint">Se schimbă doar dacă accepți, și doar pentru zilele următoare.</p>` : ''}</section>`).join('')}
   ${!list.length ? `<section class="card"><p>${need ? `Mai ai nevoie de ${need} ${need === 1 ? 'evaluare' : 'evaluări'} până apar tipare. Una singură nu schimbă nimic.` : 'Niciun tipar clar în evaluările de până acum.'}</p></section>` : ''}
   <p class="hint">Tiparele arată ce se repetă în notele tale, nu ce le provoacă.</p>
-  <section class="card"><h2>Carbohidrați pe clase</h2>${logged.length ? `${byClass(rows).filter((c) => c.days).map((c) => `<div class="line"><span>${CARB_LABEL[c.demand]}, ${c.days} ${c.days === 1 ? 'zi' : 'zile'}</span><b>${c.eatenC} din ${nb(c.targetC, 'g')}</b><em>${c.fit}%</em></div>`).join('')}<p class="hint">Mâncat față de țintă, în medie. Procentul arată zilele la ±15% de țintă.</p>` : '<p class="hint">Apare după ce notezi mâncarea câteva zile.</p>'}</section>
+  <section class="card"><h2>Carbohidrați pe clase</h2>${logged.length ? `${byClass(rows).filter((c) => c.days).map((c) => `<div class="line"><span>${CARB_LABEL[c.demand]}, ${c.days === 1 ? 'o zi' : `${c.days} ${de(c.days)}zile`}</span><b>${c.eatenC} din ${nb(c.targetC, 'g')}</b><em>${c.fit}%</em></div>`).join('')}<p class="hint">Mâncat față de țintă, în medie. Procentul arată zilele la ±15% de țintă.</p>` : '<p class="hint">Apare după ce notezi mâncarea câteva zile.</p>'}</section>
   <section class="card"><h2>Planificat și realizat</h2>${pva.days ? `<div class="line"><span>Sesiuni făcute din planificate</span><b>${pva.sessionsDone} din ${pva.sessionsPlanned}</b></div><div class="line"><span>Zile care au ieșit în clasa planificată</span><b>${pva.sameClass} din ${pva.days}</b></div><p class="hint">Dacă diferă des, verifică planul sau ajustează pragurile. Clasificarea nu se schimbă singură.</p>` : '<p class="hint">Încă nu există zile încheiate.</p>'}</section>
   <section class="card"><h2>Istoric</h2>
   ${weeks.filter((w) => w.rows.some((r) => r.eatenKcal > 0 || r.sessionsDone > 0)).map((w) => { const ate = w.rows.filter((r) => r.eatenKcal > 0); return `<details class="sub"><summary><b>${shortDate(w.monday)} – ${shortDate(addDays(w.monday, 6))}</b><small>${ate.length} ${ate.length === 1 ? 'zi notată' : 'zile notate'}</small></summary>${w.rows.map((r) => `<button class="row" data-f="dd" data-v="${r.date}"><span><b class="cap">${esc(dayShort(r.date))} ${Number(r.date.slice(8))}</b><small>${demandTag(r.demand)}</small></span><em>${r.eatenKcal ? `${n0(r.eatenC)} din ` : ''}${nb(r.targetC, 'g')}</em></button>`).join('')}</details>`; }).join('') || '<p class="hint">Apare după prima zi încheiată.</p>'}</section>`;

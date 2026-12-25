@@ -48,4 +48,7 @@ test('with the feed, NUTRIX rates each date on HYBRID\'s plan for that date and 
   const mon = dayPlan(t, '2026-12-14', '2026-12-15', 0);
   assert.equal(mon.basis, 'actual');
   assert.equal(mon.done[0]!.min, 20);
+  assert.equal(mon.done[0]!.name, 'Forță, jos (șold)', 'a name reads as one phrase, whatever joins it in the training app');
+  assert.equal(t.week[1]![1]!.name, 'Kickboxing, tehnică');
+  assert.equal(t.days!['2026-12-15']![0]!.name, 'Forță, sus (împins)');
 });

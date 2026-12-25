@@ -6,7 +6,7 @@ import { cycleWeek, freeze, rateDay, type CycleIn } from './cycle.ts';
 import { byClass, insights, MIN_RATINGS, plannedVsActual, type DayRow, type Feedback, type Rated } from './insights.ts';
 import { macros, mealOptions, PRE_TAG, regenerate, snackOptions, generateDay, type Prefs } from './mealplan.ts';
 import { parseBackup } from './store.ts';
-import { intraAdvice, mealTimes, sportRows, timing, waterBefore, type TimingIn } from './timing.ts';
+import { dextrinFor, intraAdvice, mealTimes, sportRows, timing, waterBefore, type TimingIn } from './timing.ts';
 import { classify, DEFAULT_RULES, DEFAULT_WEIGHTS, readTraining, sessionStatus, weightKey, type Session, type Training } from './training.ts';
 import { OLD_WEEK as FALLBACK_WEEK } from './oldweek.testdata.ts';
 
@@ -124,6 +124,16 @@ test('carbs during training are only suggested when the session justifies them',
 const shares = mealCarbShares(4, 2, 'high');
 const base: TimingIn = { start: '17:00', sessions: FALLBACK_WEEK[0]!, demand: 'high', day: { p: 180, c: 300, f: 48 }, times: ['08:00', '11:30', '15:00', '18:30'], shares, trainingMeal: 2, tolerance: 'normal', gap: 0, tomorrow: 'moderate', sweatRate: null };
 
+test('the drink of a long session leaves two thirds of the day\'s carbs to the meals', () => {
+  const long = [{ id: 'x', name: 'Upper', kind: 'workout', min: 130 } as const];
+  const cut = timing({ ...base, sessions: long, day: { p: 195, c: 139, f: 60 } });
+  assert.deepEqual([cut.intra.level, cut.intra.total, dextrinFor(cut.intra)?.g], ['advised', 46, 45]);
+  // with food enough the hourly dose stays the one of the guideline
+  assert.equal(timing({ ...base, sessions: long, day: { p: 180, c: 420, f: 70 } }).intra.total, 130);
+  // the strength it says is the one it has, also when the water stops at 1,5 l
+  assert.match(dextrinFor({ level: 'advised', minutes: 130, gLow: 30, gHigh: 60, total: 130, text: '' })?.text ?? '', /130 g dextrină ciclică în 1500 ml apă \(cam 9%\)/);
+});
+
 test('timing splits the day\'s own macros and never adds to them', () => {
   const t = timing(base);
   assert.deepEqual([t.pre!.mealTime, t.pre!.gapMin, t.pre!.idealGap], ['15:00', 120, 120]);
@@ -234,7 +244,7 @@ test('hunger on easy days and digestion have their own patterns', () => {
   assert.deepEqual(gut.action, { kind: 'tolerance' });
 });
 
-const row = (o: Partial<DayRow>): DayRow => ({ date: '', demand: 'high', planned: 'high', targetC: 300, eatenC: 300, targetKcal: 2400, eatenKcal: 2400, sessionsDone: 3, sessionsPlanned: 3, ...o });
+const row = (o: Partial<DayRow>): DayRow => ({ date: '', demand: 'high', planned: 'high', targetC: 300, eatenC: 300, targetKcal: 2400, eatenKcal: 2400, sessionsDone: 3, sessionsPlanned: 3, known: true, ...o });
 
 test('stats by class use only days with food logged', () => {
   const c = byClass([row({}), row({ eatenC: 200 }), row({ eatenKcal: 0, eatenC: 0 })]).find((x) => x.demand === 'high')!;
@@ -242,7 +252,7 @@ test('stats by class use only days with food logged', () => {
 });
 
 test('planned against actual counts training days', () => {
-  assert.deepEqual(plannedVsActual([row({}), row({ demand: 'rest', sessionsDone: 0 }), row({ sessionsPlanned: 0, sessionsDone: 0, demand: 'rest', planned: 'rest' })]), { days: 2, sameClass: 1, sessionsDone: 3, sessionsPlanned: 6 });
+  assert.deepEqual(plannedVsActual([row({}), row({ demand: 'rest', sessionsDone: 0 }), row({ sessionsPlanned: 0, sessionsDone: 0, demand: 'rest', planned: 'rest' }), row({ sessionsDone: 0, known: false })]), { days: 2, sameClass: 1, sessionsDone: 3, sessionsPlanned: 6 });
 });
 
 test('a backup from an older version gets the new settings', () => {

@@ -1,7 +1,7 @@
 /* "Cu AI": a photo or a few words about the meal, sent to Claude with the user's own key; the foods come back with
    grams and are shown for a check before they are logged. Nothing is logged without the tap on "Adaugă".
    The photo is shrunk on the phone, sent once and not kept. The request and the cleaning are in logic/ai.ts. */
-import { afterRender, ctx, esc, n0, nb, parseNum } from '../app.ts';
+import { afterRender, ctx, esc, inField, n0, nb, parseAmount } from '../app.ts';
 import { aiKey, buildRequest, looksLikeKey, readAnswer, setAiKey, type AiItem, type AiMeal, type Photo } from '../logic/ai.ts';
 import { entryFrom, type Entry } from '../logic/store.ts';
 import { ic } from './icons.ts';
@@ -116,7 +116,7 @@ const SURE: Record<AiItem['sure'], string> = { high: 'cantitate dată de tine', 
 function review(meal: AiMeal) {
   const rows = meal.items.map((it, i) => `<li class="${it.sure}"><label><input type="checkbox" data-i="${i}" checked><span class="sr">Păstrează ${esc(it.name)}</span></label>
     <div><b>${esc(it.name)}</b><small>${nb(n0(it.kcal), 'kcal')} la 100 g, ${SURE[it.sure]}</small></div>
-    <label class="gr"><span class="sr">Grame, ${esc(it.name)}</span><input type="text" inputmode="decimal" data-g="${i}" value="${it.g}" autocomplete="off">g</label></li>`).join('');
+    <label class="gr"><span class="sr">Grame, ${esc(it.name)}</span><input type="text" inputmode="decimal" data-g="${i}" value="${inField(it.g, 0)}" autocomplete="off">g</label></li>`).join('');
   ctx.open(`<h2>Verifică și adaugă</h2>
     <p>Valorile sunt estimări. Corectează gramele unde știi mai bine și scoate ce nu e al tău.</p>
     <ul class="ai-list">${rows}</ul>
@@ -126,7 +126,7 @@ function review(meal: AiMeal) {
     <div class="btns"><button class="ghost" id="ai-again">Încearcă din nou</button><button class="ghost" id="ai-back">Înapoi la căutare</button></div>`, 'Verifică și adaugă');
   const picked = (): Entry[] => meal.items.flatMap((it, i) => {
     const keep = document.querySelector<HTMLInputElement>(`[data-i="${i}"]`)?.checked;
-    const g = parseNum(document.querySelector<HTMLInputElement>(`[data-g="${i}"]`)?.value);
+    const g = parseAmount(document.querySelector<HTMLInputElement>(`[data-g="${i}"]`)?.value);
     return keep && g > 0 ? [entryFrom(it, Math.min(g, 3000))] : [];
   });
   const sum = document.querySelector<HTMLElement>('#ai-sum');
@@ -141,7 +141,7 @@ function review(meal: AiMeal) {
   document.querySelectorAll('.ai-list input').forEach((el) => el.addEventListener('input', () => paint()));
   on('#ai-add', () => {
     const es = picked();
-    if (!es.length) { ctx.toast('Nimic bifat de adăugat.'); return; }
+    if (!es.length) { ctx.toast('Bifează întâi ce ai mâncat.'); return; }
     host.add(es);
   });
   on('#ai-again', () => ask());

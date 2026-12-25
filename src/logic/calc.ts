@@ -60,6 +60,8 @@ export interface Plan {
   origin?: { kg: number; bf: number };
   /** The day maintenance was last measured from the user's own data. */
   measured?: string;
+  /** Monday of the week in which the user took back what the app had changed: it changes nothing by itself until the next. */
+  undone?: string;
   adjustments: Adjustment[];
 }
 
@@ -241,23 +243,29 @@ export function refeedKcal(avg: number, maintenance: number, n: RefeedCount, flo
 export function targetFor(plan: Plan, date: string, floor = 1500): DayTarget {
   if (isBreakWeek(plan, date)) {
     const m = macrosFor(plan.maintenance, plan.proteinNoDeficit, plan.carbShare);
-    return { ...m, ...fiberFor(m.c), kind: 'break', label: 'Pauză de dietă · mențineri' };
+    return { ...m, ...fiberFor(m.c), kind: 'break', label: 'Pauză de dietă, la menținere' };
   }
   const n = plan.phase === 'cut' ? plan.refeeds ?? 0 : 0;
   if (n > 0) {
     const r = refeedKcal(plan.macros.kcal, plan.maintenance, n, floor);
     const on = refeedDays(n).includes(weekday(date));
     const kcal = on ? r.on : r.off;
-    const c = Math.max(0, round5(plan.macros.c + (kcal - plan.macros.kcal) / 4));
+    const c = Math.max(0, Math.round((kcal - plan.macros.p * 4 - plan.macros.f * 9) / 4));
     const m = { kcal: plan.macros.p * 4 + c * 4 + plan.macros.f * 9, p: plan.macros.p, c, f: plan.macros.f };
-    return on ? { ...m, ...fiberFor(c), kind: 'refeed', label: 'Zi de refeed · mai mulți carbohidrați' } : { ...m, ...fiberFor(c), kind: 'normal', label: 'Zi de deficit' };
+    return on ? { ...m, ...fiberFor(c), kind: 'refeed', label: 'Zi de refeed' } : { ...m, ...fiberFor(c), kind: 'normal', label: 'Zi de deficit' };
   }
   return { ...plan.macros, ...fiberFor(plan.macros.c), kind: 'normal', label: plan.phase === 'cut' ? 'Zi de deficit' : planName(plan) };
 }
 
-/** Moves carbs and fat by a percentage; protein stays. */
+/** Moves carbs and fat by a percentage; protein stays. The step is taken from the calories themselves: what the rounded
+ *  grams add up to can be 30 kcal away, as much as the step. */
 export function shiftCarbsFat(m: Macros, pct: number): Macros {
-  const c = round5(m.c * (1 + pct / 100));
-  const f = Math.max(1, Math.round(m.f * (1 + pct / 100)));
-  return { kcal: m.p * 4 + c * 4 + f * 9, p: m.p, c, f };
+  const by = 1 + pct / 100;
+  return { kcal: Math.round(m.p * 4 + Math.max(0, m.kcal - m.p * 4) * by), p: m.p, c: round5(m.c * by), f: Math.max(1, Math.round(m.f * by)) };
 }
+
+/** The steps taken since `since`, put back on a target worked out anew. One that would now cross the floor is left out. */
+export const stepped = (m: Macros, steps: Adjustment[], since: string, floor: number): Macros => steps.filter((a) => a.date >= since).reduce((now, a) => {
+  const next = shiftCarbsFat(now, a.pct);
+  return a.pct < 0 && next.kcal < floor ? now : next;
+}, m);

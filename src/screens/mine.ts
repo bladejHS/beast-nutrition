@@ -2,7 +2,7 @@
    și salvat"): foods the user types in from the label, kept on the phone in State.custom (and in the backup). Values
    can be given per 100 g or per portion; calories, when left empty, come from 4/4/9. A food can be offered in the
    meal plan as a swap for its role, and carries the pack it is bought in, for the shopping list. */
-import { ctx, esc, n0, n1, nb, parseNum } from '../app.ts';
+import { ctx, esc, n0, n1, nb, parseAmount, parseNum } from '../app.ts';
 import type { Food, FoodRole } from '../logic/foods.ts';
 import type { LabelVals } from '../logic/label.ts';
 import { foodArt } from './foodart.ts';
@@ -68,7 +68,7 @@ export function openFoodEditor(o: { food?: Food; code?: string; name?: string; n
   if (!form || !live) return;
   const read = () => {
     const d = new FormData(form);
-    const n = (k: string) => { const x = parseNum(d.get(k)); return Number.isFinite(x) ? x : undefined; };
+    const n = (k: string) => { const x = (k === 'kcal' || k === 'portion' || k === 'pack' ? parseAmount : parseNum)(d.get(k)); return Number.isFinite(x) ? x : undefined; };
     const base = d.get('basis') === 'portion' ? n('portion') ?? 0 : 100;
     return { d, base, vals: fromLabel({ kcal: n('kcal'), p: n('p') ?? NaN, c: n('c') ?? NaN, f: n('f') ?? NaN, fiber: n('fiber'), sugar: n('sugar') }, base), portion: n('portion'), pack: n('pack') };
   };
@@ -81,11 +81,13 @@ export function openFoodEditor(o: { food?: Food; code?: string; name?: string; n
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const { d, vals, portion, pack } = read();
+    const name = String(d.get('name') ?? '').trim();
+    if (!name) { ctx.toast('Scrie numele alimentului.'); return; }
     if (!vals) { ctx.toast('Valorile nu se potrivesc: verifică dacă sunt la 100 g sau pe porție.'); return; }
     const code = String(d.get('code') ?? '').replace(/\D/g, '');
     const role = ROLES.find(([r]) => r === d.get('role'))?.[0] ?? '';
     const next: Food = {
-      id: f?.id ?? `m${crypto.randomUUID()}`, name: String(d.get('name')).trim(), cat: 'Alimentele mele',
+      id: f?.id ?? `m${crypto.randomUUID()}`, name, cat: 'Alimentele mele',
       kcal: vals.kcal, p: vals.p, c: vals.c, f: vals.f, fiber: vals.fiber ?? 0, sugar: vals.sugar, sat: 0, sodium: 0,
       portions: portion && portion > 0 ? [[`1 porție (${n0(portion)} g)`, Math.round(portion)]] : [], source: 'mine',
       ...(vals.fiber == null ? { noFiber: true } : {}), ...(role ? { role } : {}), ...(d.get('sweet') ? { sweet: true } : {}),
@@ -120,13 +122,13 @@ export function mineAction(el: HTMLElement): boolean {
   if (a === 'del') {
     const today = ctx.today();
     const used = Object.entries(s.fuel.plan).some(([d, ms]) => d >= today && ms.some((m) => !m.done && m.items.some((i) => i.foodId === id)));
-    if (used) { ctx.toast('E în planul de mese: schimbă-l acolo întâi.'); return true; }
+    if (used) { ctx.toast('Alimentul e folosit în planul de mese. Schimbă-l acolo întâi.'); return true; }
     const before = { custom: [...s.custom], recent: [...s.recent] };
     s.custom = s.custom.filter((x) => x.id !== id);
     s.recent = s.recent.filter((x) => x.id !== id);
     ctx.commit();
     openMine();
-    ctx.toast('Aliment șters. Ce ai notat deja în jurnal rămâne.', () => { s.custom = before.custom; s.recent = before.recent; ctx.commit(); openMine(); });
+    ctx.toast('Aliment șters. Mesele din jurnal rămân.', () => { s.custom = before.custom; s.recent = before.recent; ctx.commit(); openMine(); });
   }
   return true;
 }

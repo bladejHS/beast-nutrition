@@ -142,7 +142,7 @@ export function mergeMfp(s: State, d: MfpData): { days: number; weighIns: number
     meals.forEach((m, k) => {
       if (m.kcal <= 0) return;
       const slot = mealSlot(m.meal, order);
-      day[slot]!.push({ id: `mfp:${date}:${k}`, name: `MyFitnessPal · ${m.meal}`, g: 0, kcal: Math.round(m.kcal), p: r1(m.p), c: r1(m.c), f: r1(m.f), fiber: r1(m.fiber) });
+      day[slot]!.push({ id: `mfp:${date}:${k}`, name: `MyFitnessPal, ${m.meal}`, g: 0, kcal: Math.round(m.kcal), p: r1(m.p), c: r1(m.c), f: r1(m.f), fiber: r1(m.fiber) });
     });
     s.days[date] = day;
     days++;

@@ -1,6 +1,7 @@
 /* Fasting: three fixed protocols and the guided 8-week progression. Nothing here ever advances a phase by itself:
    only `decide` moves the program, and only when the user chooses. */
 import { addDays } from './review.ts';
+import { firstMealAt } from './shift.ts';
 
 export type Fixed = '12:12' | '14:10' | '16:8';
 export const FIXED: Fixed[] = ['12:12', '14:10', '16:8'];
@@ -116,13 +117,24 @@ export function windowFor(f: FastState, weekdayIdx: number): Window | null {
   return { ratio, start, end: toTime(toMin(start) + eatMin), eatMin };
 }
 
+/** On a shift the window keeps its hour, unless it would open while the user still sleeps (the eight hours before waking up
+ *  and the first half hour after): then it opens with the first meal. */
+export function awakeWindow(w: Window, wake: string): Window {
+  const since = (toMin(w.start) - toMin(wake) + 1440) % 1440;
+  if (since >= 30 && since < 16 * 60) return w;
+  const start = firstMealAt(wake);
+  return { ...w, start, end: toTime(toMin(start) + w.eatMin) };
+}
+
 export interface Status { eating: boolean; minutesLeft: number }
 
-/** Where `now` (minutes after midnight) sits in the day's window. */
-export function status(w: Window, now: number): Status {
-  const start = toMin(w.start);
-  const since = (now - start + 1440) % 1440;
-  return since < w.eatMin ? { eating: true, minutesLeft: w.eatMin - since } : { eating: false, minutesLeft: 1440 - since };
+/** Where `now` (minutes after midnight) sits in the day's window. Tomorrow's may open at another hour, and yesterday's may
+ *  still be open past midnight. */
+export function status(w: Window, now: number, next: Window | null = w, before: Window | null = w): Status {
+  const start = toMin(w.start), late = before ? toMin(before.start) + before.eatMin - 1440 - now : 0;
+  if (late > 0) return { eating: true, minutesLeft: late };
+  if (now >= start && now < start + w.eatMin) return { eating: true, minutesLeft: start + w.eatMin - now };
+  return { eating: false, minutesLeft: now < start ? start - now : 1440 - now + toMin((next ?? w).start) };
 }
 
 export function activate(f: FastState, next: FastState['active'], today: string): FastState {
@@ -132,20 +144,23 @@ export function activate(f: FastState, next: FastState['active'], today: string)
     out.history.push({ label: old.type === 'fixed' ? old.protocol : 'Progresiv', from: old.type === 'fixed' ? old.since : f.prog?.startedAt ?? today, to: today });
   }
   out.active = next;
+  // the eight weeks do not run on while another rhythm is kept, or none
+  if (f.prog && old?.type === 'prog' && next?.type !== 'prog' && !f.prog.pausedSince) out.prog = pause(f.prog, today);
+  if (f.prog && next?.type === 'prog') out.prog = resume(f.prog, today);
   if (next?.type === 'prog' && !f.prog) {
     out.prog = { phase: 0, phaseStart: today, extra: 0, stay: false, pausedSince: null, pausedDays: 0, startedAt: today, doneBefore: 0, assessments: [] };
   }
   return out;
 }
 
-/** Warning signs from the assessment (1 to 10, 10 = best). */
-export function advice(r: Ratings, dizzy: boolean): { level: 'ok' | 'hold' | 'reduce'; text: string } {
+/** Warning signs from the assessment (1 to 10, 10 = best). `last`: there is no phase after this one. */
+export function advice(r: Ratings, dizzy: boolean, last = false): { level: 'ok' | 'hold' | 'reduce'; text: string } {
   if (dizzy || r.energy <= 3 || r.training <= 3 || r.nutrition <= 3 || r.wellbeing <= 3) {
     return { level: 'reduce', text: 'Oboseala, amețeala, antrenamentele slabe sau mesele greu de atins sunt semne să scurtezi postul sau să oprești programul. Dacă persistă, discută cu un medic.' };
   }
   const low = Object.values(r).filter((v) => v <= 5).length;
   if (low >= 2) return { level: 'hold', text: 'Unele răspunsuri sunt la limită. Repetă faza sau rămâi aici cât e nevoie.' };
-  return { level: 'ok', text: 'Te simți bine. Poți avansa, dar poți și rămâne aici pentru totdeauna: nu e o competiție.' };
+  return { level: 'ok', text: last ? 'Te simți bine și ai ajuns la capătul programului. Poți rămâne pe ritmul acesta cât vrei.' : 'Te simți bine. Poți avansa, dar poți și rămâne aici pentru totdeauna: nu e o competiție.' };
 }
 
 export function decide(p: Progressive, action: Decision, today: string, ratings?: Ratings, dizzy = false): Progressive {
@@ -164,9 +179,10 @@ export function decide(p: Progressive, action: Decision, today: string, ratings?
 export const pause = (p: Progressive, today: string): Progressive => ({ ...p, pausedSince: today });
 export const resume = (p: Progressive, today: string): Progressive => ({ ...p, pausedDays: p.pausedDays + (p.pausedSince ? diff(p.pausedSince, today) : 0), pausedSince: null });
 
+/** The days answered out of the last ones, today with them once it has its answer. */
 export function adherence(f: FastState, today: string, days = 7) {
   let kept = 0, known = 0;
-  for (let i = 1; i <= days; i++) {
+  for (let i = 0; i < days; i++) {
     const v = f.log[addDays(today, -i)];
     if (v != null) { known++; if (v) kept++; }
   }

@@ -4,7 +4,7 @@ import { buildPlan, type Plan, type Profile } from './calc.ts';
 import { ALL_ROUNDER_WEEK, classify, dayPlan, readTraining, type Training } from './training.ts';
 import { OLD_WEEK as FALLBACK_WEEK } from './oldweek.testdata.ts';
 import { DEFAULT_FACTORS, mealCarbShares, reconcile, weekFuel } from './carbs.ts';
-import { activate, adherence, advice, assessmentDue, currentRatio, dayInPhase, daysLeft, decide, f24Status, freshF24, freshFasting, toggleF24Day, pause, PHASES, programPct, resume, status, windowFor, type Progressive } from './fasting.ts';
+import { activate, adherence, advice, assessmentDue, awakeWindow, currentRatio, dayInPhase, daysLeft, decide, f24Status, freshF24, freshFasting, toggleF24Day, pause, PHASES, programPct, resume, status, windowFor, type Progressive } from './fasting.ts';
 import { analyseStack, fatMass, microTotals, monthly, movingAverage, sweatLoss, sweatRate, waterTarget, MICROS } from './wellness.ts';
 import { alternatives, generateDay, macros, shoppingList, substitute, type Prefs } from './mealplan.ts';
 import { buildReport } from './report.ts';
@@ -42,6 +42,16 @@ test('a skipped past workout counts as rest; completed work is kept apart from t
   assert.equal(done.rating.demand, 'low');
   assert.equal(dayPlan(t, '2026-11-20', '2026-11-10', 0).rating.demand, 'high');
   assert.equal(dayPlan(t, '2026-11-20', '2026-11-10', 0, 'rest').rating.demand, 'rest');
+});
+
+test('a past day the log says nothing about keeps its plan: not linked, not sent yet, or too far back', () => {
+  const at = (t: Partial<Training>) => dayPlan({ ...week, ...t }, '2026-11-02', '2026-11-10', 0);
+  assert.equal(at({ linked: false }).rating.demand, 'high');
+  assert.equal(at({ linked: false }).known, false);
+  assert.equal(at({ linked: true, sent: '2026-11-02' }).rating.demand, 'high', 'the log was last sent on that day, before the training');
+  assert.equal(at({ linked: true, sent: '2026-11-03' }).rating.demand, 'rest');
+  assert.equal(at({ linked: true, sent: '2026-11-10', days: { '2026-11-09': [] } }).known, false, 'its copy starts later');
+  assert.equal(at({ linked: true, sent: '2026-11-10', days: { '2026-11-02': [] } }).known, true);
 });
 
 test('without HYBRID\'s feed the week is the All Rounder, even when ZENITH published its own; the log is still read', () => {
@@ -122,9 +132,20 @@ test('fasting windows are calculated correctly', () => {
   assert.deepEqual(status(w, 13 * 60), { eating: true, minutesLeft: 420 });
   assert.deepEqual(status(w, 21 * 60), { eating: false, minutesLeft: 900 });
   assert.deepEqual(status(w, 9 * 60), { eating: false, minutesLeft: 180 });
+  assert.deepEqual(status(w, 21 * 60, windowFor(f, 2)), { eating: false, minutesLeft: 180 + 9.5 * 60 }, 'tomorrow opens at another hour');
   const late = windowFor({ ...f, eatStart: '20:00' }, 0)!;
   assert.equal(late.end, '04:00');
   assert.equal(status(late, 60).eating, true);
+  assert.deepEqual(status(w, 60, w, late), { eating: true, minutesLeft: 180 }, 'the window of the evening before is still open');
+  assert.equal(status(late, 60, late, w).eating, false, 'the evening before closed at 20:00');
+});
+
+test('a window that would open while the user sleeps before a shift opens with the first meal after it', () => {
+  const w = windowFor({ ...freshFasting(), active: { type: 'fixed', protocol: '16:8', since: '2026-11-02' }, eatStart: '10:00' }, 0)!;
+  for (const wake of ['05:00', '06:30', '08:00', '07:30']) assert.deepEqual(awakeWindow(w, wake), w);
+  assert.deepEqual(awakeWindow(w, '13:00'), { ...w, start: '13:30', end: '21:30' }, 'night shift');
+  assert.equal(awakeWindow(w, '09:45').start, '10:15', 'the first half hour is for waking up');
+  assert.equal(awakeWindow({ ...w, start: '20:00', end: '04:00' }, '05:00').start, '20:00');
 });
 
 test('time passing never advances a phase; only the decision does', () => {
@@ -176,6 +197,7 @@ test('only one schedule is active and history survives switching and a restart',
 
 test('fasting adherence counts only the days answered', () => {
   assert.deepEqual(adherence({ ...freshFasting(), log: { '2026-11-09': true, '2026-11-08': false } }, '2026-11-10'), { kept: 1, known: 2 });
+  assert.deepEqual(adherence({ ...freshFasting(), log: { '2026-11-10': true } }, '2026-11-10'), { kept: 1, known: 1 }, 'today counts once it is answered');
 });
 
 test('sweat rate follows the formula and refuses nonsense', () => {
@@ -271,6 +293,16 @@ test('the weekly report averages logged days and gives real recommendations', ()
   assert.equal(r.weightChange, -0.5);
   assert.ok(r.recs.length >= 2 && r.recs.length <= 3);
   assert.equal(r.carbFit, 100);
+});
+
+test('a report judges only the days it covers, each against its own target', () => {
+  const d = (date: string, kcal: number, tKcal: number) => ({ date, kcal, p: 180, c: 200, f: 60, fiber: 40, tKcal, tP: 180, tC: 200, demand: 'high', plannedSessions: 0, doneSessions: 0, water: 0, suppsTaken: 0, fastKept: null });
+  const two = buildReport('2026-11-02', [d('2026-11-02', 2000, 2000), d('2026-11-03', 2400, 2400)], null, null, null);
+  assert.equal(two.days, 2);
+  assert.deepEqual(two.recs, ['Media caloriilor a fost la 5% de plan. Continuă la fel.'], 'two days gone and both noted: nothing is missing');
+  const one = buildReport('2026-11-02', [d('2026-11-02', 2000, 2000), ...['03', '04', '05', '06', '07', '08'].map((x) => d(`2026-11-${x}`, 0, 2600))], null, null, null);
+  assert.equal(one.target.kcal, 2000);
+  assert.match(one.recs[0] ?? '', /^Ai notat mâncarea într-o singură zi din 7\./);
 });
 
 import { readFileSync } from 'node:fs';

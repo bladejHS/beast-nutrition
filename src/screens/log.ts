@@ -1,13 +1,15 @@
 /* Logging food: search, amount, and back to the search for the next food, so a meal is one sheet, not four. */
-import { afterRender, ctx, de, esc, n0, n1, nb, parseNum } from '../app.ts';
+import { afterRender, ctx, de, esc, inField, n0, n1, nb, parseAmount, parseNum } from '../app.ts';
 import { loadFoods, search, searchExact, type Food } from '../logic/foods.ts';
 import { frequentFoods, remember } from '../logic/frequent.ts';
 import { byBarcode, CHECK, searchBranded, searchOffDe, searchOffEu, searchOffRo, searchOffWorld, searchUsdaBrands, type Found, type Hits } from '../logic/packs.ts';
-import { dayMeals, entryFrom, MEALS, totals, type Entry } from '../logic/store.ts';
+import { dayMeals, entryFrom, totals, type Entry } from '../logic/store.ts';
 import { openAi } from './ai.ts';
 import { foodArt } from './foodart.ts';
 import { ic, type IconName } from './icons.ts';
 import { openLabelScan } from './label.ts';
+import { amountAsked, MOST_G } from './entryedit.ts';
+import { slotName } from './fuel.ts';
 import { openFoodEditor } from './mine.ts';
 import { haptic, slideThumbs } from './motion.ts';
 import { amountBox, brew, brings, dish } from './parts.ts';
@@ -25,7 +27,7 @@ const VIEWS: [View, string][] = [['pop', 'Populare'], ['rec', 'Recente'], ['mine
 let view: View = 'pop';
 const shown = new Map<string, Food>();
 
-const mealName = (i: number) => MEALS[i] ?? 'Masa';
+const mealName = (i: number) => slotName(logDate, i);
 const toMeal = () => `Adaugă la ${esc(mealName(meal).toLowerCase())}`;
 
 /** What kind of food it is; the shelf it comes from is in the title of the group. */
@@ -48,7 +50,7 @@ function lastGrams(f: Food): number | null {
 function knownRow(f: Food, times = 0) {
   const g = lastGrams(f);
   shown.set(f.id, f);
-  return `<div class="known"><button class="row" data-food="${esc(f.id)}">${foodArt(f.name, [f.name])}<span><b>${esc(f.name)}</b><small>${times ? `de ${times} ori, ` : ''}${nb(n0(f.kcal), 'kcal')} la\u00a0100\u00a0g</small></span></button>${g ? `<button class="chip" data-qadd="${esc(f.id)}" data-qg="${g}" aria-label="Adaugă ${n0(g)} g ${esc(f.name)}">${ic('plus')}${nb(n0(g), 'g')}</button>` : ''}</div>`;
+  return `<div class="known"><button class="row" data-food="${esc(f.id)}">${foodArt(f.name, [f.name])}<span><b>${esc(f.name)}</b><small>${times ? `de ${times} ${de(times)}ori, ` : ''}${nb(n0(f.kcal), 'kcal')} la\u00a0100\u00a0g</small></span></button>${g ? `<button class="chip" data-qadd="${esc(f.id)}" data-qg="${g}" aria-label="Adaugă ${n0(g)} g ${esc(f.name)}">${ic('plus')}${nb(n0(g), 'g')}</button>` : ''}</div>`;
 }
 
 /** What is left of the day, in the only two numbers that decide what to pick next. */
@@ -56,7 +58,7 @@ function leftLine() {
   const t = dayFuel(logDate);
   const sum = totals(dayMeals(ctx.get(), logDate));
   const kcal = t.kcal - sum.kcal, p = t.p - sum.p;
-  return kcal >= 0 ? `Mai ai ${nb(n0(kcal), 'kcal')}${p > 0 ? ` și ${nb(n0(p), 'g')} de proteine` : ''} azi.` : `Ești cu ${nb(n0(-kcal), 'kcal')} peste țintă.`;
+  return kcal >= 0 ? `Mai ai ${nb(n0(kcal), 'kcal')}${p > 0 ? ` și ${nb(n0(p), 'g')} de proteine` : ''} ${logDate === ctx.today() ? 'azi' : 'în ziua aceea'}.` : `Ești cu ${nb(n0(-kcal), 'kcal')} peste țintă.`;
 }
 
 /** The chosen button of a switch, without drawing the sheet again: what was typed and the place in the list stay. */
@@ -193,6 +195,12 @@ export function openAdd(date: string, i: number) {
   searchSheet();
 }
 
+/** Straight to the scanner, for a meal of a day. */
+export function scanInto(date: string, i: number) {
+  logDate = date; meal = i; added = [];
+  openBarcode();
+}
+
 function perHundred(f: Food) {
   const fiber = f.noFiber ? 'fibre nedeclarate' : f.fiber > 0 ? `fibre ${nb(n1(f.fiber), 'g')}` : '';
   const parts = [fiber, f.sugar > 0 ? `zahăr ${nb(n1(f.sugar), 'g')}` : '', f.sodium > 0 ? `sare ${nb(n1((f.sodium * 2.5) / 1000), 'g')}` : ''].filter(Boolean);
@@ -204,7 +212,6 @@ function perHundred(f: Food) {
 const UNIT_KEY = 'beast-nutrition:by-serving';
 const likesServings = () => { try { return localStorage.getItem(UNIT_KEY) !== '0'; } catch { return true; } };
 const rememberUnit = (servings: boolean) => { try { localStorage.setItem(UNIT_KEY, servings ? '1' : '0'); } catch { /* storage blocked */ } };
-const amt = (v: number) => (Math.round(v * 100) / 100).toLocaleString('ro-RO', { maximumFractionDigits: 2 });
 
 /** Writes foods into the chosen meal; gives back what undoes it. */
 function putIn(entries: Entry[]): () => void {
@@ -263,7 +270,7 @@ function openQuantity(f: Food, weighed = 0) {
   const unit = document.querySelector('#qunit'), label = document.querySelector('#qlab');
   if (!input || !pv || !unit || !label) return;
   /** What the field says, in grams. */
-  const grams = () => { const v = parseNum(input.value) || 0; return servings ? v * pg : v; };
+  const grams = () => (servings ? (parseNum(input.value) || 0) * pg : parseAmount(input.value) || 0);
   const paint = (first = false) => {
     const g = grams(), e = entryFrom(f, g), left = t.kcal - eaten - e.kcal;
     pv.innerHTML = brings('qty', e, t, `${servings ? `${nb(n0(g), 'g')} în total. ` : ''}${left >= 0 ? `Îți mai rămân ${nb(n0(left), 'kcal')}.` : `Treci cu ${nb(n0(-left), 'kcal')} peste țintă.`}`);
@@ -275,7 +282,7 @@ function openQuantity(f: Food, weighed = 0) {
     servings = toServings;
     label.textContent = servings ? 'Număr de porții' : 'Cantitate în grame';
     choose('[data-qu]', (b) => (b.dataset['qu'] === 's') === servings);
-    if (keep) input.value = servings ? amt(g / pg) : amt(Math.round(g));
+    if (keep) input.value = servings ? inField(g / pg) : inField(g, 0);
     unitWord();
     paint(!keep);
   };
@@ -291,15 +298,14 @@ function openQuantity(f: Food, weighed = 0) {
   });
   document.querySelectorAll<HTMLButtonElement>('.amount [data-step]').forEach((b) => b.addEventListener('click', () => {
     const dir = Number(b.dataset['step']);
-    const v = parseNum(input.value) || 0;
     // half a serving at a time, or 10 g
-    input.value = servings ? amt(Math.max(0.5, Math.round((v + dir * 0.5) * 2) / 2)) : String(Math.max(5, Math.round(v + dir * 10)));
+    input.value = servings ? inField(Math.max(0.5, Math.round(((parseNum(input.value) || 0) + dir * 0.5) * 2) / 2)) : String(Math.max(5, Math.round((parseAmount(input.value) || 0) + dir * 10)));
     haptic('light');
     unitWord(); paint();
   }));
   document.querySelector('#addgo')?.addEventListener('click', () => {
     const g = Math.round(grams() * 10) / 10;
-    if (!(g > 0)) { ctx.toast(servings ? 'Scrie numărul de porții.' : 'Scrie cantitatea în grame.'); return; }
+    if (!(g > 0 && g <= MOST_G)) { ctx.toast(amountAsked(servings, g)); return; }
     // the serving stays on the entry, so editing it later can speak in servings too (entryedit.ts)
     putIn([{ ...entryFrom(f, g), ...(servings ? { pg } : {}) }]);
     keepRecent(f);

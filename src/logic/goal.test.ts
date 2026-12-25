@@ -104,6 +104,8 @@ test('milestones: one weight per step, the current one marked, the passed ones w
 
 test('a plain date (not a selection) is the day the weight is reached', () => {
   const g = { kg: 120, by: '2027-06-14', from: 134, stopEarly: false };
+  const road = milestones({ ...g, line: { date: '2026-12-14', kg: 134 } }, [], '2026-12-14');
+  assert.deepEqual(road.filter((m) => m.date === g.by).map((m) => m.kind), ['by'], 'the last date stands once on the road');
   const p = goalPace(g, 134, '2026-12-14', 1.2)!;
   assert.equal(p.deadline, '2027-06-14');
   assert.equal(goalPace({ ...g, stopEarly: undefined }, 134, '2026-12-14', 1.2)!.deadline, '2027-05-24');

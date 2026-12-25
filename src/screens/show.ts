@@ -188,10 +188,11 @@ export function showAction(el: HTMLElement): boolean {
 export function trophyCheck(delay: number) {
   const won = Math.floor(lostKg() / 5);
   const had = store('bn:trophies');
-  keep('bn:trophies', String(won));
+  // the trend that goes back over a trophy and passes it again does not win it twice
+  keep('bn:trophies', String(Math.max(won, Number(had))));
   if (had === '' || won <= Number(had)) return;
   const k = won * 5;
-  window.setTimeout(() => ceremony({ kicker: 'Trofeu nou', title: `−${k} kg`, word: `${k} kilograme jos de la prima cântărire. Următorul la −${k + 5} kg.`, mark: medal(k, 1, true), poster: trophyPoster(k) }), delay);
+  window.setTimeout(() => ceremony({ kicker: 'Trofeu nou', title: `−${k} kg`, word: `${k} ${de(k)}kilograme jos de la prima cântărire. Următorul la −${k + 5} kg.`, mark: medal(k, 1, true), poster: trophyPoster(k) }), delay);
 }
 
 /** Records the trophies already won, so updating the app does not hand them out again. */
@@ -209,6 +210,7 @@ export function weighReveal(kg: number, beforeTrend: number | null, after: () =>
   const now = points.at(-1)?.trend ?? kg;
   const weekAgo = points.filter((p) => p.date <= addDays(ctx.today(), -7)).at(-1)?.trend ?? null;
   const week = weekAgo != null ? now - weekAgo : beforeTrend != null ? now - beforeTrend : null;
+  const since = weekAgo != null ? 'în ultima săptămână' : 'de la cântărirea trecută';
   const lost = start != null ? Math.max(0, start - now) : 0;
   const goal = s.goal?.kg ?? (start ?? kg) - 10;
   const way = (v: number) => Math.max(0.06, Math.min(0.9, ((v - goal) / Math.max(1, (start ?? kg) - goal)) * 0.8 + 0.08));
@@ -216,7 +218,7 @@ export function weighReveal(kg: number, beforeTrend: number | null, after: () =>
     cls: 'weigh', ms: 3600, level: way(now), from: way(beforeTrend ?? now), done: () => { after(); dispatchEvent(new Event('bn:weigh')); },
     html: `<div class="mo-c"><p data-dry>Cântărirea de azi</p><b class="weigh-n"><span>${n1(kg)}</span><small>kg</small></b><div class="weigh-l" data-dry>
       ${lost > 0.05 ? `<h2>−${kg1(lost)} kg de la start</h2>` : ''}
-      ${week != null ? `<p>${week < -0.05 ? `Cu ${kg1(Math.abs(week))} kg mai jos în ultima săptămână.` : Math.abs(week) < 0.05 ? 'Stabil față de săptămâna trecută.' : `+${kg1(week)} kg pe tendință: apa și sarea mișcă cântarul, contează media.`}</p>` : ''}
+      ${week != null ? `<p>${week < -0.05 ? `Cu ${kg1(Math.abs(week))} kg mai jos ${since}.` : Math.abs(week) < 0.05 ? `Stabil ${weekAgo != null ? 'față de săptămâna trecută' : 'față de cântărirea trecută'}.` : `+${kg1(week)} kg pe tendință: apa și sarea mișcă cântarul, contează media.`}</p>` : ''}
       <p>Tendința e la ${kg1(now)} kg.</p></div></div>`,
   });
   haptic('success');

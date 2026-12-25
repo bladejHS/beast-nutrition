@@ -145,3 +145,10 @@ function judge(plan: Plan, weeks: Week[], checkins: Record<string, CheckIn>): Re
 
 /** Guess and check (Muscle Ladder ch. 14): every kg lost a week is ~1100 kcal a day under maintenance. */
 export const maintenanceFromData = (avgIntake: number, weeklyLossKg: number) => Math.round(avgIntake + weeklyLossKg * KCAL_PER_KG_WEEK);
+
+/** Nobody lives on less than the resting metabolism, nor for weeks on 2.5 times it: past either, the food log is wrong,
+ *  not the body, and the number must not move the plan. */
+export const believable = (maintenance: number, bmr: number) => maintenance >= bmr && maintenance <= bmr * 2.5;
+
+/** The point of a decimal becomes the Romanian comma; the one between thousands stays. */
+export const commas = (text: string) => text.replace(/(\d)\.(?!\d{3}(?!\d))(?=\d)/g, '$1,');

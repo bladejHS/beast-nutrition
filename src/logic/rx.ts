@@ -3,6 +3,7 @@
    words, and logs each administration with the site, so the doctor can read the history next to the lab results. */
 
 import type { Vial } from './vial.ts';
+import { de } from './words.ts';
 
 export const RX_SITES = ['Abdomen stânga', 'Abdomen dreapta', 'Coapsă stângă', 'Coapsă dreaptă', 'Braț stâng', 'Braț drept'] as const;
 
@@ -165,7 +166,7 @@ export function cjcRaise(r: Rx, today: string): { ok: boolean; next: number; why
   const days = runStart ? Math.round((day(today) - day(runStart)) / 864e5) : 0;
   if (days < 14) return { ok: false, next, why: `Rămâi la ${r.amount} mcg încă ${14 - days} ${14 - days === 1 ? 'zi' : 'zile'}.` };
   if (recentFx(r, today).size) return { ok: false, next, why: 'Ai notat efecte în ultimele 7 zile. Rămâi la doza actuală.' };
-  return { ok: true, next, why: `${days} zile la ${r.amount} mcg, fără efecte notate.` };
+  return { ok: true, next, why: `${days} ${de(days)}zile la ${r.amount} mcg, fără efecte notate.` };
 }
 
 /** Hours between the last meal ("HH:MM") and the dose time, across midnight. */

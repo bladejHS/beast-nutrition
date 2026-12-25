@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPlan, type Plan, type Profile } from './calc.ts';
 import { dayBand, dayTarget, DEFAULT_FACTORS, exactCarbs, mealCarbShares, reconcile, weekFuel } from './carbs.ts';
-import { cycleWeek, freeze, targetOn, type CycleIn } from './cycle.ts';
+import { cycleWeek, freeze, mendAverages, targetOn, type CycleIn } from './cycle.ts';
 import { generateDay, macros, mealOptions, regenerate, type Meal, type Prefs } from './mealplan.ts';
 import { entryFrom, relog, totals, type Entry, type Snap } from './store.ts';
 import { classify, CARB_LABEL, DEFAULT_RULES, nextSession, picks, type Session, type Training } from './training.ts';
@@ -75,8 +75,9 @@ test('a rest week is no deficit: all days rated the same give back the plan', ()
 });
 
 test('an override changes the day and rebalances only the days ahead', () => {
-  const before = cycleWeek(input({ today: '2026-11-04' }), MONDAY).days;
-  const x = input({ today: '2026-11-04', overrides: { '2026-11-06': 'rest' } });
+  const { snaps: snap } = freeze(input({ today: '2026-11-04' }));
+  const before = cycleWeek(input({ today: '2026-11-04', snap }), MONDAY).days;
+  const x = input({ today: '2026-11-04', snap, overrides: { '2026-11-06': 'rest' } });
   const after = cycleWeek(x, MONDAY).days;
   assert.equal(after[4]!.demand, 'rest');
   assert.ok(after[4]!.c < before[4]!.c);
@@ -249,6 +250,94 @@ test('an ordinary week lived day by day stays on plan and inside the band', () =
   assert.equal(r.carbsFuel, r.carbsPlan);
   assert.equal(r.kcalFuel, r.kcalPlan);
   assert.ok(days.every(inBand), days.map((d) => d.c).join(' '));
+});
+
+/** Every session of the week done as it was planned. */
+const allDone: Training['log'] = Object.fromEntries(WEEK.map((d, i) => [d, FALLBACK_WEEK[i]!.map((s) => ({ block: s.id, name: s.name, kind: s.kind, min: s.min }))]));
+
+test('a day the app was not opened on gets the target it would have shown', () => {
+  const base = { training: { ...week, log: allDone } };
+  const full = live(SUNDAY, base);
+  for (let mask = 0; mask < 64; mask++) {
+    const snap: Record<string, Snap> = {};
+    for (const [i, today] of WEEK.entries()) if (i === 6 || mask & (1 << i)) Object.assign(snap, freeze(input({ ...base, today, snap })).snaps);
+    for (const [i, d] of WEEK.entries()) {
+      assert.deepEqual([snap[d]!.c, snap[d]!.b, snap[d]!.kcal, snap[d]!.demand], [full[d]!.c, full[d]!.b, full[d]!.kcal, full[d]!.demand], `${mask} ${d}`);
+      assert.equal(snap[d]!.late === true, i < 6 && !(mask & (1 << i)));
+    }
+  }
+});
+
+test('a missed day is a recovery day, with fewer carbs than the moderate ones, and the week stays on plan', () => {
+  const snap = freeze(input({ today: '2026-11-04' })).snaps;
+  const { days } = cycleWeek(input({ today: '2026-11-04', snap }), MONDAY);
+  assert.deepEqual([days[0]!.demand, days[1]!.demand], ['rest', 'rest']);
+  const moderate = days.filter((d) => d.demand === 'moderate').map((d) => d.c);
+  assert.ok(moderate.length > 0 && Math.max(days[0]!.c, days[1]!.c) < Math.min(...moderate), days.map((d) => `${d.demand} ${d.c}`).join(', '));
+  const r = reconcile(plan, days);
+  assert.equal(r.carbsFuel, r.carbsPlan);
+});
+
+test('training that arrives later gives a missed day its real class, and never touches a day that was opened', () => {
+  const tuesday = freeze(input({ today: WEEK[1]! })).snaps;
+  assert.equal(tuesday[MONDAY]!.demand, 'rest');
+  const arrived = { ...week, log: allDone };
+  const again = freeze(input({ today: WEEK[1]!, snap: tuesday, training: arrived })).snaps;
+  assert.equal(again[MONDAY]!.demand, 'high');
+  assert.ok(again[MONDAY]!.c > again[MONDAY]!.b!);
+  const after = { ...tuesday, ...again };
+  assert.equal(freeze(input({ today: WEEK[2]!, snap: after, training: arrived })).snaps[MONDAY], undefined, 'settled');
+  assert.equal(freeze(input({ today: WEEK[2]!, snap: after, training: { ...week, days: { [WEEK[1]!]: [] } } })).snaps[MONDAY], undefined, 'a log that no longer goes that far back changes nothing');
+  const waiting = freeze(input({ today: WEEK[1]!, training: { ...week, sent: MONDAY } })).snaps;
+  assert.equal(waiting[MONDAY]!.demand, 'high', 'until the log of Monday is sent, Monday is what was planned');
+  assert.equal(freeze(input({ today: WEEK[1]!, snap: waiting, training: { ...week, sent: WEEK[1]! } })).snaps[MONDAY]!.demand, 'rest');
+  const opened = freeze(input()).snaps;
+  assert.equal(freeze(input({ today: WEEK[1]!, snap: opened, training: { ...week, log: { [MONDAY]: [{ name: 'Mers', kind: 'walk', min: 20 }] } } })).snaps[MONDAY], undefined);
+});
+
+test('what came before the plan is not paid back by it', () => {
+  const wednesday = WEEK[2]!;
+  const fresh = buildPlan(man, { phase: 'cut', startDate: wednesday, ratePct: 0.6, maintenance: 2800, breaks: null });
+  const x = input({ plan: fresh, today: wednesday });
+  const { days } = cycleWeek(x, MONDAY);
+  const open = days.slice(2);
+  assert.equal(open.reduce((a, d) => a + d.c, 0), open.reduce((a, d) => a + d.planC, 0));
+  assert.deepEqual(Object.keys(freeze(x).snaps), [wednesday]);
+});
+
+test('after weeks away the days of this plan get their targets, and a later plan does not change them', () => {
+  const old = buildPlan(man, { phase: 'cut', startDate: '2026-11-04', ratePct: 0.6, maintenance: 2800, breaks: null });
+  const { snaps } = freeze(input({ plan: old, today: '2026-11-20' }));
+  assert.deepEqual(Object.keys(snaps).sort(), Array.from({ length: 17 }, (_, i) => `2026-11-${String(4 + i).padStart(2, '0')}`));
+  const next = buildPlan(man, { phase: 'cut', startDate: '2026-11-20', ratePct: 0.6, maintenance: 2300, breaks: null });
+  const later = input({ plan: next, today: '2026-11-20', snap: snaps });
+  assert.equal(targetOn(later, '2026-11-10').c, snaps['2026-11-10']!.c);
+  assert.deepEqual(Object.keys(freeze(later).snaps), ['2026-11-20']);
+});
+
+test('days saved with the average under any class are put right once, and the days left do not move', () => {
+  const today = WEEK[4]!, real = live(WEEK[3]!, {});
+  const average = dayTarget(plan, WEEK[2]!);
+  assert.equal(real[WEEK[2]!]!.demand, 'rest');
+  const snap = { ...real, [WEEK[2]!]: { ...real[WEEK[2]!]!, c: average.c, b: average.c, kcal: average.kcal } };
+  const x = input({ today, snap }), fixed = mendAverages(x);
+  assert.deepEqual(Object.keys(fixed), [WEEK[2]!]);
+  const day = fixed[WEEK[2]!]!;
+  assert.equal(day.c, real[WEEK[2]!]!.c);
+  assert.equal(day.kcal, day.p * 4 + day.c * 4 + day.f * 9);
+  assert.equal(day.b, undefined);
+  const ahead = (s: Record<string, Snap>) => cycleWeek({ ...x, snap: s }, MONDAY).days.slice(4).map((d) => d.c);
+  assert.deepEqual(ahead({ ...snap, ...fixed }), ahead(snap));
+  assert.deepEqual(mendAverages({ ...x, snap: { ...snap, ...fixed } }), {});
+  assert.deepEqual(mendAverages(input({ today, snap: real })), {}, 'days saved right stay as they are');
+});
+
+test('the refeed week of a woman goes by her own calorie floor', () => {
+  const woman: Profile = { sex: 'f', age: 40, heightCm: 158, weightKg: 62, bf: 36, activity: 1.35, lifts: true };
+  const hers = buildPlan(woman, { phase: 'cut', startDate: MONDAY, ratePct: 1, maintenance: 1600, breaks: null, refeeds: 2 });
+  const { days } = cycleWeek(input({ plan: hers, sex: 'f' }), MONDAY);
+  assert.ok(Math.min(...days.map((d) => d.kcal)) < 1500 && days.every((d) => d.kcal >= 1190), days.map((d) => d.kcal).join(' '));
+  assert.ok(days[6]!.kcal > days[0]!.kcal);
 });
 
 test('no open day leaves its band, and what does not fit stays unplaced instead of landing on one day', () => {

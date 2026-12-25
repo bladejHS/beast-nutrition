@@ -1,14 +1,17 @@
 /* 2026-11-14: the end of the diet (goal card on Corp), blood tests (a section of Mai mult) and the training
    supplement stack (on Suplimente). Kept apart from body.ts and fuel.ts, which only call in here. */
-import { ctx, de, esc, n1, parseNum } from '../app.ts';
-import { BAND, dateRo, FORCE_CAP, goalPace, goalView, milestones, paceCap, STOP_WEEKS, stopWeeks, type GoalPace } from '../logic/goal.ts';
+import { ctx, de, esc, n0, n1, parseAmount, parseNum } from '../app.ts';
+import { afterSelection, BAND, dateRo, FORCE_CAP, goalPace, goalView, milestones, paceCap, STOP_WEEKS, stopWeeks, type GoalPace } from '../logic/goal.ts';
 import { GROUP_NAME, history, homa, LABS, labDef, labStatus, type LabDef } from '../logic/labs.ts';
 import { trendAlpha, weightTrend } from '../logic/trend.ts';
 import { MAX_RATE } from '../logic/calc.ts';
+import { addDays } from '../logic/review.ts';
+import type { Goal } from '../logic/goal.ts';
 import type { Supp } from '../logic/wellness.ts';
 import { ic } from './icons.ts';
 import { sect, shortDate } from './parts.ts';
-import { latestKg, trainingTime } from './state.ts';
+import { freshFuel, latestKg, trainingTime } from './state.ts';
+import { planAuto } from './weekly.ts';
 
 const kg = (v: number) => n1(v);
 const minus = (time: string, min: number) => { const [h = 0, m = 0] = time.split(':').map(Number); const t = ((h * 60 + m - min) % 1440 + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
@@ -61,12 +64,12 @@ function roadCard(): string {
   const points = weightTrend(s.weights, trendAlpha(s.plan.phase));
   const rows = milestones(g, points, ctx.today());
   if (!rows.length) return '';
-  const now = rows.find((r) => r.kind === 'now' || r.kind === 'stop');
+  const now = rows.find((r) => r.kind !== 'past' && r.kind !== 'next');
   const last = points.at(-1);
   const head = now ? `<p class="big"><b>${kg(now.kg)}</b>kg până pe ${esc(shortDate(now.date))}</p><p class="hint">Atât ar trebui să arate tendința la următorul reper ca să fii pe drum.${last ? ` Acum e ${kg(last.trend)} kg.` : ''}</p>` : '';
   const row = (m: (typeof rows)[number]) => {
     const diff = m.got != null ? m.got - m.kg : null, ok = diff != null && diff <= 0.2;
-    const small = m.kind === 'by' ? 'selecția, la menținere' : m.kind === 'stop' ? 'se oprește deficitul' : diff == null ? '' : ok ? `ai avut ${kg(m.got ?? m.kg)} kg` : `cu ${kg(diff)} kg peste`;
+    const small = m.kind === 'by' ? (stopWeeks(g) ? 'selecția, la menținere' : 'ziua ta') : m.kind === 'stop' ? 'se oprește deficitul' : diff == null ? '' : ok ? `ai avut ${kg(m.got ?? m.kg)} kg` : `cu ${kg(diff)} kg peste`;
     return `<div class="line ms${ok ? ' ok' : ''}"><span>${ok ? ic('check') : ''}${esc(shortDate(m.date))}${small ? `<small>${small}</small>` : ''}</span><b>${kg(m.kg)} kg</b></div>`;
   };
   return `<section class="card"><h2>Greutatea pe date</h2>${head}
@@ -89,12 +92,31 @@ export function goalSync(): boolean {
   return changed;
 }
 
+/** A new goal, or none: the pace and the calories follow at once, and one undo takes back all of it. */
+function setGoal(next: Goal | null, said: string): void {
+  const s = ctx.get(), today = ctx.today();
+  const before = { goal: s.goal, plan: s.plan ? structuredClone(s.plan) : null, profile: s.profile };
+  const held = !!s.plan?.holdUntil && s.plan.holdUntil === afterSelection(s.goal);
+  s.goal = next;
+  // a stop made for the old date moves with it: until the new selection when that is near, otherwise it ends today
+  if (s.plan && held) { const until = afterSelection(next); s.plan.holdUntil = until && addDays(until, -1 - STOP_WEEKS * 7) <= today ? until : today; }
+  s.fuel.sig = '';
+  freshFuel(); ctx.commit();
+  if (!planAuto('asked')) ctx.render();
+  const kcal = s.plan ? n0(s.plan.macros.kcal) : '';
+  ctx.toast(kcal && before.plan && kcal !== n0(before.plan.macros.kcal) ? `${said} Caloriile trec la ${kcal} pe zi, în medie.` : said, () => {
+    s.goal = before.goal; s.plan = before.plan; s.profile = before.profile;
+    s.fuel.sig = '';
+    freshFuel(); ctx.commit(); ctx.render();
+  });
+}
+
 /** Before the plan's own handler changes phase: remember where the diet ended, so the band is centred there. */
 export function goalAction(el: HTMLElement): boolean {
   const s = ctx.get();
   const d = el.dataset;
   if (d['hold'] != null && s.goal) { const w = parseNum(d['hold']); if (w > 0) s.goal.hold = w; return false; }
-  if (d['goal'] === 'off') { const before = s.goal; s.goal = null; ctx.commit(); ctx.render(); ctx.toast('Ținta e ștearsă.', () => { s.goal = before; ctx.commit(); ctx.render(); }); return true; }
+  if (d['goal'] === 'off') { setGoal(null, 'Ținta e ștearsă.'); return true; }
   return false;
 }
 
@@ -113,13 +135,10 @@ export function goalBind() {
     if (by && (Date.parse(by) - Date.parse(ctx.today())) / 864e5 < 14) { ctx.toast('Alege o dată la cel puțin două săptămâni de azi.'); return; }
     const stopEarly = d.get('early') === 'on';
     const force = d.get('force') === 'on';
-    const before = { goal: s.goal ? { ...s.goal } : null, ratePct: plan.ratePct };
     // a new weight or a new date starts a new road from today's trend
     const fresh = !s.goal || s.goal.kg !== target || s.goal.by !== by || (s.goal.stopEarly !== false) !== stopEarly || (s.goal.force === true) !== force;
     const line = fresh || !s.goal?.line ? { date: ctx.today(), kg: Math.round(now * 10) / 10 } : s.goal.line;
-    s.goal = { kg: target, by, from: s.goal?.from ?? Math.round(now * 10) / 10, ...(s.goal?.hold ? { hold: s.goal.hold } : {}), ...(by ? { line } : {}), stopEarly, ...(force ? { force } : {}) };
-    ctx.commit(); ctx.render();
-    ctx.toast('Ținta e salvată.', () => { s.goal = before.goal; plan.ratePct = before.ratePct; ctx.commit(); ctx.render(); });
+    setGoal({ kg: target, by, from: s.goal?.from ?? Math.round(now * 10) / 10, ...(s.goal?.hold ? { hold: s.goal.hold } : {}), ...(by ? { line } : {}), stopEarly, ...(force ? { force } : {}) }, 'Ținta e salvată.');
   });
 }
 
@@ -186,11 +205,14 @@ export function labsBind() {
     ev.preventDefault();
     const s = ctx.get();
     const d = new FormData(f);
-    const marker = String(d.get('marker')), value = parseNum(d.get('value'));
-    const loT = String(d.get('lo') ?? '').trim(), hiT = String(d.get('hi') ?? '').trim();
-    const def = labDef(marker);
-    if (!def || !(value >= 0) || String(d.get('value') ?? '').trim() === '') { ctx.toast('Scrie valoarea de pe buletin.'); return; }
-    s.labs = [...s.labs, { id: crypto.randomUUID(), marker, date: String(d.get('date')), value, ...(loT ? { lo: parseNum(loT) } : {}), ...(hiT ? { hi: parseNum(hiT) } : {}) }];
+    const marker = String(d.get('marker')), def = labDef(marker);
+    // „1.050” is a thousand and fifty for a marker counted in hundreds, and one for a marker counted in units
+    const read = (def?.hi ?? def?.lo ?? 0) >= 100 ? parseAmount : parseNum;
+    const value = read(d.get('value')), lo = read(d.get('lo')), hi = read(d.get('hi'));
+    const typed = (k: string) => String(d.get(k) ?? '').trim() !== '';
+    if (!def || !(value >= 0)) { ctx.toast('Scrie valoarea de pe buletin.'); return; }
+    if ((typed('lo') && !(lo >= 0)) || (typed('hi') && !(hi >= 0)) || lo > hi) { ctx.toast('Verifică intervalul de pe buletin: două numere, întâi cel mai mic.'); return; }
+    s.labs = [...s.labs, { id: crypto.randomUUID(), marker, date: String(d.get('date')), value, ...(typed('lo') ? { lo } : {}), ...(typed('hi') ? { hi } : {}) }];
     ctx.commit(); ctx.render(); ctx.toast(`${def.name}: salvat.`);
   });
 }

@@ -2,13 +2,15 @@
    the last ones taken). Each photo carries its pose; the comparison puts this pose's latest photo against an earlier
    one, with a slider across the two or side by side, and the weight of each day under it. The pictures stay in this
    browser's IndexedDB ('bn-photos'), as before; they are not in the backup. */
-import { ctx, esc, n1 } from '../app.ts';
+import { ctx, de, esc, n1 } from '../app.ts';
 import { ic } from './icons.ts';
 import { slideThumbs } from './motion.ts';
 import { outline, type Pose } from './outline.ts';
 import { sect } from './parts.ts';
 
 export type { Pose };
+/** The morning gate asks for the three photos on Mondays (gate.ts). */
+export const isPhotoDay = (iso: string) => new Date(`${iso}T12:00:00`).getDay() === 1;
 export const POSES: Array<[Pose, string]> = [['front', 'Față'], ['side', 'Profil'], ['back', 'Spate']];
 const POSE_NAME: Record<Pose, string> = { front: 'Față', side: 'Profil', back: 'Spate' };
 const poseOf = (v: string | undefined): Pose => POSES.find(([k]) => k === v)?.[0] ?? 'front';
@@ -79,7 +81,7 @@ export const poseButtons = (attr: string, done: (k: Pose) => boolean) => `<div c
 /** The card's frame; the photos fill it after they load (photosBind). */
 export function photosCard(): string {
   return `${sect('Poze de progres')}<section class="pose-card">
-    <p class="hint">O dată la două săptămâni, dimineața, în același loc și în aceeași lumină, cu telefonul la nivelul pieptului.</p>
+    <p class="hint">Lunea dimineața, în același loc și în aceeași lumină, cu telefonul la nivelul pieptului.</p>
     ${poseButtons('data-pp-file', () => false)}
     <div id="pp"><p class="hint">Se încarcă pozele…</p></div>
     <p class="hint">Pozele stau doar pe acest telefon și nu intră în backup.</p></section>`;
@@ -96,8 +98,9 @@ function paint() {
     if (word) word.textContent = has ? 'Făcută azi' : 'Adaugă';
   });
   const dates = [...new Set(photos.map(dateOf))].sort().reverse();
-  const last = dates.find((d) => d !== today) ?? null;
-  const next = last ? Math.max(0, 14 - Math.round((Date.parse(today) - Date.parse(dates[0] ?? today)) / 864e5)) : 0;
+  const missing = POSES.filter(([k]) => !photos.some((p) => (p.pose ?? 'front') === k && dateOf(p) === today)).map(([, l]) => l.toLowerCase());
+  const asked = missing.length > 0 && (isPhotoDay(today) || dates[0] === today);
+  const untilMonday = 7 - (new Date(`${today}T12:00:00`).getDay() + 6) % 7;
   const mine = photos.filter((p) => (p.pose ?? 'front') === pose);
   const now = mine.at(-1);
   const older = mine.filter((p) => now && dateOf(p) < dateOf(now));
@@ -118,7 +121,7 @@ function paint() {
           <input type="range" min="0" max="100" value="${cut}" data-pp-cut aria-label="Glisează între înainte și acum"></div>
         <div class="cmp-t"><p><b>Înainte</b>${under(before, kgA)}</p><p><b>Acum</b>${under(now, kgB)}</p></div>`
       : `<div class="duo"><figure><img src="${before.url}" alt="Înainte">${cap(before, kgA, 'Înainte')}</figure><figure><img src="${now.url}" alt="Acum">${cap(now, kgB, 'Acum')}</figure></div>`}
-      <p class="coach">${days} ${days === 1 ? 'zi' : 'zile'} între ele${diff != null ? `, ${diff < 0 ? '−' : '+'}${n1(Math.abs(diff))} kg` : ''}</p>
+      <p class="coach">${days === 1 ? 'O zi' : `${days} ${de(days)}zile`} între ele${diff != null ? `, ${Math.abs(diff) < 0.05 ? 'aceeași greutate' : `${diff < 0 ? '−' : '+'}${n1(Math.abs(diff))} kg`}` : ''}</p>
       <div class="seg"><button data-pp-mode="slide" class="${mode === 'slide' ? 'on' : ''}" aria-pressed="${mode === 'slide'}">Una peste alta</button><button data-pp-mode="side" class="${mode === 'side' ? 'on' : ''}" aria-pressed="${mode === 'side'}">Alăturate</button></div>
       ${older.length > 1 ? `<h3>Compară cu</h3><div class="chips strip">${older.slice().reverse().map((p) => `<button data-pp-vs="${dateOf(p)}" class="${dateOf(p) === vs ? 'on' : ''}" aria-pressed="${dateOf(p) === vs}">${esc(dayRo(dateOf(p)))}</button>`).join('')}</div>` : ''}`;
   }
@@ -126,7 +129,7 @@ function paint() {
     const p = photos.filter((x) => dateOf(x) === d && (x.pose ?? 'front') === k).at(-1);
     return p ? `<figure><img src="${p.url}" alt="${l}, ${esc(dayRo(d))}" loading="lazy"><button class="xs" data-pp-del="${esc(p.id)}" aria-label="Șterge poza ${l} din ${esc(dayRo(d))}">${ic('close')}</button></figure>` : `<figure class="none">${outline(k)}</figure>`;
   }).join('')}</div></div>`; }).join('');
-  box.innerHTML = `${dates.length ? `<p class="hint">${next > 0 ? `Următoarea serie: peste ${next} ${next === 1 ? 'zi' : 'zile'}.` : 'E timpul pentru o serie nouă: față, profil, spate.'}</p>` : ''}
+  box.innerHTML = `${dates.length ? `<p class="hint">${asked ? `Pentru seria de azi mai lipsesc: ${missing.join(', ')}.` : `Următoarea serie: luni, ${untilMonday === 1 ? 'adică mâine' : `peste ${untilMonday} zile`}.`}</p>` : ''}
     ${tabs}${cmp}
     ${dates.length ? `<details class="sub"><summary>Toate seriile<small>${dates.length}</small></summary>${sessions}</details>` : ''}`;
   slideThumbs(box, false);
@@ -152,8 +155,13 @@ export function photosAction(el: HTMLElement): boolean {
   if (d['ppMode']) { mode = d['ppMode'] === 'side' ? 'side' : 'slide'; paint(); return true; }
   if (d['ppVs']) { vs = d['ppVs']; paint(); return true; }
   if (d['ppDel']) {
-    const id = d['ppDel'];
-    void drop(id).then(() => { photos = photos.filter((p) => p.id !== id); paint(); ctx.toast('Poză ștearsă.'); });
+    const id = d['ppDel'], gone = photos.find((p) => p.id === id);
+    const failed = () => ctx.toast('Nu a mers: spațiul telefonului e plin?');
+    drop(id).then(() => {
+      photos = photos.filter((p) => p.id !== id);
+      paint();
+      ctx.toast('Poză ștearsă.', gone && (() => { put(gone).then(() => { photos = [...photos, gone].sort((a, b) => a.id.localeCompare(b.id)); paint(); }, failed); }));
+    }, failed);
     return true;
   }
   return false;

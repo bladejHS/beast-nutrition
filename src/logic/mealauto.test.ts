@@ -1,11 +1,12 @@
-/* The menu that makes itself: when a day is made, when only its amounts move, when a dish is replaced, and that nothing
-   the user ate, chose or emptied is touched. Days are built from the real food database. */
+/* The menu that makes itself, for who turned it on: when a day is made, when only its amounts move, when a dish is replaced,
+   and that nothing the user ate, chose or emptied is touched. For the others: that no meal is on a day without being asked
+   for. Days are built from the real food database. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseDb } from './foods.ts';
-import { daysAhead, mealStep, seedOn, tidy, type Basis, type Made, type Shelf } from './mealauto.ts';
-import { asPlanned, fitDay, generateDay, isLight, lighten, macros, PRE_TAG, reframe, regenerate, tplOf, type Frame, type Grams, type Light, type Meal, type Prefs } from './mealplan.ts';
+import { clearAfter, daysAhead, mealStep, seedOn, tidy, type Basis, type Made, type Shelf } from './mealauto.ts';
+import { asPlanned, fitDay, generateDay, isLight, lighten, macros, places, PRE_TAG, reframe, regenerate, tplOf, type Frame, type Grams, type Light, type Meal, type Prefs } from './mealplan.ts';
 import { mondayOf } from './review.ts';
 import { parseBackup } from './store.ts';
 
@@ -131,9 +132,59 @@ test('the ticks of the old shopping list stay on this week, and a copy saved bef
   assert.deepEqual(old.fuel.shopTicks, { [mondayOf(today)]: ['Ouă', 'Orez'] });
   assert.ok(!('shopDone' in old.fuel));
   assert.deepEqual(old.fuel.made, {});
-  assert.equal(old.fuel.prefs.auto, undefined, 'missing means on');
+  assert.equal(old.fuel.prefs.auto, false, 'the menu waits to be asked for');
   const again = parseBackup(JSON.stringify(old));
   assert.deepEqual(again.fuel.shopTicks, old.fuel.shopTicks);
+});
+
+test('the meals the app chose leave the days ahead; the eaten and the chosen ones stay', () => {
+  const eaten = bare({ id: 'e', done: true }), mine = bare({ id: 'k', keep: true }), snack = bare({ id: 's', snack: true }), made = basis();
+  const shelf = {
+    plan: { '2026-12-24': [bare()], '2026-12-25': [bare(), bare()], '2026-12-26': [eaten, bare(), mine, snack], '2026-12-27': [bare(), bare()], '2026-12-28': [], '2026-12-29': [mine] },
+    made: { '2026-12-25': made, '2026-12-26': made, '2026-12-27': made, '2026-12-29': made },
+  };
+  assert.equal(clearAfter('2026-12-25', shelf), true);
+  assert.deepEqual(shelf.plan, { '2026-12-24': [bare()], '2026-12-25': [bare(), bare()], '2026-12-26': [eaten, mine, snack], '2026-12-28': [], '2026-12-29': [mine] });
+  assert.deepEqual(Object.keys(shelf.made), ['2026-12-25', '2026-12-29'], 'what is left is not a menu any more');
+  assert.equal(clearAfter('2026-12-25', shelf), false, 'a second pass finds nothing');
+});
+
+test('a save from when the menu made itself loses it once, and what is asked for later stays', () => {
+  const save = (fuel: object) => parseBackup(JSON.stringify({ v: 1, days: {}, fuel }));
+  const plan = { '2026-12-25': [bare()], '2026-12-26': [bare()], '2026-12-30': [bare({ keep: true }), bare()] };
+  for (const prefs of [{ meals: 4 }, { meals: 4, auto: true }]) {
+    const s = save({ plan: structuredClone(plan), made: { '2026-12-26': basis() }, prefs });
+    assert.deepEqual(Object.keys(s.fuel.plan), ['2026-12-25', '2026-12-30']);
+    assert.equal(s.fuel.plan['2026-12-30']?.length, 1);
+    assert.deepEqual(s.fuel.made, {});
+    assert.equal(s.fuel.prefs.auto, false);
+    // the user asks for a menu, and later turns the automatic one on again
+    s.fuel.plan['2026-12-27'] = [bare()];
+    const next = parseBackup(JSON.stringify(s));
+    assert.equal(next.fuel.plan['2026-12-27']?.length, 1);
+    next.fuel.prefs.auto = true;
+    const later = parseBackup(JSON.stringify(next));
+    assert.equal(later.fuel.prefs.auto, true);
+    assert.equal(later.fuel.plan['2026-12-27']?.length, 1);
+  }
+  const off = save({ plan: structuredClone(plan), made: {}, prefs: { meals: 4, auto: false } });
+  assert.deepEqual(off.fuel.plan, plan, 'already off: those days were left there on purpose');
+});
+
+test('a meal alone on its day stands in the slot of its hour, a whole day in its order', () => {
+  const hours = ['11:00', '13:25', '15:50', '18:45'], meal = (id: string, time: string, o: Partial<Meal> = {}) => bare({ id, time, ...o });
+  const whole = hours.map((h) => meal(h, h));
+  assert.deepEqual(places(whole, hours), [0, 1, 2, 3]);
+  assert.deepEqual(places(whole, ['08:00', '12:00', '18:30', '20:00']), [0, 1, 2, 3], 'its hours moved, its order did not');
+  assert.deepEqual(places([...whole.slice(0, 2), meal('s', '14:30', { snack: true }), ...whole.slice(2)], hours), [0, 1, 4, 2, 3]);
+  assert.deepEqual(places([...whole, meal('moved', '13:00')], hours), [0, 1, 2, 3, 4], 'one more than the day has slots');
+  assert.deepEqual(places([meal('a', '15:50')], hours), [2]);
+  assert.deepEqual(places([meal('a', '18:30'), meal('b', '11:10')], hours), [3, 0]);
+  assert.deepEqual(places([meal('a', '15:50'), meal('b', '15:55')], hours).sort(), [1, 2], 'two of them never share a slot');
+  assert.deepEqual(places([meal('s', '16:15', { snack: true }), meal('a', '13:00')], hours), [4, 1], 'a snack is on top of the meals');
+  assert.deepEqual(places([meal('a', '15:50'), meal('b', '15:50')], hours, (m) => (m.id === 'a' ? 0 : -1)), [0, 2], 'an eaten one is where the journal has it');
+  assert.deepEqual(places([meal('a', '03:10')], ['16:30', '20:00', '23:30', '03:00']), [3], 'a night shift runs past midnight');
+  assert.deepEqual(places([], hours), []);
 });
 
 test('a target that moved keeps every dish and lands on the new numbers', () => {

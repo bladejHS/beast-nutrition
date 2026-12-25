@@ -6,14 +6,14 @@ import { ctx, de, esc, n0, n1, nb, nowMinutes } from '../app.ts';
 import type { DayTarget } from '../logic/calc.ts';
 import { macros, type Meal } from '../logic/mealplan.ts';
 import { addDays, mondayOf } from '../logic/review.ts';
-import { dayMeals, entryFrom, MEALS, totals } from '../logic/store.ts';
+import { dayMeals, entryFrom, totals } from '../logic/store.ts';
 import { DEXTRIN } from '../logic/foods.ts';
 import { dextrinHtml } from './carbmore.ts';
 import { mealGoal } from '../logic/timing.ts';
 import { nextMeal } from '../logic/today.ts';
 import { CARB_LABEL, type Demand } from '../logic/training.ts';
 import { fastChip } from './fast.ts';
-import { eatPlanned, generateToday, menuComes, prepHtml, smaller, uneatPlanned } from './fuel.ts';
+import { eatPlanned, generateToday, menuComes, prepHtml, slotsIn, smaller, uneatPlanned } from './fuel.ts';
 import { openAdd } from './log.ts';
 import { back, dish, foldRow, lvl, pcg, sect } from './parts.ts';
 import { dayFuel, dextrinDay, fuelWeek, loadPantry, mealSlots, notice, pantry, sessionsOn, timingFor, training, trainingTime } from './state.ts';
@@ -115,26 +115,25 @@ function gymOf(d: string): Gym | null {
 
 interface Slot { key: string; i: number; time: string; title: string; dish: string; tag: string; goal: ReturnType<typeof mealGoal> | null; meal: Meal | null; mi: number }
 
-/** The day's meals: the planned ones when a plan exists, otherwise the empty slots with their targets. */
+/** The day's meals: the planned ones in their slots, and the slots nothing is planned for, with their targets. */
 function slotsOf(d: string, t: DayTarget): Slot[] {
   const s = ctx.get();
   const sl = mealSlots(d);
   const n = sl.times.length;
-  const plan = s.fuel.plan[d] ?? [];
+  const plan = s.fuel.plan[d] ?? [], at = slotsIn(d, plan);
   const goal = (i: number) => (i < n ? mealGoal(t, n, i, sl.shares, sl.fatShares) : null);
   // a planned meal shows what is on its plate, which is not always its even part of the day
-  const plate = (m: Meal, mi: number) => (pantry.foods.length && m.items.length ? macros(m.items, pantry.map) : goal(mi));
-  const rows: Slot[] = plan.length
-    ? plan.map((m, mi) => ({ key: m.id, i: Math.min(mi, MEALS.length - 1), time: m.time || sl.times[mi] || '', title: m.name, dish: m.name, tag: [m.work ? 'La muncă' : '', m.tag].filter(Boolean).join(', '), goal: m.snack ? null : plate(m, mi), meal: m, mi }))
-    : sl.times.map((time, i) => ({ key: `s${i}`, i, time, title: MEALS[i] ?? '', dish: '', tag: sl.tags[i] ?? '', goal: goal(i), meal: null, mi: -1 }));
+  const plate = (m: Meal, i: number) => (pantry.foods.length && m.items.length ? macros(m.items, pantry.map) : goal(i));
+  const rows: Slot[] = plan.map((m, mi) => { const i = at[mi] ?? mi; return { key: m.id, i, time: m.time || sl.times[i] || '', title: '', dish: m.name, tag: [m.work ? 'La muncă' : '', m.tag].filter(Boolean).join(', '), goal: plate(m, i), meal: m, mi }; });
+  sl.times.forEach((time, i) => { if (!at.includes(i)) rows.push({ key: `s${i}`, i, time, title: '', dish: '', tag: sl.tags[i] ?? '', goal: goal(i), meal: null, mi: -1 }); });
   // Food logged in a slot the day no longer shows must not disappear.
-  dayMeals(s, d).forEach((list, i) => { if (list.length && !rows.some((r) => r.i === i)) rows.push({ key: `s${i}`, i, time: sl.times[i] ?? rows.at(-1)?.time ?? '', title: MEALS[i] ?? '', dish: '', tag: '', goal: null, meal: null, mi: -1 }); });
+  dayMeals(s, d).forEach((list, i) => { if (list.length && !rows.some((r) => r.i === i)) rows.push({ key: `s${i}`, i, time: sl.times[i] ?? rows.at(-1)?.time ?? '', title: '', dish: '', tag: '', goal: null, meal: null, mi: -1 }); });
   const base = sl.times[0] ? dayBase(sl.times[0]) : 0;
   rows.sort((a, b) => onClock(a.time, base) - onClock(b.time, base));
-  // 2026-11-28, the user: a generated day still reads Masa 1, Masa 2, Masa 3, Masa 4, in the order of the clock; the
+  // 2026-11-28, the user: a day with a menu still reads Masa 1, Masa 2, Masa 3, Masa 4, in the order of the clock; the
   // dish goes under it, with its tag
   let k = 0;
-  for (const r of rows) if (r.meal) r.title = r.meal.snack ? 'Gustare' : `Masa ${++k}`;
+  for (const r of rows) r.title = r.meal?.snack ? 'Gustare' : `Masa ${++k}`;
   return rows;
 }
 

@@ -15,7 +15,7 @@ import type { Tolerance } from './timing.ts';
 import { DEFAULT_SHIFTS, type Shift, type ShiftDef } from './shift.ts';
 import { MICRO_KEYS, type Drink, type Measure, type MicroKey, type Supp, type SweatTest } from './wellness.ts';
 import type { Meal, Prefs } from './mealplan.ts';
-import type { Made } from './mealauto.ts';
+import { clearAfter, type Made } from './mealauto.ts';
 import type { Report } from './report.ts';
 import type { DayHabits } from './habits.ts';
 import { isTrack, type Track } from './target.ts';
@@ -42,8 +42,11 @@ export interface Fuel {
   trainingHour: string;
   prefs: Prefs;
   plan: Record<string, Meal[]>;
-  /** date → what that day's meals were made for (logic/mealauto.ts). */
+  /** date → what that day's meals were made for (logic/mealauto.ts). Missing on a day that holds only what the user put
+   *  there. */
   made: Record<string, Made>;
+  /** The menu waits to be asked for. Missing on a save from when it made itself unless turned off. */
+  menuAsked: boolean;
   /** Monday → what was ticked on that week's shopping list; each week's list starts clean. */
   shopTicks: Record<string, string[]>;
   /** Pack sizes the user corrected on the shopping list, by the item's name (src/logic/shop.ts). */
@@ -127,7 +130,7 @@ const KEY = 'beast-nutrition:v2';
 export const MEALS = ['Masa 1', 'Masa 2', 'Masa 3', 'Masa 4', 'Masa 5'];
 export const empty = (): State => ({ v: 1, profile: null, plan: null, days: {}, weights: {}, checkins: {}, custom: [], recent: [],
   fast: freshFasting(),
-  fuel: { cycling: true, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0 }, plan: {}, made: {}, shopTicks: {}, packs: {},
+  fuel: { cycling: true, factors: { ...DEFAULT_FACTORS }, limits: { ...DEFAULT_LIMITS }, overrides: {}, snap: {}, sig: '', trainingHour: '17:00', prefs: { meals: 4, exclude: '', allergies: '', maxCook: 30, budget: 0, auto: false }, plan: {}, made: {}, menuAsked: true, shopTicks: {}, packs: {},
     mode: 'auto', pattern: [null, null, null, null, null, null, null], sync: true, syncedWeek: null, sensitivity: 1, weights: { ...DEFAULT_WEIGHTS }, boxStrength: true, times: {}, shifts: {}, shiftDefs: structuredClone(DEFAULT_SHIFTS), preGap: 0, tolerance: 'normal', intra: true, dextrin: true, dextrinDays: {}, prefuel: true, cancelled: {}, feedback: {} },
   drinks: {}, sweat: [], waterMlKg: 35, remindMin: 0, supps: [], suppLog: {}, measures: [], reports: {}, backedUp: '', glp1: freshGlp1(), goal: null, labs: [], rx: [], challenges: [], track: 'all', habits: {}, read: [] });
 
@@ -160,6 +163,9 @@ export function migrate(d: Partial<State> & Record<string, unknown>, today: stri
   d.rebuilt = today;
 }
 
+/** 2026-12-25, the user: "să nu le mai pună singur". The days after this one lose, once, the meals already put there. */
+const MENU_MADE_UNTIL = '2026-12-25';
+
 const localDay = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
 
 /** Saved states from older versions get the fields added since. */
@@ -177,6 +183,11 @@ function withDefaults(d: Partial<State> & Record<string, unknown>): State {
   const ticks = Array.isArray(fuel.shopDone) ? fuel.shopDone.filter((x) => typeof x === 'string') : [];
   if (ticks.length && !Object.keys(fuel.shopTicks).length) fuel.shopTicks = { [mondayOf(localDay())]: ticks };
   delete fuel.shopDone;
+  if (d.fuel && !d.fuel.menuAsked) {
+    if (fuel.prefs.auto !== false) clearAfter(MENU_MADE_UNTIL, fuel);
+    // written down, so that an older copy of the app on another device keeps to it as well
+    fuel.prefs = { ...fuel.prefs, auto: false };
+  }
   return { ...base, ...d, track: isTrack(d.track) ? d.track : base.track, fuel };
 }
 

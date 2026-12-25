@@ -11,8 +11,8 @@ import { DEFAULT_FACTORS } from '../logic/carbs.ts';
 import { isBreakWeek, planName, weekday } from '../logic/calc.ts';
 import { status, windowFor } from '../logic/fasting.ts';
 import { insights, type Feedback, type FeedbackKey, type Rated } from '../logic/insights.ts';
-import { alternatives, asPlanned, fitDay, isLight, lighten, macros, mealOptions, PRE_TAG, reframe, regenerate, snackOptions, substitute, tplOf, type Light, type Meal } from '../logic/mealplan.ts';
-import { daysAhead, mealStep, moved, seedOn, type Basis, type Made } from '../logic/mealauto.ts';
+import { alternatives, asPlanned, fitDay, isLight, lighten, macros, mealOptions, places, PRE_TAG, reframe, regenerate, snackOptions, substitute, tplOf, type Light, type Meal } from '../logic/mealplan.ts';
+import { clearAfter, daysAhead, mealStep, moved, seedOn, type Basis, type Made } from '../logic/mealauto.ts';
 import { DEXTRIN } from '../logic/foods.ts';
 import { AISLES, shopLine, shopList, BUY, type ShopItem } from '../logic/shop.ts';
 import { buildReport, type DayFacts } from '../logic/report.ts';
@@ -174,6 +174,18 @@ function putDay(date: string, list: Meal[]) {
   f.made[date] = basisOn(date);
 }
 
+/** The app answers for the whole day: it makes every menu, or this one was asked for. Any other day holds only the meals
+ *  the user put there, and none is added to them. */
+const hasMenu = (date: string) => { const f = ctx.get().fuel; return !!f.prefs.auto || !!f.made[date]; };
+/** Nothing left of a menu: what is put on that day next stands alone. */
+const endMenu = (date: string) => { const f = ctx.get().fuel; if (!f.plan[date]?.length) delete f.made[date]; };
+
+/** The slot of the journal each planned meal of a day has. */
+export function slotsIn(date: string, list: Meal[]): number[] {
+  const journal = dayMeals(ctx.get(), date);
+  return places(list, mealSlots(date).times, (m) => journal.findIndex((l) => l.some((e) => e.from === m.id))).map((i) => Math.min(i, MEALS.length - 1));
+}
+
 /** Today's meals whose hour passed at least so many minutes ago; a negative number looks that far ahead. */
 function behind(min: number, firstMeal = '08:00'): (m: Meal) => boolean {
   const base = dayBase(firstMeal);
@@ -213,28 +225,28 @@ function onHours(list: Meal[], sl: ReturnType<typeof mealSlots>, stays: (m: Meal
 
 /**
  * One day brought in line with its target, its hours and the preferences, null when it already is. The dishes stay
- * wherever they can: only the amounts follow the target. `byUser`: right after a change made by hand, when today's
- * meals follow too, whatever the hour.
+ * wherever they can: only the amounts follow the target. By itself it never replaces a dish of today, nor of a menu that
+ * was asked for. `byUser`: right after a change made by hand, when those follow too, whatever the hour.
  */
 export function settleDay(date: string, plan: Plan, byUser = false): { list: Meal[]; made: Made; fresh: boolean } | null {
   const s = ctx.get();
   const list = plan[date], was = s.fuel.made[date], now = basisOn(date), today = date === ctx.today();
   if (!list) return ownDay(date) ? null : { list: genDay(date, seedOn(date), plan), made: now, fresh: true };
-  const sl = mealSlots(date), started = !byUser && today;
-  const hand = today ? byHand(date, list) : [];
+  const sl = mealSlots(date), started = !byUser && today, sameDishes = started || (!byUser && !s.fuel.prefs.auto);
+  const hand = today ? byHand(date, list) : [], slots = slotsIn(date, list);
   // a planned meal with something else noted in its place is over, like an eaten one
-  const over = new Set(list.filter((m, i) => !m.done && hand[slotOf(i)]?.length).map((m) => m.id));
+  const over = new Set(list.filter((m, i) => !m.done && hand[slots[i] ?? i]?.length).map((m) => m.id));
   const other = (m: Meal) => over.has(m.id);
   const soon = started ? behind(-45, sl.times[0]) : () => false;
   const stays = (m: Meal) => soon(m) || other(m), open = (m: Meal) => !m.done && !m.snack && !stays(m);
   const full = asPlanned(list, was?.light, open), sum = macros(full.flatMap((m) => m.items), pantry.map);
-  const step = byUser && !was && full.some((m) => !m.done && !m.snack) ? 'dishes' : mealStep(full, sum.kcal, was, now, started);
+  const step = byUser && !was && full.some((m) => !m.done && !m.snack) ? 'dishes' : mealStep(full, sum.kcal, was, now, sameDishes);
   const settled = (): { day: Meal[]; note?: Made['note'] } => {
     if (!step || step === 'adopt') return { day: full };
-    // a day already started keeps its dishes, so there the amounts go as far as they can; the card offers the rest
-    const fit = step === 'grams' ? fitDay(full, was ?? sum, now, pantry.map, stays, started ? 1 : undefined) : null;
+    // where the dishes stay the amounts go as far as they can; the card offers the rest
+    const fit = step === 'grams' ? fitDay(full, was ?? sum, now, pantry.map, stays, sameDishes ? 1 : undefined) : null;
     if (fit) return { day: onHours(fit, sl, stays), ...(was && !moved(was, now) ? {} : { note: 'grams' }) };
-    if (started) return { day: onHours(full, sl, stays) };
+    if (sameDishes) return { day: onHours(full, sl, stays) };
     const next = reframe(full, now, sl, kitchen(), s.fuel.prefs, seedOn(date), { recent: nearby(date, plan), focus: weekFocus(date), locked: stays });
     return { day: next, note: next.map(tplOf).sort().join() === full.map(tplOf).sort().join() ? 'grams' : 'dishes' };
   };
@@ -258,10 +270,11 @@ export const smaller = (date: string, m: Meal) => !m.done && isLight(m, ctx.get(
 
 /** Today without a menu, but with food already noted by hand: the user eats their own way, so no menu is put over it. */
 const ownDay = (date: string) => date === ctx.today() && byHand(date, []).flat().length > 0;
-/** The days the menu looks after now; next week is one of them while it is on the screen. */
-export const menuDays = () => daysAhead(ctx.today(), mealWeek === 1);
+/** The days kept in line now: the ones a menu was asked for, or, when the app makes it by itself, all of them up to Sunday
+ *  and next week too while it is on the screen. */
+export const menuDays = () => (ctx.get().fuel.prefs.auto ? daysAhead(ctx.today(), mealWeek === 1) : daysPlanned());
 /** This day's menu is about to make itself, so nothing has to be tapped. */
-export const menuComes = (date: string) => { const f = ctx.get().fuel; return f.prefs.auto !== false && !menu.failed && !f.plan[date] && menuDays().includes(date) && !ownDay(date); };
+export const menuComes = (date: string) => { const f = ctx.get().fuel; return !!f.prefs.auto && !menu.failed && !f.plan[date] && menuDays().includes(date) && !ownDay(date); };
 
 /** The day's target for the meals: with cyclic dextrin in a hard session, its carbs are kept out of the meals
  *  (2026-11-16), so the dextrin and the meals together make the day's carbs. */
@@ -360,15 +373,15 @@ function shiftCard(date: string, past: boolean) {
   </details>`;
 }
 
-/** After a change made by hand (a shift, the dextrin, the preferences): the days from today on follow at once. */
+/** After a change made by hand (a shift, the dextrin, the preferences): the menus from today on follow at once. */
 function replan(dates: string[]) {
   const f = ctx.get().fuel;
   for (const d of dates) {
-    const next = d >= ctx.today() && f.plan[d]?.length ? settleDay(d, f.plan, true) : null;
+    const next = d >= ctx.today() && f.plan[d]?.length && hasMenu(d) ? settleDay(d, f.plan, true) : null;
     if (next) { f.plan[d] = next.list; f.made[d] = next.made; }
   }
 }
-const daysPlanned = () => Object.keys(ctx.get().fuel.plan).filter((d) => d >= ctx.today()).sort();
+const daysPlanned = () => Object.entries(ctx.get().fuel.plan).filter(([d, list]) => d >= ctx.today() && list.length > 0 && hasMenu(d)).map(([d]) => d);
 
 /** What goes in the box for the shift (2026-11-28): the meals at work, what to pack, and what to do the evening before. */
 function packCard(list: Meal[], past: boolean): string {
@@ -409,7 +422,8 @@ function meals() {
   const made = s.fuel.made[mealDay], told = !past && made?.note && made.at && made.at >= addDays(ctx.today(), -1) ? made.note : null;
   // what was given up for the food eaten outside the plan is not missing from it
   const given = gaveUp(list, made), off = sum.kcal + given - mt.kcal;
-  const stale = !past && list.length > 0 && Math.abs(off) > mt.kcal * 0.06 && list.some((m) => !m.done);
+  const whole = list.length > 0 && hasMenu(mealDay);
+  const stale = !past && whole && Math.abs(off) > mt.kcal * 0.06 && list.some((m) => !m.done);
   const { days } = fuelWeek(monday);
   const dem = (d: string) => days.find((x) => x.date === d)?.demand ?? 'moderate';
   const left = shop.filter((x) => !ticked.includes(x.key)).length;
@@ -420,8 +434,8 @@ function meals() {
   <div class="dayrow">${dates.map((d) => { const sh = s.fuel.shifts[d], n = (s.fuel.plan[d] ?? []).length; return `<button data-f="mday" data-v="${d}" class="${d === mealDay ? 'on' : ''}" aria-pressed="${d === mealDay}" aria-label="${esc(longDay(d))}, ${CARB_LABEL[dem(d)]}${n ? `, ${n} mese` : ''}${sh ? `, ${SHIFT_LABEL[sh]}` : ''}"><small>${esc(dayShort(d))}</small><b>${Number(d.slice(8))}</b>${lvl(dem(d))}${dates.some((x) => s.fuel.shifts[x]) ? `<small>${sh ? SHIFT_SHORT[sh] : ''}</small>` : ''}</button>`; }).join('')}</div>
   <section class="card mplan"><h2 class="cap">${esc(dayLong(mealDay))}</h2><p class="day-l">${lvl(dem(mealDay))}<span>${CARB_LABEL[dem(mealDay)]}, ${nb(n0(t.kcal), 'kcal')}</span></p>
     ${stale ? `<div class="note"><p>Mesele zilei au cu ${nb(n0(Math.abs(off)), 'kcal')} ${off < 0 ? 'mai puțin' : 'mai mult'} decât ținta.</p><button class="ghost" data-f="fill">${off < 0 ? 'Completează ziua' : 'Potrivește mesele'}</button></div>` : given ? `<p class="hint">Ai mâncat peste plan, așa că mesele rămase azi au mai puțini carbohidrați și mai puțină grăsime. Proteinele au rămas.</p>` : told ? `<p class="hint">${TOLD[told]}</p>` : ''}
-    ${list.map(mealCard).join('') || (past ? '<p class="hint">Nicio masă planificată în ziua asta.</p>' : waiting ? '<p role="status">Meniul zilei se face singur, imediat.</p>' : '<p>Nicio masă planificată. Aplicația le alege pe ținta zilei, din alimentele tale.</p>')}
-    ${past || waiting ? '' : `<div class="btns"><button class="${list.length ? 'ghost' : 'primary'}" data-f="gen">${list.length ? 'Refă ziua' : 'Fă meniul zilei'}</button><button class="ghost" data-f="genw">${list.length ? 'Refă săptămâna' : 'Toată săptămâna'}</button></div>${list.length ? '<p class="hint">Mesele mâncate și cele alese de tine rămân. Cantitățile sunt pentru alimente crude, cântărite înainte de gătit.</p>' : ''}`}
+    ${list.map(mealCard).join('') || (past ? '<p class="hint">Nicio masă planificată în ziua asta.</p>' : waiting ? '<p role="status">Meniul zilei se face singur, imediat.</p>' : '<p>Nicio masă planificată. Notezi ce mănânci pe Acasă sau ceri aici un meniu pe ținta zilei.</p>')}
+    ${past || waiting ? '' : `<div class="btns"><button class="${whole ? 'ghost' : 'primary'}" data-f="gen">${whole ? 'Refă ziua' : 'Fă meniul zilei'}</button><button class="ghost" data-f="genw">${whole ? 'Refă săptămâna' : 'Toată săptămâna'}</button></div>${list.length ? '<p class="hint">Mesele mâncate și cele alese de tine rămân. Cantitățile sunt pentru alimente crude, cântărite înainte de gătit.</p>' : ''}${list.some((m) => !m.done) ? '<button class="lnk" data-f="clear">Golește ziua</button>' : ''}`}
   </section>
   <section class="card"><div class="ch"><h2>Cifrele zilei</h2>${past ? '<span class="hint">Zi încheiată</span>' : ''}</div>
     ${dayBars(t, sum, ate, mealDay > ctx.today())}
@@ -440,7 +454,7 @@ function meals() {
     <label class="field">Exclud, separate prin virgulă<input name="exclude" value="${esc(p.exclude)}" placeholder="somon, nuci"></label>
     <label class="field">Alergii<input name="allergies" value="${esc(p.allergies)}" placeholder="lapte, arahide"></label>
     <label class="field">Timp de gătit maxim pe masă, în minute<input name="maxCook" type="text" inputmode="numeric" value="${p.maxCook}"></label>
-    <label class="check"><input type="checkbox" name="auto" ${p.auto === false ? '' : 'checked'}><span>Meniul se face singur, cu lista de cumpărături, și se potrivește când se schimbă ținta, tura sau antrenamentele</span></label>
+    <label class="check"><input type="checkbox" name="auto" ${p.auto ? 'checked' : ''}><span>Meniul se face singur pe zilele următoare, cu lista de cumpărături. Nebifat, se face doar când îl ceri.</span></label>
     <label class="check"><input type="checkbox" name="atWork" ${p.atWork === false ? '' : 'checked'}><span>În zilele cu tură, mesele din timpul turei sunt de luat la pachet: fără tacâmuri și fără încălzire</span></label>
     <button class="primary wide">Salvează</button></form></details>
   ${listRow('data-mine="list"', 'Alimentele mele', 'Valorile tale, de pe etichetă', ic('bread'), s.custom.length ? String(s.custom.length) : '')}</div>`;
@@ -586,12 +600,11 @@ function openSwap(mi: number, ii: number) {
 }
 
 const entriesOf = (m: Meal) => m.items.flatMap((it) => { const f = pantry.map.get(it.foodId); return f ? [entryFrom(f, it.g)] : []; });
-const slotOf = (mi: number) => Math.min(mi, MEALS.length - 1);
 
 /** After a logged meal changed: the journal and the remaining targets follow. False when it cannot be matched. */
 function syncLog(date: string, meal: Meal, mi: number, next: ReturnType<typeof entriesOf>): boolean {
   const s = ctx.get();
-  const days = relog(dayMeals(s, date), meal.id, next, slotOf(mi), meal.done);
+  const days = relog(dayMeals(s, date), meal.id, next, slotsIn(date, s.fuel.plan[date] ?? [])[mi] ?? 0, meal.done);
   if (!days) { ctx.toast('Masa a fost notată înainte de această versiune. Schimb-o din Azi.'); return false; }
   s.days[date] = days;
   return true;
@@ -626,17 +639,18 @@ export function uneatPlanned(date: string, mi: number) {
 export async function generateToday(date: string) {
   await loadPantry();
   mealDay = date;
-  putDay(date, genDay(date, Date.now() % 97));
+  remake([date], 'Meniul zilei e gata.');
   ctx.commit(); ctx.render();
 }
 
-/** Puts a chosen meal on the day: it takes its slot, and the meals not eaten yet share what is left. */
+/** Puts a chosen meal on the day, in its slot. On a day with a menu the meals not eaten yet share what is left; on any
+ *  other it stands alone. */
 function placeMeal(date: string, meal: Meal) {
-  const s = ctx.get();
-  const list = s.fuel.plan[date] ?? genDay(date, seedOn(date));
+  const s = ctx.get(), whole = hasMenu(date);
+  const list = s.fuel.plan[date] ?? (whole ? genDay(date, seedOn(date)) : []);
   const same = meal.snack ? undefined : list.find((m) => m.tag === meal.tag && !m.done);
   s.fuel.plan[date] = same ? list.map((m) => (m === same ? { ...meal, id: same.id, keep: true } : m)) : [...list, meal.snack ? meal : { ...meal, keep: true }];
-  putDay(date, fillDay(date));
+  if (whole) putDay(date, fillDay(date));
 }
 
 /** The day whole again: its dishes stay, a missing meal is added, and the amounts land on the target. */
@@ -645,13 +659,11 @@ const fillDay = (date: string) => {
   return reframe(f.plan[date] ?? [], mealTarget(date), mealSlots(date), kitchen(), f.prefs, seedOn(date), { recent: nearby(date, f.plan), focus: weekFocus(date) });
 };
 
-/** Writes other meals on one or more days, with a way back. */
-function remake(dates: string[], said: string, make = (d: string, i: number) => genDay(d, (Date.now() + i * 3) % 97)) {
+/** Changes the meals of one or more days, with a way back. */
+function rewrite(dates: string[], said: string, apply: () => void) {
   const f = ctx.get().fuel;
   const before = dates.map((d) => ({ d, list: f.plan[d], made: f.made[d] }));
-  const had = before.some((x) => x.list?.length);
-  dates.forEach((d, i) => putDay(d, make(d, i)));
-  if (!had) return;
+  apply();
   ctx.toast(said, () => {
     for (const x of before) {
       if (x.list) f.plan[x.d] = x.list; else delete f.plan[x.d];
@@ -660,6 +672,10 @@ function remake(dates: string[], said: string, make = (d: string, i: number) => 
     ctx.commit(); ctx.render();
   });
 }
+
+/** Writes other meals on one or more days. */
+const remake = (dates: string[], said: string, make = (d: string, i: number) => genDay(d, (Date.now() + i * 3) % 97)) =>
+  rewrite(dates, said, () => dates.forEach((d, i) => putDay(d, make(d, i))));
 
 async function openTiming(date: string, kind: 'pre' | 'post' | 'snack') {
   await loadPantry();
@@ -671,7 +687,7 @@ async function openTiming(date: string, kind: 'pre' | 'post' | 'snack') {
   const [h = 0, m = 0] = t.start.split(':').map(Number);
   const time = kind === 'snack' ? (t.pre?.snackTime ?? toTime(h * 60 + m - 45)) : slot.mealTime;
   pending = kind === 'snack' ? snackOptions(t.pre?.snackC || Math.min(30, Math.round(slot.c * 0.5)), kitchen(), s.fuel.prefs, time, tag) : mealOptions({ p: slot.p, c: slot.c, f: slot.f }, kitchen(), s.fuel.prefs, time, tag, Date.now() % 97);
-  ctx.open(`<h2>${esc(tag)}</h2><p class="hint">Din baza de alimente, cu valorile ei reale. Mesele rămase se ajustează ca ziua să iasă pe țintă.</p>${pending.map((o, k) => { const g = macros(o.items, pantry.map); return `<button class="row" data-f="tplace" data-d="${date}" data-v="${k}"><span><b>${esc(o.name)}</b><small>${o.items.map((it) => `${nb(n0(it.g), 'g')} ${esc(pantry.map.get(it.foodId)?.name ?? '')}`).join(', ')}</small></span><em>${nb(n0(g.kcal), 'kcal')}<small>${nb(n0(g.c), 'g')} carbo</small></em></button>`; }).join('') || '<p class="hint">Nicio variantă pentru preferințele tale.</p>'}`);
+  ctx.open(`<h2>${esc(tag)}</h2><p class="hint">Din baza de alimente, cu valorile ei reale.${hasMenu(date) ? ' Mesele rămase se ajustează ca ziua să iasă pe țintă.' : ''}</p>${pending.map((o, k) => { const g = macros(o.items, pantry.map); return `<button class="row" data-f="tplace" data-d="${date}" data-v="${k}"><span><b>${esc(o.name)}</b><small>${o.items.map((it) => `${nb(n0(it.g), 'g')} ${esc(pantry.map.get(it.foodId)?.name ?? '')}`).join(', ')}</small></span><em>${nb(n0(g.kcal), 'kcal')}<small>${nb(n0(g.c), 'g')} carbo</small></em></button>`; }).join('') || '<p class="hint">Nicio variantă pentru preferințele tale.</p>'}`);
 }
 
 /** Actions that only touch how Carb Cycling is shown or configured. */
@@ -785,9 +801,10 @@ export function fuelAction(el: HTMLElement): boolean {
     replan(week);
   }
   if (a === 'mwk') { mealWeek = Number(v); mealDay = ''; }
-  if (a === 'gen') remake([mealDay], 'Meniu nou pentru ziua asta.');
+  if (a === 'gen') remake([mealDay], plan.length && hasMenu(mealDay) ? 'Meniu nou pentru ziua asta.' : 'Meniul zilei e gata.');
+  if (a === 'clear') rewrite([mealDay], 'Am golit ziua.', () => { s.fuel.plan[mealDay] = plan.filter((m) => m.done); delete s.fuel.made[mealDay]; });
   if (a === 'fill') remake([mealDay], 'Ziua e din nou pe țintă.', fillDay);
-  if (a === 'genw') { const m = addDays(mondayOf(ctx.today()), mealWeek * 7); remake(Array.from({ length: 7 }, (_, i) => addDays(m, i)).filter((x) => x >= ctx.today()), 'Meniu nou pentru toată săptămâna.'); }
+  if (a === 'genw') { const m = addDays(mondayOf(ctx.today()), mealWeek * 7); remake(Array.from({ length: 7 }, (_, i) => addDays(m, i)).filter((x) => x >= ctx.today()), 'Meniul e gata pentru toată săptămâna.'); }
   // 2026-11-28: the month's shifts from a photo of the roster (screens/roster.ts); the meals of those days follow
   if (a === 'roster') { openRoster((dates) => { replan(dates); ctx.commit(); ctx.render(); }); return true; }
   if (a === 'sw') { openSwap(mi, Number(d['i'])); return true; }
@@ -804,15 +821,16 @@ export function fuelAction(el: HTMLElement): boolean {
   }
   if (a === 'rm') {
     if (meal!.done && !syncLog(mealDay, meal!, mi, [])) return true;
-    const list = [...plan]; plan.splice(mi, 1);
-    ctx.toast('Masă scoasă.', () => { s.fuel.plan[mealDay] = list; ctx.commit(); ctx.render(); });
+    const list = [...plan], made = s.fuel.made[mealDay]; plan.splice(mi, 1);
+    endMenu(mealDay);
+    ctx.toast('Masă scoasă.', () => { s.fuel.plan[mealDay] = list; if (made) s.fuel.made[mealDay] = made; ctx.commit(); ctx.render(); });
   }
   if (a === 'move') {
     const m = mondayOf(ctx.today());
     ctx.open(`<h2>Mută pe</h2>${Array.from({ length: 14 }, (_, i) => addDays(m, i)).filter((x) => x !== mealDay && x >= ctx.today()).map((x) => `<button class="row" data-f="movego" data-m="${mi}" data-v="${x}"><span><b class="cap">${esc(dayLong(x))}</b></span></button>`).join('')}`);
     return true;
   }
-  if (a === 'movego') { const [m] = plan.splice(mi, 1); if (m) (s.fuel.plan[v] ??= []).push({ ...m, keep: true }); ctx.close(); ctx.toast('Masă mutată. Vezi totalurile zilei.'); }
+  if (a === 'movego') { const [m] = plan.splice(mi, 1); if (m) (s.fuel.plan[v] ??= []).push({ ...m, keep: true }); endMenu(mealDay); ctx.close(); ctx.toast('Masă mutată. Vezi totalurile zilei.'); }
   if (a === 'eat') { justDone = meal?.id ?? ''; void eatPlanned(mealDay, mi); setTimeout(() => { justDone = ''; }, 1500); return true; }
   if (a === 'uneat') { uneatPlanned(mealDay, mi); return true; }
   if (a === 'drink') { const item = drink(Number(v)); ctx.commit(); ctx.render(); ctx.toast(`Am notat ${item.ml} ml.`, () => { s.drinks[ctx.today()] = (s.drinks[ctx.today()] ?? []).filter((x) => x.id !== item.id); ctx.commit(); ctx.render(); }); return true; }
@@ -884,7 +902,14 @@ export function fuelBind() {
   shiftBox?.addEventListener('toggle', () => { shiftOpen = shiftBox.open; });
   document.querySelectorAll<HTMLInputElement>('[data-take]').forEach((i) => i.addEventListener('change', () => { const t = ctx.today(); const list = s.suppLog[t] ?? []; s.suppLog[t] = i.checked ? [...list, i.dataset['take']!] : list.filter((x) => x !== i.dataset['take']); ctx.commit(); const n = document.querySelector('[data-taken]'); if (n) n.textContent = String(s.suppLog[t]?.length ?? 0); }));
   const form = (id: string, fn: (d: FormData) => void) => document.querySelector<HTMLFormElement>(id)?.addEventListener('submit', (ev) => { ev.preventDefault(); fn(new FormData(ev.target as HTMLFormElement)); save(); });
-  form('#pf', (d) => { s.fuel.prefs = { ...s.fuel.prefs, meals: Number(d.get('meals')) as 3 | 4, exclude: String(d.get('exclude')), allergies: String(d.get('allergies')), maxCook: parseNum(d.get('maxCook')) || 30, atWork: d.get('atWork') === 'on', auto: d.get('auto') === 'on' }; replan(daysPlanned()); ctx.toast(daysPlanned().length ? 'Preferințe salvate, iar mesele s-au potrivit cu ele.' : 'Preferințe salvate.'); });
+  form('#pf', (d) => {
+    const f = s.fuel, today = ctx.today(), ahead = Object.keys(f.plan).filter((x) => x > today), auto = d.get('auto') === 'on';
+    const off = !!f.prefs.auto && !auto && ahead.length > 0;
+    f.prefs = { ...f.prefs, meals: Number(d.get('meals')) === 3 ? 3 : 4, exclude: String(d.get('exclude')), allergies: String(d.get('allergies')), maxCook: parseNum(d.get('maxCook')) || 30, atWork: d.get('atWork') === 'on', auto };
+    if (off) rewrite(ahead, 'Meniul nu se mai face singur. Am golit zilele următoare.', () => { clearAfter(today, f); });
+    replan(daysPlanned());
+    if (!off) ctx.toast(daysPlanned().length ? 'Preferințe salvate, iar mesele s-au potrivit cu ele.' : 'Preferințe salvate.');
+  });
   form('#sf2', (d) => { const n = (k: string) => parseNum(d.get(k)) || 0; s.sweat.push({ id: crypto.randomUUID(), date: ctx.today(), pre: n('pre'), post: n('post'), fluidL: n('fluidL'), urineL: n('urineL'), hours: n('hours'), note: String(d.get('note') ?? '') }); });
   form('#suf', (d) => { const t = (k: string) => String(d.get(k) ?? ''); s.supps.push({ id: crypto.randomUUID(), product: t('product'), brand: t('brand'), ingredient: t('ingredient'), serving: t('serving'), mgPerDay: parseNum(d.get('mgPerDay')) || 0, time: t('time'), freq: t('freq'), start: ctx.today(), notes: t('notes') }); });
   keepReminder(s.remindMin);
@@ -942,13 +967,14 @@ function bindMealDrag() {
 function dropMeal(from: number, target: HTMLElement) {
   const s = ctx.get();
   const plan = s.fuel.plan[mealDay] ?? [];
-  const before = structuredClone(s.fuel.plan);
-  const undo = () => { s.fuel.plan = before; ctx.commit(); ctx.render(); };
+  const before = structuredClone({ plan: s.fuel.plan, made: s.fuel.made });
+  const undo = () => { Object.assign(s.fuel, before); ctx.commit(); ctx.render(); };
   if (target.matches('.dayrow button')) {
     const day = target.dataset['v']!;
     const [m] = plan.splice(from, 1);
     if (!m) return;
     (s.fuel.plan[day] ??= []).push({ ...m, keep: true });
+    endMenu(mealDay);
     ctx.commit(); ctx.render();
     ctx.toast(`${m.name} mutată pe ${dayShort(day)}. Vezi totalurile zilei.`, undo);
     return;

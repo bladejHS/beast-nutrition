@@ -1,8 +1,9 @@
-/* The menu that makes itself (2026-12-23, the user: "vreau totul să fie automatizat"). A day of meals used to wait for a
-   tap, and a changed target left a note and a button. Now the app makes the days ahead by itself and then only brings
-   them in line: other amounts when the target moves or when something else was eaten than planned, other dishes only
-   where the day itself changed (training moved, another shift, a food the user excluded). So the food already bought
-   stays the food on the plan. Pure; the meals come from mealplan.ts, the moment from screens/automenu.ts. */
+/* The menu that follows its day (2026-12-23). Since 2026-12-25 it waits to be asked for: the user found meals on every new
+   day and wanted the days empty. A menu asked for keeps its dishes; only its amounts and hours follow the target, the
+   training and what else was eaten. Turned on in the preferences, the app also makes the days ahead by itself and
+   replaces the dishes of a day that changed (training moved, another shift, a food the user excluded), no others, so the
+   food already bought stays the food on the plan. Pure; the meals come from mealplan.ts, the moment from
+   screens/automenu.ts. */
 import type { Light, Meal } from './mealplan.ts';
 import { addDays, mondayOf } from './review.ts';
 
@@ -28,9 +29,9 @@ const NEAR = 0.06;
 
 /**
  * What a day needs, null when nothing. `list` undefined is a day never made; an empty list is one the user emptied, and
- * stays empty. `started`: today, when only the amounts and the hours still move, never the dishes.
+ * stays empty. `sameDishes`: today, and a menu the user asked for, where only the amounts and the hours move.
  */
-export function mealStep(list: Meal[] | undefined, planned: number, made: Made | undefined, now: Basis, started = false): Step | null {
+export function mealStep(list: Meal[] | undefined, planned: number, made: Made | undefined, now: Basis, sameDishes = false): Step | null {
   if (!list) return 'make';
   if (!list.some((m) => !m.done && !m.snack)) return null;
   if (!made) {
@@ -38,7 +39,7 @@ export function mealStep(list: Meal[] | undefined, planned: number, made: Made |
     return whole && Math.abs(planned - now.kcal) > now.kcal * NEAR ? 'grams' : 'adopt';
   }
   if (made.prefs !== now.prefs) return 'dishes';
-  if (made.frame !== now.frame) return started ? 'grams' : 'dishes';
+  if (made.frame !== now.frame) return sameDishes ? 'grams' : 'dishes';
   return made.times !== now.times || moved(made, now) ? 'grams' : null;
 }
 
@@ -58,6 +59,22 @@ export function daysAhead(today: string, nextWeek = false): string[] {
 export const seedOn = (date: string) => (Math.floor(Date.parse(`${date}T12:00:00Z`) / 864e5) * 3) % 97;
 
 export interface Shelf { plan: Record<string, Meal[]>; made: Record<string, Made>; shopTicks: Record<string, string[]> }
+
+/**
+ * Takes the meals the app chose off the days after `last`; the eaten ones and those picked by the user stay. A day left
+ * with none is missing again, not emptied, so a menu turned on later makes it. True when something went.
+ */
+export function clearAfter(last: string, shelf: Pick<Shelf, 'plan' | 'made'>): boolean {
+  let changed = false;
+  for (const [d, list] of Object.entries(shelf.plan)) {
+    const own = list.filter((m) => m.done || m.keep || m.snack);
+    if (d <= last || own.length === list.length) continue;
+    if (own.length) shelf.plan[d] = own; else delete shelf.plan[d];
+    delete shelf.made[d];
+    changed = true;
+  }
+  return changed;
+}
 
 /** Two weeks. */
 const KEEP_DAYS = 14;

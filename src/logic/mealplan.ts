@@ -25,7 +25,7 @@ export interface Grams { p: number; c: number; f: number }
 export interface Prefs { meals: 3 | 4 | 5; exclude: string; allergies: string; maxCook: number; budget: number;
   /** Meals that fall during a shift are portable ones (default on). */
   atWork?: boolean;
-  /** The menu makes itself and follows the day (logic/mealauto.ts, default on). */
+  /** The app makes the days ahead by itself (logic/mealauto.ts). Off unless the user turns it on. */
   auto?: boolean }
 
 interface Template { name: string; sweet: boolean; steps: string; cook: number; protein: string[]; carb: string[]; fat: string[]; veg: string[];
@@ -383,6 +383,23 @@ function seat(dishes: number[], slots: number[]): number[] {
     return cost <= skip.cost ? { cost, at: [s, ...rest.at] } : skip;
   };
   return best(0, 0).at;
+}
+
+/**
+ * The slot of the day each planned meal stands in, which is also where the journal keeps it: in the day's order, as near
+ * as possible to its hour, so on a day that holds only some of its meals the other slots stay there to be filled. A
+ * snack comes on top of them. `logged`: the slot an eaten meal already has in the journal, -1 for the rest.
+ */
+export function places(list: Meal[], times: string[], logged: (m: Meal) => number = () => -1): number[] {
+  if (list.filter((m) => !m.snack).length > times.length) return list.map((_, i) => i);
+  const base = times[0] ? dayBase(times[0]) : 0, clock = (time: string) => onClock(time, base);
+  const at = new Map(list.map((m) => [m, logged(m)]));
+  const free = times.flatMap((time, i) => ([...at.values()].includes(i) ? [] : [{ i, hour: clock(time) }]));
+  const open = list.filter((m) => at.get(m) === -1 && !m.snack).sort((a, b) => clock(a.time) - clock(b.time));
+  const seats = seat(open.map((m) => clock(m.time)), free.map((x) => x.hour));
+  open.forEach((m, k) => at.set(m, free[seats[k] ?? -1]?.i ?? -1));
+  let extra = times.length;
+  return list.map((m) => { const i = at.get(m) ?? -1; return i < 0 ? extra++ : i; });
 }
 
 /** More dishes than places (one was moved here from another day): each chosen one takes the place of its nearest. */

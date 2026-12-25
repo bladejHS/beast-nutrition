@@ -1,6 +1,6 @@
-/* Runs the menu that makes itself (2026-12-23; the rules are in logic/mealauto.ts, the meals in fuel.ts). After each
-   render, once the screen is quiet, the days ahead are looked at and brought in line, a day at a time so nothing freezes,
-   then all of them are saved at once. Turned off in Plan alimentar, under Preferințe. */
+/* Keeps the menus in line with their days (2026-12-23; the rules are in logic/mealauto.ts, the meals in fuel.ts), and makes
+   the ones ahead for who turned that on in Plan alimentar, under Preferințe. After each render, once the screen is quiet,
+   the days are looked at one at a time so nothing freezes, then all of them are saved at once. */
 import { ctx } from '../app.ts';
 import { tidy, type Made } from '../logic/mealauto.ts';
 import type { Meal } from '../logic/mealplan.ts';
@@ -24,25 +24,25 @@ const edited = (form: HTMLFormElement) => [...form.elements].some((e) =>
 const busy = () => !!document.querySelector('#sheet.on, .mealc.lift') || document.activeElement instanceof HTMLInputElement
   || [...document.querySelectorAll<HTMLFormElement>('#app form')].some(edited);
 
-const wanted = () => { const s = ctx.get(); return !!s.plan && !!s.profile && s.fuel.prefs.auto !== false && !document.hidden; };
+const ready = () => { const s = ctx.get(); return !!s.plan && !!s.profile && !document.hidden; };
 
 /** After every render: cheap when nothing changed, because each day keeps what it was made for. */
 export function autoMenu() {
-  if (running || menu.failed || !wanted()) return;
+  if (running || menu.failed || !ready()) return;
   later(700);
 }
 
 addEventListener('online', () => { menu.failed = false; autoMenu(); });
 
 async function run() {
-  if (running || !wanted()) return;
+  if (running || !ready()) return;
   if (busy()) { later(2000); return; }
   running = true;
   let again = false;
   try {
-    // newer data from the cloud come first: a menu made now must not count as newer than they are
+    // newer data from the cloud come first: what is changed here must not count as newer than they are
     await Promise.race([firstSync(), wait(8000)]);
-    await loadPantry();
+    if (menuDays().length) await loadPantry();
     again = !(await settle());
   } catch (e) {
     // the food list did not load: tried again when the internet is back or at the next opening, not in a loop
